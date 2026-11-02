@@ -42,15 +42,15 @@ export default function MePage() {
           })}</Rows>
         )}
       </Card>
-      <Card title="Change PIN">
+      <Card title="Change PIN or password">
         <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setSaved(""); pinAct.handle(run((d) => changeOwnPin(d, me, cur, next)), () => { setCur(""); setNext(""); setSaved("pin"); }); }}>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Current PIN"><Input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
-            <Field label="New PIN"><Input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+            <Field label="Current"><Input type="password" autoComplete="off" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
+            <Field label="New" hint="At least 4 characters."><Input type="password" autoComplete="off" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
           </div>
           <ErrorBox>{pinAct.error}</ErrorBox>
-          {saved === "pin" && <p role="status" className="text-sm font-semibold text-ok">PIN changed.</p>}
-          <Button type="submit" variant="secondary">Change PIN</Button>
+          {saved === "pin" && <p role="status" className="text-sm font-semibold text-ok">Changed. Use the new one next time you log in.</p>}
+          <Button type="submit" variant="secondary">Save</Button>
         </form>
       </Card>
     </div>

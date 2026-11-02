@@ -4,7 +4,7 @@ export type WorkerType = "permanent" | "temporary";
 export type UserStatus = "pending" | "active" | "inactive";
 
 export interface User {
-  id: string; name: string; phone: string; pin: string; role: Role;
+  id: string; name: string; phone: string; /** PIN or Owner-set password (Prototype notes, N11). */ pin: string; role: Role;
   workerType?: WorkerType; status: UserStatus; monthlySalaryPaise?: number;
   failedPins: number; lockedUntil?: string; createdAt: string;
 }

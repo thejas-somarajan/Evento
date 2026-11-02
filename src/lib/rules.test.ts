@@ -7,7 +7,7 @@ import { availability, freeUnits } from "./services/availability";
 import { cancelBooking, confirmBooking, setAllocation, setDispatched, updateBooking, assignStaff } from "./services/bookings";
 import { submitChecklist } from "./services/checklist";
 import { addEntry, canEditOwn, deleteEntry, staffPay, tempPay, voidEntry } from "./services/ledger";
-import { checkIn, checkOut, login } from "./services/people";
+import { checkIn, checkOut, createUser, login } from "./services/people";
 import { resolveRepair } from "./services/stock";
 import { alertsFor } from "./services/alerts";
 import { galleryByToken, setGallery } from "./services/photos";
@@ -290,4 +290,32 @@ describe("next step guide", () => {
     db.bookingStaff.push({ id: "x", bookingId: "bk-reception", userId: "u-biju", assignmentRoleId: "r-service", isLead: false });
     expect(step(db, "bk-reception").label).toBe("Choose lead");
   });
+});
+
+describe("Owner adds users with a password (N11)", () => {
+  const input = { name: "New Temp", phone: "9000000050", password: "event#99", role: "worker" as const, workerType: "temporary" as const };
+  it("adds a temp who is active at once and logs in with the password", () => {
+    const db = fresh(); const r = createUser(db, u(db, "u-owner"), input);
+    expect(r.ok).toBe(true);
+    const made = db.users.find((x) => x.phone === input.phone)!;
+    expect(made.status).toBe("active"); expect(made.monthlySalaryPaise).toBeUndefined();
+    expect(login(db, input.phone, "event#99", NOON).ok).toBe(true);
+    expect(login(db, input.phone, "wrong-one", NOON).ok).toBe(false);
+    expect(can(db, made, "reports.view")).toBe(false);
+  });
+  it("adds Managers and permanent workers too", () => {
+    const db = fresh(); const owner = u(db, "u-owner");
+    expect(createUser(db, owner, { ...input, role: "manager", workerType: undefined }).ok).toBe(true);
+    expect(db.users.find((x) => x.phone === input.phone)!.workerType).toBeUndefined();
+    expect(createUser(db, owner, { ...input, phone: "9000000051", workerType: "permanent", monthlySalaryPaise: 100 }).ok).toBe(true);
+    expect(db.users.find((x) => x.phone === "9000000051")!.monthlySalaryPaise).toBe(100);
+  });
+  it("only the Owner can add, with a valid unique phone and password", () => {
+    const db = fresh(); const owner = u(db, "u-owner");
+    expect(createUser(db, u(db, "u-manager"), input).ok).toBe(false);
+    expect(createUser(db, owner, { ...input, password: "abc" }).ok).toBe(false);
+    expect(createUser(db, owner, { ...input, phone: "123" }).ok).toBe(false);
+    expect(createUser(db, owner, { ...input, phone: "9000000001" }).ok).toBe(false);
+  });
+  it("the owner is named Anshad", () => expect(u(fresh(), "u-owner").name).toBe("Anshad"));
 });

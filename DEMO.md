@@ -30,6 +30,7 @@ Log in as **Owner** again.
 - **Corporate Annual Day → Confirm booking** now succeeds.
 - **Stock → Chairs:** 2 missing and 3 in repair in the history. **Mark repaired** returns them.
 - **Reports:** income vs expense, profit per booking, damage, salary and petrol.
+- **Staff → + Add user:** add a temporary worker with a password, log out, and log in as them with that phone number and password. No approval is needed.
 - **Anniversary: Thomas & Reena → Photos:** select photos and share the link. **Open** shows the customer page, with no login and no personal data.
 
 ## 5. Other roles (2 min)
@@ -39,4 +40,4 @@ Log in as **Owner** again.
 - **Pending temp** (Akhil): sees "Approval pending" and nothing else. New temps can use **Sign up** on the login page.
 
 ## Points to raise with the client
-See **Settings → Prototype notes**. The main ones: the temp balance definition (N5), the Manager's view of booking expenses (N2), and open points O1 to O6.
+See **Settings → Prototype notes**. The main ones: Owner-set passwords (N11), the temp balance definition (N5), the Manager's view of booking expenses (N2), and open points O1 to O6.

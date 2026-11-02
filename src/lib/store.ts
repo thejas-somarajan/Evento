@@ -55,7 +55,7 @@ export const useStore = create<Store>()(
       resetDemo: () => set({ db: buildSeed() }),
     }),
     {
-      name: "evento-demo",
+      name: "evento-demo-v2",
       version: 1,
       storage: safeStorage,
       partialize: (s) => ({ db: s.db, sessionUserId: s.sessionUserId }) as Store,

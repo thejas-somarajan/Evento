@@ -1,14 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { AddUserModal } from "@/components/AddUserModal";
 import { useState } from "react";
 import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Select, StatusBadge, Tabs, useAction } from "@/components/ui";
-import { inr, roleLabel, toPaise } from "@/lib/format";
+import { inr, roleLabel } from "@/lib/format";
 import { can } from "@/lib/policy";
-import { createUser, resetPin, setActive } from "@/lib/services/people";
+import { resetPin, setActive } from "@/lib/services/people";
 import { addRole, renameRole, saveSlots, setRoleActive } from "@/lib/services/settings";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDateTime } from "@/lib/time";
-import type { Role, Slot, User, WorkerType } from "@/lib/types";
+import type { Slot, User } from "@/lib/types";
 
 type Tab = "users" | "slots" | "roles" | "audit" | "notes";
 
@@ -37,44 +38,22 @@ function Users() {
         <li key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
           <div className="min-w-44 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted">{u.phone} · {roleLabel(u)}{u.monthlySalaryPaise ? ` · ${inr(u.monthlySalaryPaise)}/month` : ""}</div></div>
           <StatusBadge status={u.status} />
-          <Button variant="ghost" onClick={() => setReset(u)}>Reset PIN</Button>
+          <Button variant="ghost" onClick={() => setReset(u)}>Reset password</Button>
           {u.role !== "owner" && <Button variant="ghost" onClick={() => run((d) => setActive(d, me, u.id, u.status !== "active"))}>{u.status === "active" ? "Deactivate" : "Reactivate"}</Button>}
         </li>
       ))}</Rows>
-      {adding && <AddUser onClose={() => setAdding(false)} />}
+      {adding && <AddUserModal onClose={() => setAdding(false)} />}
       {reset && <ResetPin user={reset} onClose={() => setReset(null)} />}
     </Card>
-  );
-}
-function AddUser({ onClose }: { onClose: () => void }) {
-  const me = useMe()!; const run = useStore((s) => s.run);
-  const [f, setF] = useState({ name: "", phone: "", pin: "", kind: "permanent", salary: "" }); const { error, handle } = useAction();
-  return (
-    <Modal title="Add user" onClose={onClose}>
-      <form className="space-y-3" onSubmit={(e) => {
-        e.preventDefault();
-        const role: Role = f.kind === "manager" ? "manager" : "worker"; const workerType: WorkerType | undefined = f.kind === "manager" ? undefined : "permanent";
-        handle(run((d) => createUser(d, me, { name: f.name, phone: f.phone, pin: f.pin, role, workerType, monthlySalaryPaise: toPaise(f.salary || 0) })), onClose);
-      }}>
-        <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Account type" hint="Temporary workers sign up through the link on the Staff page."><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="permanent">Permanent worker</option><option value="manager">Manager</option></Select></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Phone number"><Input inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-          <Field label="4-digit PIN"><Input inputMode="numeric" autoComplete="off" maxLength={4} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value })} /></Field>
-        </div>
-        <Field label="Monthly salary (₹)"><Input type="number" min={0} value={f.salary} onChange={(e) => setF({ ...f, salary: e.target.value })} /></Field>
-        <ErrorBox>{error}</ErrorBox><div className="flex justify-end"><Button type="submit">Create account</Button></div>
-      </form>
-    </Modal>
   );
 }
 function ResetPin({ user, onClose }: { user: User; onClose: () => void }) {
   const me = useMe()!; const run = useStore((s) => s.run); const [pin, setPin] = useState(""); const { error, handle } = useAction();
   return (
-    <Modal title={`Reset PIN: ${user.name}`} onClose={onClose}>
+    <Modal title={`Reset password: ${user.name}`} onClose={onClose}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); handle(run((d) => resetPin(d, me, user.id, pin)), onClose); }}>
-        <Field label="New 4-digit PIN"><Input inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} /></Field>
-        <ErrorBox>{error}</ErrorBox><div className="flex justify-end"><Button type="submit">Reset PIN</Button></div>
+        <Field label="New password" hint="At least 4 characters. Tell them what you set."><Input autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} /></Field>
+        <ErrorBox>{error}</ErrorBox><div className="flex justify-end"><Button type="submit">Reset password</Button></div>
       </form>
     </Modal>
   );
@@ -142,12 +121,13 @@ const CONFIRM = [
   ["N7. Tentative bookings and workers", "The document doesn't say whether workers see Tentative assignments. The prototype hides them until Confirmed."],
   ["N8. Back-to-back warning", "Section 7 gives no window. The prototype warns when an earlier booking holding the item ends within 24 hours before the start."],
   ["N9. Utilisation", "REP-03 doesn't define it. The prototype shows quantity-days out as a share of on-hand stock over the last 30 days."],
+  ["N11. Owner-added users and passwords", "D3 and AUTH-01 say phone + PIN, AUTH-08 lets the Owner create only Managers and permanent workers, and D14 has temps sign up and wait for approval. As requested, the Owner can also add temps, who are active at once, and sets a password of at least 4 characters for anyone they add. Temps can still sign up with a PIN. Please confirm, because the FRD needs updating to match."],
   ["N10. Stock lock wording", "D26 says stock locks \"from confirmation\" and section 6 says \"from the booking's start\". The prototype follows section 7: a Confirmed booking blocks any overlapping window, whenever it is checked."],
 ];
 const LIMITS = [
   "No server. Customer details and money are hidden by the screens, but the sample data is in the browser. The real build strips them on the server (section 8.2).",
   "Changes stay in this browser and don't sync between devices. Sample data rebuilds each day, and with Reset demo.",
-  "PINs are simulated and not hashed. Photos stay in this browser, compressed, instead of going to Cloudflare R2.",
+  "PINs and passwords are simulated and not hashed. Photos stay in this browser, compressed, instead of going to Cloudflare R2.",
   "Scheduled jobs are simulated: alerts are worked out when a page loads.",
   "All names, phone numbers and amounts are invented. Sample photos are labelled as samples.",
 ];

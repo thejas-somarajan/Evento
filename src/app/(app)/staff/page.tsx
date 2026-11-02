@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { AddUserModal } from "@/components/AddUserModal";
 import { Avatar, Badge, Button, Card, ConfirmModal, Empty, ErrorBox, LinkButton, NotAllowed, PageTitle, Rows, Select, StatusBadge, useAction } from "@/components/ui";
 import { roleLabel } from "@/lib/format";
 import { can } from "@/lib/policy";
@@ -10,7 +11,7 @@ import type { User } from "@/lib/types";
 
 export default function StaffPage() {
   const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run);
-  const [filter, setFilter] = useState("all"); const [copied, setCopied] = useState(false); const [off, setOff] = useState<User | null>(null);
+  const [filter, setFilter] = useState("all"); const [copied, setCopied] = useState(false); const [off, setOff] = useState<User | null>(null); const [adding, setAdding] = useState(false);
   const { error, handle } = useAction();
   if (!can(db, me, "approvals.decide")) return <NotAllowed />;
   const pending = db.users.filter((u) => u.status === "pending");
@@ -20,8 +21,9 @@ export default function StaffPage() {
     <>
       <PageTitle title="Staff" sub="Permanent and temporary workers, and sign-up approvals." action={
         <>
+          {can(db, me, "settings.manage") && <Button onClick={() => setAdding(true)}>+ Add user</Button>}
           <LinkButton variant="secondary" href="/attendance">Attendance and leave</LinkButton>
-          <Button onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt("Copy the sign-up link", link); } }}>{copied ? "Link copied" : "Copy temp sign-up link"}</Button>
+          <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt("Copy the sign-up link", link); } }}>{copied ? "Link copied" : "Copy temp sign-up link"}</Button>
         </>
       } />
       <ErrorBox>{error}</ErrorBox>
@@ -56,6 +58,7 @@ export default function StaffPage() {
           })}</Rows>
         )}
       </Card>
+      {adding && <AddUserModal onClose={() => setAdding(false)} />}
       {off && <ConfirmModal title={`Deactivate ${off.name}?`} danger confirmLabel="Deactivate" body="Their sessions end at once and they can't log in. Their history is kept." onClose={() => setOff(null)} onConfirm={() => { handle(run((d) => setActive(d, me, off.id, false))); setOff(null); }} />}
     </>
   );

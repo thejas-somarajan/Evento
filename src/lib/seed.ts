@@ -27,7 +27,7 @@ export function buildSeed(now = new Date()): Db {
   const perm = (salary: number) => ({ workerType: "permanent" as const, monthlySalaryPaise: salary * 100 });
   const temp = { workerType: "temporary" as const };
   const users: User[] = [
-    user("u-owner", "Rasheed K.", 1, "owner"),
+    user("u-owner", "Anshad", 1, "owner"),
     user("u-manager", "Shaji Thomas", 2, "manager", { monthlySalaryPaise: 4000000 }),
     user("u-anil", "Anil Kumar", 3, "worker", perm(28000)),
     user("u-biju", "Biju Mathew", 4, "worker", perm(24000)),

@@ -35,11 +35,11 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <h1 className="text-2xl font-extrabold tracking-tight">Welcome to Evento</h1>
-      <p className="mb-4 text-sm text-muted">Log in with your phone number and PIN.</p>
+      <p className="mb-4 text-sm text-muted">Log in with your phone number and PIN or password.</p>
       <form className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-card" onSubmit={(e) => { e.preventDefault(); attempt(phone, pin); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Phone number"><Input inputMode="numeric" autoComplete="off" name="demo-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit number" /></Field>
-          <Field label="PIN"><Input type="password" inputMode="numeric" autoComplete="off" name="demo-pin" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="4 digits" /></Field>
+          <Field label="PIN or password"><Input type="password" autoComplete="off" name="demo-pin" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Yours, or the one you were given" /></Field>
         </div>
         <ErrorBox>{error}</ErrorBox>
         <Button type="submit" className="w-full" disabled={!ready}>Log in</Button>

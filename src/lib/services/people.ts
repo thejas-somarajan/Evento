@@ -5,19 +5,21 @@ import { addDays, istYmd } from "../time";
 import { audit, denied, fail } from "./util";
 
 const LOCK_MS = 15 * 60_000;
+const validPassword = (v: string) => v.trim().length >= 4 && v === v.trim();
+const PASSWORD_RULE = "Password must be at least 4 characters, with no spaces at the start or end.";
 
 /** AUTH-01, AUTH-02: five wrong PINs lock the account for 15 minutes. */
 export function login(db: Db, phone: string, pin: string, now = new Date()): Result {
   const u = db.users.find((x) => x.phone === phone.trim());
-  if (!u) return fail("Phone number or PIN is wrong.");
+  if (!u) return fail("Phone number or password is wrong.");
   if (u.lockedUntil && +new Date(u.lockedUntil) > +now) {
     const mins = Math.ceil((+new Date(u.lockedUntil) - +now) / 60_000);
-    return fail(`Too many wrong PINs. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`);
+    return fail(`Too many wrong tries. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`);
   }
   if (u.pin !== pin) {
     u.failedPins += 1;
-    if (u.failedPins >= 5) { u.lockedUntil = new Date(+now + LOCK_MS).toISOString(); u.failedPins = 0; return fail("Too many wrong PINs. This account is locked for 15 minutes."); }
-    return fail(`Phone number or PIN is wrong. ${5 - u.failedPins} tries left.`);
+    if (u.failedPins >= 5) { u.lockedUntil = new Date(+now + LOCK_MS).toISOString(); u.failedPins = 0; return fail("Too many wrong tries. This account is locked for 15 minutes."); }
+    return fail(`Phone number or password is wrong. ${5 - u.failedPins} tries left.`);
   }
   if (u.status === "inactive") return fail("This account has been deactivated. Contact your manager.");
   u.failedPins = 0; u.lockedUntil = undefined;
@@ -56,16 +58,19 @@ export function setActive(db: Db, actor: User, userId: string, active: boolean):
   return { ok: true };
 }
 
-/** AUTH-08 */
-export function createUser(db: Db, actor: User, i: { name: string; phone: string; pin: string; role: Role; workerType?: WorkerType; monthlySalaryPaise?: number }): Result {
+/** AUTH-08, extended (N11): Owner adds any role below them, active at once, with a password they set. */
+export function createUser(db: Db, actor: User, i: { name: string; phone: string; password: string; role: Exclude<Role, "owner">; workerType?: WorkerType; monthlySalaryPaise?: number }): Result {
   if (!can(db, actor, "settings.manage")) return denied();
-  if (!i.name.trim()) return fail("Enter a name.");
-  if (!/^\d{10}$/.test(i.phone)) return fail("Enter a 10-digit phone number.");
-  if (!/^\d{4}$/.test(i.pin)) return fail("PIN must be 4 digits.");
-  if (db.users.some((u) => u.phone === i.phone)) return fail("This phone number is already registered.");
+  const name = i.name.trim(), phone = i.phone.trim();
+  if (!name) return fail("Enter a name.");
+  if (!/^\d{10}$/.test(phone)) return fail("Enter a 10-digit phone number.");
+  if (!validPassword(i.password)) return fail(PASSWORD_RULE);
+  if (i.role === "worker" && !i.workerType) return fail("Choose the account type.");
+  if (db.users.some((u) => u.phone === phone)) return fail("This phone number is already registered.");
   const id = uid("usr");
-  db.users.push({ ...i, id, status: "active", failedPins: 0, createdAt: new Date().toISOString() });
-  audit(db, actor, "create", "user", id, `Created ${i.role} account for ${i.name}`);
+  const salary = i.workerType === "temporary" ? undefined : i.monthlySalaryPaise; // D15: temps have no monthly salary
+  db.users.push({ id, name, phone, pin: i.password, role: i.role, workerType: i.role === "worker" ? i.workerType : undefined, monthlySalaryPaise: salary, status: "active", failedPins: 0, createdAt: new Date().toISOString() });
+  audit(db, actor, "create", "user", id, `Created ${i.workerType ?? i.role} account for ${name}`);
   return { ok: true, id };
 }
 
@@ -81,19 +86,19 @@ export function setSalary(db: Db, actor: User, userId: string, paise: number): R
 /** AUTH-07 */
 export function resetPin(db: Db, actor: User, userId: string, pin: string): Result {
   if (!can(db, actor, "settings.manage")) return denied();
-  if (!/^\d{4}$/.test(pin)) return fail("PIN must be 4 digits.");
+  if (!validPassword(pin)) return fail(PASSWORD_RULE);
   const u = db.users.find((x) => x.id === userId);
   if (!u) return fail("User not found.");
   u.pin = pin; u.failedPins = 0; u.lockedUntil = undefined;
-  audit(db, actor, "reset_pin", "user", u.id, `Reset PIN for ${u.name}`);
+  audit(db, actor, "reset_pin", "user", u.id, `Reset password for ${u.name}`);
   return { ok: true };
 }
 
 export function changeOwnPin(db: Db, actor: User, current: string, next: string): Result {
   const u = db.users.find((x) => x.id === actor.id);
   if (!u) return fail("User not found.");
-  if (u.pin !== current) return fail("Current PIN is wrong.");
-  if (!/^\d{4}$/.test(next)) return fail("New PIN must be 4 digits.");
+  if (u.pin !== current) return fail("Current password is wrong.");
+  if (!validPassword(next)) return fail(PASSWORD_RULE);
   u.pin = next;
   return { ok: true };
 }
