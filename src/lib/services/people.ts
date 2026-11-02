@@ -1,0 +1,162 @@
+import { uid } from "../format";
+import { can } from "../policy";
+import type { Db, Result, Role, User, WorkerType } from "../types";
+import { addDays, istYmd } from "../time";
+import { audit, denied, fail } from "./util";
+
+const LOCK_MS = 15 * 60_000;
+
+/** AUTH-01, AUTH-02: five wrong PINs lock the account for 15 minutes. */
+export function login(db: Db, phone: string, pin: string, now = new Date()): Result {
+  const u = db.users.find((x) => x.phone === phone.trim());
+  if (!u) return fail("Phone number or PIN is wrong.");
+  if (u.lockedUntil && +new Date(u.lockedUntil) > +now) {
+    const mins = Math.ceil((+new Date(u.lockedUntil) - +now) / 60_000);
+    return fail(`Too many wrong PINs. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`);
+  }
+  if (u.pin !== pin) {
+    u.failedPins += 1;
+    if (u.failedPins >= 5) { u.lockedUntil = new Date(+now + LOCK_MS).toISOString(); u.failedPins = 0; return fail("Too many wrong PINs. This account is locked for 15 minutes."); }
+    return fail(`Phone number or PIN is wrong. ${5 - u.failedPins} tries left.`);
+  }
+  if (u.status === "inactive") return fail("This account has been deactivated. Contact your manager.");
+  u.failedPins = 0; u.lockedUntil = undefined;
+  return { ok: true, id: u.id };
+}
+
+/** AUTH-03 */
+export function signupTemp(db: Db, name: string, phone: string, pin: string): Result {
+  if (!name.trim()) return fail("Enter your name.");
+  if (!/^\d{10}$/.test(phone.trim())) return fail("Enter a 10-digit phone number.");
+  if (!/^\d{4}$/.test(pin)) return fail("PIN must be 4 digits.");
+  if (db.users.some((u) => u.phone === phone.trim())) return fail("This phone number is already registered.");
+  const id = uid("usr");
+  db.users.push({ id, name: name.trim(), phone: phone.trim(), pin, role: "worker", workerType: "temporary", status: "pending", failedPins: 0, createdAt: new Date().toISOString() });
+  return { ok: true, id };
+}
+
+export function decideSignup(db: Db, actor: User, userId: string, approve: boolean): Result {
+  if (!can(db, actor, "approvals.decide")) return denied();
+  const u = db.users.find((x) => x.id === userId);
+  if (!u || u.status !== "pending") return fail("This sign-up has already been handled.");
+  u.status = approve ? "active" : "inactive";
+  audit(db, actor, approve ? "approve" : "reject", "user", u.id, `${approve ? "Approved" : "Rejected"} sign-up for ${u.name}`);
+  return { ok: true };
+}
+
+/** AUTH-06: sessions end at once because the shell re-checks status on every render. */
+export function setActive(db: Db, actor: User, userId: string, active: boolean): Result {
+  const u = db.users.find((x) => x.id === userId);
+  if (!u) return fail("User not found.");
+  if (!can(db, actor, "approvals.decide")) return denied();
+  if (u.role === "owner") return fail("The Owner account can't be deactivated.");
+  if (u.role === "manager" && actor.role !== "owner") return denied();
+  u.status = active ? "active" : "inactive";
+  audit(db, actor, active ? "reactivate" : "deactivate", "user", u.id, `${active ? "Reactivated" : "Deactivated"} ${u.name}`);
+  return { ok: true };
+}
+
+/** AUTH-08 */
+export function createUser(db: Db, actor: User, i: { name: string; phone: string; pin: string; role: Role; workerType?: WorkerType; monthlySalaryPaise?: number }): Result {
+  if (!can(db, actor, "settings.manage")) return denied();
+  if (!i.name.trim()) return fail("Enter a name.");
+  if (!/^\d{10}$/.test(i.phone)) return fail("Enter a 10-digit phone number.");
+  if (!/^\d{4}$/.test(i.pin)) return fail("PIN must be 4 digits.");
+  if (db.users.some((u) => u.phone === i.phone)) return fail("This phone number is already registered.");
+  const id = uid("usr");
+  db.users.push({ ...i, id, status: "active", failedPins: 0, createdAt: new Date().toISOString() });
+  audit(db, actor, "create", "user", id, `Created ${i.role} account for ${i.name}`);
+  return { ok: true, id };
+}
+
+export function setSalary(db: Db, actor: User, userId: string, paise: number): Result {
+  if (!can(db, actor, "pay.permanent")) return denied();
+  const u = db.users.find((x) => x.id === userId);
+  if (!u) return fail("User not found.");
+  u.monthlySalaryPaise = paise;
+  audit(db, actor, "set_salary", "user", u.id, `Updated salary for ${u.name}`);
+  return { ok: true };
+}
+
+/** AUTH-07 */
+export function resetPin(db: Db, actor: User, userId: string, pin: string): Result {
+  if (!can(db, actor, "settings.manage")) return denied();
+  if (!/^\d{4}$/.test(pin)) return fail("PIN must be 4 digits.");
+  const u = db.users.find((x) => x.id === userId);
+  if (!u) return fail("User not found.");
+  u.pin = pin; u.failedPins = 0; u.lockedUntil = undefined;
+  audit(db, actor, "reset_pin", "user", u.id, `Reset PIN for ${u.name}`);
+  return { ok: true };
+}
+
+export function changeOwnPin(db: Db, actor: User, current: string, next: string): Result {
+  const u = db.users.find((x) => x.id === actor.id);
+  if (!u) return fail("User not found.");
+  if (u.pin !== current) return fail("Current PIN is wrong.");
+  if (!/^\d{4}$/.test(next)) return fail("New PIN must be 4 digits.");
+  u.pin = next;
+  return { ok: true };
+}
+
+export const openCheckIn = (db: Db, userId: string) => db.attendance.find((a) => a.userId === userId && !a.checkOutAt);
+
+/** Bookings the person works on this date (ATT-01). */
+export function bookingsForDay(db: Db, userId: string, ymd: string) {
+  return db.bookings.filter((b) =>
+    b.status === "confirmed" && db.bookingStaff.some((s) => s.bookingId === b.id && s.userId === userId) &&
+    istYmd(b.startAt) <= ymd && istYmd(b.endAt) >= ymd);
+}
+
+export function checkIn(db: Db, actor: User, bookingId: string | undefined, now = new Date()): Result {
+  if (!can(db, actor, "attendance.self")) return denied();
+  if (openCheckIn(db, actor.id)) return fail("You are already checked in. Check out first."); // ATT-02
+  const options = bookingsForDay(db, actor.id, istYmd(now));
+  if (options.length > 1 && !bookingId) return fail("Choose which booking you are checking in for.");
+  const id = uid("at");
+  db.attendance.push({ id, userId: actor.id, bookingId: bookingId ?? options[0]?.id, checkInAt: now.toISOString() });
+  audit(db, actor, "check_in", "attendance", id, `${actor.name} checked in`);
+  return { ok: true, id };
+}
+
+export function checkOut(db: Db, actor: User, now = new Date()): Result {
+  const a = openCheckIn(db, actor.id);
+  if (!a) return fail("You aren't checked in.");
+  a.checkOutAt = now.toISOString();
+  audit(db, actor, "check_out", "attendance", a.id, `${actor.name} checked out`);
+  return { ok: true };
+}
+
+/** ATT-04 */
+export function editAttendance(db: Db, actor: User, id: string, checkInAt: string, checkOutAt: string | undefined, reason: string): Result {
+  if (!can(db, actor, "attendance.editAny")) return denied();
+  if (!reason.trim()) return fail("Enter a reason for the edit.");
+  const a = db.attendance.find((x) => x.id === id);
+  if (!a) return fail("Record not found.");
+  if (checkOutAt && +new Date(checkOutAt) <= +new Date(checkInAt)) return fail("Check-out must be after check-in.");
+  if (!checkOutAt && db.attendance.some((x) => x.id !== id && x.userId === a.userId && !x.checkOutAt)) return fail("This person already has an open check-in.");
+  const before = { checkInAt: a.checkInAt, checkOutAt: a.checkOutAt };
+  a.checkInAt = checkInAt; a.checkOutAt = checkOutAt; a.editedBy = actor.id; a.editReason = reason;
+  audit(db, actor, "edit", "attendance", id, `Edited attendance: ${reason}`, before, { checkInAt, checkOutAt });
+  return { ok: true };
+}
+
+/** ATT-06 */
+export function requestLeave(db: Db, actor: User, fromDate: string, toDate: string, reason: string): Result {
+  if (actor.role === "worker" && actor.workerType !== "permanent") return denied();
+  if (!fromDate || !toDate) return fail("Choose the from and to dates.");
+  if (toDate < fromDate) return fail("The to date can't be before the from date.");
+  if (!reason.trim()) return fail("Enter a reason.");
+  db.leave.push({ id: uid("lv"), userId: actor.id, fromDate, toDate, reason, status: "pending" });
+  return { ok: true };
+}
+
+export function decideLeave(db: Db, actor: User, id: string, approve: boolean): Result {
+  if (!can(db, actor, "approvals.decide")) return denied();
+  const l = db.leave.find((x) => x.id === id);
+  if (!l) return fail("Request not found.");
+  l.status = approve ? "approved" : "rejected"; l.decidedBy = actor.id;
+  audit(db, actor, approve ? "approve" : "reject", "leave_request", id, `${approve ? "Approved" : "Rejected"} leave`);
+  return { ok: true };
+}
+
+export const nextDay = (ymd: string) => addDays(ymd, 1);
