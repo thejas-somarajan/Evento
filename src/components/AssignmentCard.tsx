@@ -9,7 +9,7 @@ import { fmtDate, fmtRange } from "@/lib/time";
 
 const Row = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) => (
   <div className="flex gap-3">
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-muted"><Icon size={16} /></span>
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-muted"><Icon size={20} /></span>
     <div className="min-w-0"><div className="text-xs font-semibold text-muted">{label}</div><div className="text-sm">{children}</div></div>
   </div>
 );
@@ -29,13 +29,13 @@ export function AssignmentCard({ booking, link = true }: { booking: WorkerBookin
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <TypeBadge type={booking.type} />
         {booking.status === "completed" && <StatusBadge status="completed" />}
-        {amLead && <Badge tone="gold"><Star size={11} className="mr-1 fill-current" />You are the lead</Badge>}
+        {amLead && <Badge tone="gold"><Star size={14} className="mr-1 fill-current" />You are the lead</Badge>}
       </div>
       <div className="space-y-3">
         <Row icon={CalendarClock} label="When"><span className="font-bold">{fmtDate(booking.startAt)} · {fmtRange(booking.startAt, booking.endAt)}</span></Row>
         <Row icon={MapPin} label="Where">
           {booking.venueAddress}
-          {booking.mapUrl && <a href={booking.mapUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-1 font-semibold text-brand underline">Open map <ExternalLink size={13} /></a>}
+          {booking.mapUrl && <a href={booking.mapUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-1 font-semibold text-brand underline">Open map <ExternalLink size={16} /></a>}
         </Row>
         <div className="grid grid-cols-2 gap-3">
           <Row icon={Wrench} label="Your job">{role?.name ?? "Not set"}</Row>
@@ -45,7 +45,7 @@ export function AssignmentCard({ booking, link = true }: { booking: WorkerBookin
       </div>
       {link && (
         <Link href={`/assignment/${booking.id}`} className={`mt-4 flex min-h-11 items-center justify-center gap-1 rounded-xl text-sm font-semibold transition-colors ${amLead ? "bg-brand text-white hover:bg-brand-dark" : "border border-line hover:bg-paper"}`}>
-          {amLead ? "Open: dispatch, checklist, photos" : "View assignment"}<ChevronRight size={15} />
+          {amLead ? "Open: dispatch, checklist, photos" : "View assignment"}<ChevronRight size={19} />
         </Link>
       )}
     </article>

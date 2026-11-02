@@ -45,7 +45,7 @@ export function LedgerList({ entries, showBooking = true }: { entries: LedgerEnt
               </div>
               {(photo || editable || (owner && !e.voidedAt)) && (
                 <div className="mt-1 flex flex-wrap gap-x-1 text-xs font-semibold">
-                  {photo && <button type="button" onClick={() => setBill(photo.src)} className="flex min-h-11 items-center gap-1 pr-2 text-brand"><FileImage size={14} />Bill</button>}
+                  {photo && <button type="button" onClick={() => setBill(photo.src)} className="flex min-h-11 items-center gap-1 pr-2 text-brand"><FileImage size={18} />Bill</button>}
                   {editable && <button type="button" onClick={() => setEditing(e)} className="min-h-11 px-2 text-brand underline">Edit</button>}
                   {editable && <button type="button" onClick={() => setDeleting(e)} className="min-h-11 px-2 text-danger underline">Delete</button>}
                   {owner && !e.voidedAt && <button type="button" onClick={() => { setErr(""); setVoiding(e); }} className="min-h-11 px-2 text-danger underline">Void</button>}

@@ -124,6 +124,7 @@ export function checkIn(db: Db, actor: User, bookingId: string | undefined, now 
 }
 
 export function checkOut(db: Db, actor: User, now = new Date()): Result {
+  if (!can(db, actor, "attendance.self")) return denied();
   const a = openCheckIn(db, actor.id);
   if (!a) return fail("You aren't checked in.");
   a.checkOutAt = now.toISOString();
@@ -147,7 +148,7 @@ export function editAttendance(db: Db, actor: User, id: string, checkInAt: strin
 
 /** ATT-06 */
 export function requestLeave(db: Db, actor: User, fromDate: string, toDate: string, reason: string): Result {
-  if (actor.role === "worker" && actor.workerType !== "permanent") return denied();
+  if (!can(db, actor, "leave.request")) return denied();
   if (!fromDate || !toDate) return fail("Choose the from and to dates.");
   if (toDate < fromDate) return fail("The to date can't be before the from date.");
   if (!reason.trim()) return fail("Enter a reason.");

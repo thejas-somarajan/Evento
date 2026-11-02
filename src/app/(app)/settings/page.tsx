@@ -122,6 +122,7 @@ const CONFIRM = [
   ["N8. Back-to-back warning", "Section 7 gives no window. The prototype warns when an earlier booking holding the item ends within 24 hours before the start."],
   ["N9. Utilisation", "REP-03 doesn't define it. The prototype shows quantity-days out as a share of on-hand stock over the last 30 days."],
   ["N11. Owner-added users and passwords", "D3 and AUTH-01 say phone + PIN, AUTH-08 lets the Owner create only Managers and permanent workers, and D14 has temps sign up and wait for approval. As requested, the Owner can also add temps, who are active at once, and sets a password of at least 4 characters for anyone they add. Temps can still sign up with a PIN. Please confirm, because the FRD needs updating to match."],
+  ["N12. Owner's attendance", "The permission matrix gives the Owner self check-in and check-out. As requested, the Owner now has no attendance or leave of their own, and only reviews staff attendance and approves leave. Please confirm."],
   ["N10. Stock lock wording", "D26 says stock locks \"from confirmation\" and section 6 says \"from the booking's start\". The prototype follows section 7: a Confirmed booking blocks any overlapping window, whenever it is checked."],
 ];
 const LIMITS = [

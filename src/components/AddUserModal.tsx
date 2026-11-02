@@ -24,7 +24,7 @@ export function AddUserModal({ onClose }: { onClose: () => void }) {
     return (
       <Modal title="User added" onClose={onClose}>
         <div className="space-y-3">
-          <p className="flex items-center gap-2 text-sm font-semibold text-ok"><CircleCheck size={18} />{f.name.trim()} can log in now.</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-ok"><CircleCheck size={23} />{f.name.trim()} can log in now.</p>
           <p className="text-sm text-muted">Share these details with them. They can change the password under Me.</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-paper p-3 text-sm">
             <dt className="text-muted">Phone number</dt><dd className="font-semibold">{f.phone.trim()}</dd>

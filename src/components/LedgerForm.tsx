@@ -61,15 +61,15 @@ export function LedgerFormModal({ onClose, categories, bookingId, staffUserId, i
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">Item lines (these add to stock)</legend>
             {lines.map((l, i) => (
-              <div key={i} className="grid grid-cols-[1fr_4.5rem_5.5rem_2.75rem] items-center gap-1.5">
-                <Select aria-label="Item" value={l.stockItemId} onChange={(e) => setLines((x) => x.map((y, j) => j === i ? { ...y, stockItemId: e.target.value } : y))}><option value="">Item…</option>{db.stockItems.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+              <div key={i} className="grid grid-cols-[1fr_1fr_2.75rem] items-center gap-1.5 rounded-xl bg-paper p-2">
+                <Select aria-label="Item" className="col-span-3" value={l.stockItemId} onChange={(e) => setLines((x) => x.map((y, j) => j === i ? { ...y, stockItemId: e.target.value } : y))}><option value="">Item…</option>{db.stockItems.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
                 <Input aria-label="Quantity" placeholder="Qty" type="number" min={1} value={l.qty} onChange={(e) => setLines((x) => x.map((y, j) => j === i ? { ...y, qty: e.target.value } : y))} />
                 <Input aria-label="Rate in rupees" placeholder="Rate ₹" type="number" min={0} value={l.rate} onChange={(e) => setLines((x) => x.map((y, j) => j === i ? { ...y, rate: e.target.value } : y))} />
-                <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines((x) => x.filter((_, j) => j !== i))} className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-black/5 disabled:opacity-30"><Trash2 size={16} /></button>
+                <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines((x) => x.filter((_, j) => j !== i))} className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-black/5 disabled:opacity-30"><Trash2 size={20} /></button>
               </div>
             ))}
             <div className="flex items-center justify-between">
-              <button type="button" className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand" onClick={() => setLines((x) => [...x, { stockItemId: "", qty: "", rate: "" }])}><Plus size={15} />Add line</button>
+              <button type="button" className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand" onClick={() => setLines((x) => [...x, { stockItemId: "", qty: "", rate: "" }])}><Plus size={19} />Add line</button>
               <span className="tnum text-sm font-bold">Total ₹{new Intl.NumberFormat("en-IN").format(lineTotal)}</span>
             </div>
           </fieldset>

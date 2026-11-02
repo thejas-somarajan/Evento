@@ -40,7 +40,7 @@ function FinanceChart({ data }: { data: ReturnType<typeof monthlyFinance> }) {
           <div className="relative h-56 pl-12">
             {ticks.map((t) => (
               <div key={t} className="absolute inset-x-0 flex items-center" style={{ bottom: `${(t / top) * 100}%`, transform: "translateY(50%)" }}>
-                <span className="tnum w-11 pr-1.5 text-right text-[11px] text-faint">{compact(t)}</span><span className="h-px flex-1 bg-line" />
+                <span className="tnum w-11 pr-1.5 text-right text-xs text-muted">{compact(t)}</span><span className="h-px flex-1 bg-line" />
               </div>
             ))}
             <div className="relative flex h-full items-end justify-around gap-1">
@@ -65,7 +65,7 @@ function FinanceChart({ data }: { data: ReturnType<typeof monthlyFinance> }) {
               })}
             </div>
           </div>
-          <div className="mt-1.5 flex justify-around gap-1 pl-12">{data.map((d) => <span key={d.month} className="min-w-0 flex-1 truncate text-center text-[11px] text-muted">{monthLabel(d.month).split(" ")[0]}</span>)}</div>
+          <div className="mt-1.5 flex justify-around gap-1 pl-12">{data.map((d) => <span key={d.month} className="min-w-0 flex-1 truncate text-center text-xs text-muted">{monthLabel(d.month).split(" ")[0]}</span>)}</div>
         </div>
       )}
     </Card>
@@ -112,7 +112,7 @@ export default function ReportsPage() {
         <Card title="Damage and missing history">
           {damage.length === 0 ? <Empty>No damage or missing items recorded.</Empty> : <Table head={<><Th>Item</Th><Th>Booking</Th><Th right>Damaged</Th><Th right>Missing</Th></>}>{damage.map((r) => <tr key={r.id}><Td>{r.item.name}</Td><Td>{r.booking.title}<div className="text-xs text-muted">{r.note}</div></Td><Td right>{r.damaged}</Td><Td right>{r.missing}</Td></tr>)}</Table>}
           <div className="border-t border-line px-4 py-2 text-xs font-semibold">In repair now</div>
-          {repairs.length === 0 ? <p className="px-4 pb-3 text-sm text-muted">Nothing in repair.</p> : <ul className="px-4 pb-3 text-sm">{repairs.map((r) => <li key={r.item.id}><Link className="text-brand underline" href={`/stock/${r.item.id}`}>{r.item.name}</Link>: <span className="tnum">{r.inRepair}</span></li>)}</ul>}
+          {repairs.length === 0 ? <p className="px-4 pb-3 text-sm text-muted">Nothing in repair.</p> : <ul className="px-4 pb-3 text-sm">{repairs.map((r) => <li key={r.item.id}><Link className="inline-flex min-h-11 items-center text-brand underline" href={`/stock/${r.item.id}`}>{r.item.name}</Link>: <span className="tnum">{r.inRepair}</span></li>)}</ul>}
         </Card>
         <Card title={`Attendance, ${monthLabel(month)}`}>
           {att.length === 0 ? <Empty>No attendance this month.</Empty> : <Table head={<><Th>Person</Th><Th right>Days</Th><Th right>Hours</Th><Th right>Open</Th></>}>{att.map((a) => <tr key={a.user.id}><Td>{a.user.name}</Td><Td right>{a.days}</Td><Td right>{a.hours}</Td><Td right>{a.open}</Td></tr>)}</Table>}

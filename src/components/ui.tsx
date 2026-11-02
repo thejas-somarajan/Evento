@@ -27,8 +27,8 @@ export function Card({ className, children, title, action, icon: Icon, hint }: {
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            {Icon && <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={16} /></span>}
-            <div className="min-w-0"><h2 className="text-sm font-bold">{title}</h2>{hint && <p className="text-xs text-muted">{hint}</p>}</div>
+            {Icon && <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={20} /></span>}
+            <div className="min-w-0"><h2 className="text-base font-bold">{title}</h2>{hint && <p className="text-xs text-muted">{hint}</p>}</div>
           </div>
           {action}
         </header>
@@ -59,7 +59,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
     </label>
   );
 }
-export const inputCls = "min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base sm:text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-paper";
+export const inputCls = "min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-paper";
 export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, p.className)} />;
 export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={clsx(inputCls, p.className)} />;
 export const Textarea = (p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={clsx(inputCls, "py-2", p.className)} />;
@@ -75,7 +75,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       <div className={clsx("flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <header className="flex items-center justify-between border-b border-line py-2 pl-4 pr-2">
           <h2 className="font-bold">{title}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="flex size-11 items-center justify-center rounded-lg hover:bg-black/5"><X size={18} /></button>
+          <button type="button" aria-label="Close" onClick={onClose} className="flex size-11 items-center justify-center rounded-lg hover:bg-black/5"><X size={23} /></button>
         </header>
         <div className="overflow-y-auto p-4">{children}</div>
       </div>
@@ -89,7 +89,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id:
       {tabs.map((t) => (
         <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
           className={clsx("flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors", active === t.id ? "bg-brand text-white shadow-sm" : "bg-white text-muted ring-1 ring-line hover:text-ink")}>
-          {t.icon && <t.icon size={15} />}{t.label}
+          {t.icon && <t.icon size={19} />}{t.label}
           {t.count !== undefined && t.count > 0 && <span className={clsx("tnum rounded-full px-1.5 text-xs", active === t.id ? "bg-white/20" : "bg-paper")}>{t.count}</span>}
         </button>
       ))}
@@ -98,7 +98,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id:
 }
 
 export const Empty = ({ children, icon: Icon = CircleCheck }: { children: ReactNode; icon?: LucideIcon }) => (
-  <div className="flex flex-col items-center gap-2 px-4 py-8 text-center"><span className="flex size-10 items-center justify-center rounded-full bg-paper text-faint"><Icon size={20} /></span><p className="text-sm text-muted">{children}</p></div>
+  <div className="flex flex-col items-center gap-2 px-4 py-8 text-center"><span className="flex size-10 items-center justify-center rounded-full bg-paper text-faint"><Icon size={24} /></span><p className="text-sm text-muted">{children}</p></div>
 );
 export const PageTitle = ({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) => (
   <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -109,7 +109,7 @@ export const PageTitle = ({ title, sub, action }: { title: string; sub?: ReactNo
 export function Stat({ label, value, sub, tone, icon: Icon, href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "danger" | "ok"; icon?: LucideIcon; href?: string }) {
   const body = (
     <div className={clsx("flex h-full items-start gap-3 rounded-2xl border border-line bg-card p-4 shadow-card", href && "transition-shadow hover:shadow-md")}>
-      {Icon && <span className={clsx("flex size-10 shrink-0 items-center justify-center rounded-xl", tone === "danger" ? "bg-danger-soft text-danger" : tone === "ok" ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand")}><Icon size={19} /></span>}
+      {Icon && <span className={clsx("flex size-10 shrink-0 items-center justify-center rounded-xl", tone === "danger" ? "bg-danger-soft text-danger" : tone === "ok" ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand")}><Icon size={24} /></span>}
       <div className="min-w-0">
         <div className="text-xs font-semibold text-muted">{label}</div>
         <div className={clsx("tnum mt-0.5 text-2xl font-extrabold", tone === "danger" && "text-danger", tone === "ok" && "text-ok")}>{value}</div>
@@ -177,7 +177,7 @@ export function PhotoPicker({ label = "Add photo", value, onChange, sampleLabel 
             <div key={i} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt={`${sampleLabel} ${i + 1}`} className="size-16 rounded-lg border border-line object-cover" />
-              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-white" onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={12} /></button>
+              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-white" onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={15} /></button>
             </div>
           ))}
         </div>
@@ -230,16 +230,14 @@ export function Steps({ status }: { status: string }) {
   const steps = ["Tentative", "Confirmed", "Completed"];
   const at = steps.findIndex((s) => s.toLowerCase() === status);
   return (
-    <ol className="flex items-center" aria-label={`Booking status: ${status}`}>
+    <ol className="grid grid-cols-3" aria-label={`Booking status: ${status}`}>
       {steps.map((s, i) => {
         const done = i <= at;
         return (
-          <li key={s} className={clsx("flex items-center", i > 0 && "flex-1")} aria-current={i === at ? "step" : undefined}>
-            {i > 0 && <span className={clsx("mx-1 h-0.5 min-w-2 flex-1 rounded sm:mx-2", done ? "bg-brand" : "bg-line")} />}
-            <span className="flex items-center gap-1 sm:gap-1.5">
-              <span className={clsx("tnum flex size-5 items-center justify-center rounded-full text-[11px] font-bold sm:size-6 sm:text-xs", done ? "bg-brand text-white" : "bg-paper text-muted ring-1 ring-line")}>{i + 1}</span>
-              <span className={clsx("text-[11px] font-semibold sm:text-xs", i === at ? "text-ink" : "text-muted")}>{s}</span>
-            </span>
+          <li key={s} className="relative flex flex-col items-center gap-1 text-center" aria-current={i === at ? "step" : undefined}>
+            {i > 0 && <span className={clsx("absolute right-1/2 top-3.5 h-1 w-full -translate-y-1/2 rounded", done ? "bg-brand" : "bg-line")} />}
+            <span className={clsx("tnum relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold", done ? "bg-brand text-white" : "bg-paper text-muted ring-1 ring-line")}>{i + 1}</span>
+            <span className={clsx("text-xs font-semibold", i === at ? "text-ink" : "text-muted")}>{s}</span>
           </li>
         );
       })}

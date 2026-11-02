@@ -7,7 +7,7 @@ import { availability, freeUnits } from "./services/availability";
 import { cancelBooking, confirmBooking, setAllocation, setDispatched, updateBooking, assignStaff } from "./services/bookings";
 import { submitChecklist } from "./services/checklist";
 import { addEntry, canEditOwn, deleteEntry, staffPay, tempPay, voidEntry } from "./services/ledger";
-import { checkIn, checkOut, createUser, login } from "./services/people";
+import { checkIn, checkOut, createUser, decideLeave, login, requestLeave } from "./services/people";
 import { resolveRepair } from "./services/stock";
 import { alertsFor } from "./services/alerts";
 import { galleryByToken, setGallery } from "./services/photos";
@@ -318,4 +318,24 @@ describe("Owner adds users with a password (N11)", () => {
     expect(createUser(db, owner, { ...input, phone: "9000000001" }).ok).toBe(false);
   });
   it("the owner is named Anshad", () => expect(u(fresh(), "u-owner").name).toBe("Anshad"));
+});
+
+describe("Owner has no attendance or leave of their own (N12)", () => {
+  it("can't check in, check out or request leave", () => {
+    const db = fresh(); const owner = u(db, "u-owner");
+    expect(checkIn(db, owner, undefined, NOON).ok).toBe(false);
+    expect(checkOut(db, owner, NOON).ok).toBe(false);
+    expect(requestLeave(db, owner, "2026-11-20", "2026-11-21", "Trip").ok).toBe(false);
+  });
+  it("still reviews staff attendance and decides leave", () => {
+    const db = fresh(); const owner = u(db, "u-owner");
+    expect(can(db, owner, "attendance.editAny")).toBe(true);
+    expect(decideLeave(db, owner, "lv-1", true).ok).toBe(true);
+  });
+  it("leaves staff as they were", () => {
+    const db = fresh();
+    expect(checkIn(db, u(db, "u-manager"), undefined, NOON).ok).toBe(true);
+    expect(requestLeave(db, u(db, "u-biju"), "2026-11-20", "2026-11-21", "Trip").ok).toBe(true);
+    expect(requestLeave(db, u(db, "u-rahul"), "2026-11-20", "2026-11-21", "Trip").ok).toBe(false);
+  });
 });

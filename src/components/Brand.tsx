@@ -10,7 +10,7 @@ export const Brand = ({ dark, tag }: { dark?: boolean; tag?: boolean }) => (
     <Logo />
     <span className="leading-tight">
       <span className={clsx("block text-lg font-extrabold tracking-tight", dark ? "text-white" : "text-ink")}>Evento</span>
-      {tag && <span className={clsx("block text-[11px]", dark ? "text-white/60" : "text-muted")}>Prototype for Kaifan Group</span>}
+      {tag && <span className={clsx("block text-xs", dark ? "text-white/60" : "text-muted")}>Kaifan Group prototype</span>}
     </span>
   </span>
 );

@@ -2,7 +2,7 @@
 
 @theme {
   --color-ink: #191b2e;
-  --color-muted: #5b6075;
+  --color-muted: #4b5066;
   --color-faint: #8b90a3;
   --color-line: #e7e8f1;
   --color-paper: #f4f5fb;
@@ -22,10 +22,20 @@
   --color-info-soft: #e5f3fb;
   --color-rental: #0f766e;
   --color-rental-soft: #dff5f1;
+  /* Larger scale for easy reading: root is 17px, so the smallest step is about 15px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.3rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.45rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55rem;
+  --text-lg: 1.2rem;
+  --text-lg--line-height: 1.7rem;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --shadow-card: 0 1px 2px rgb(23 19 58 / 0.05), 0 4px 16px rgb(23 19 58 / 0.04);
 }
 
+html { font-size: 106.25%; }
 html, body { background: var(--color-paper); color: var(--color-ink); }
 body { font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }
 button, a, input, select, textarea { touch-action: manipulation; }
@@ -33,10 +43,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .tnum { font-variant-numeric: tabular-nums; }
 
 /* FullCalendar, matched to the app */
-.fc { --fc-border-color: var(--color-line); --fc-today-bg-color: #f3f2ff; --fc-page-bg-color: #fff; --fc-now-indicator-color: var(--color-danger); font-size: 13px; }
+.fc { --fc-border-color: var(--color-line); --fc-today-bg-color: #f3f2ff; --fc-page-bg-color: #fff; --fc-now-indicator-color: var(--color-danger); font-size: 15px; }
 .fc .fc-toolbar { flex-wrap: wrap; gap: 8px; }
-.fc .fc-toolbar-title { font-size: 1.15rem; font-weight: 800; }
-.fc .fc-button { min-height: 44px; background: #fff !important; color: var(--color-ink) !important; border: 1px solid var(--color-line) !important; font-weight: 600; font-size: 13px; box-shadow: none !important; text-transform: none; }
+.fc .fc-toolbar-title { font-size: 1.3rem; font-weight: 800; }
+.fc .fc-button { min-height: 48px; background: #fff !important; color: var(--color-ink) !important; border: 1px solid var(--color-line) !important; font-weight: 600; font-size: 15px; box-shadow: none !important; text-transform: none; }
 .fc .fc-button-group > .fc-button:first-child { border-radius: 12px 0 0 12px; }
 .fc .fc-button-group > .fc-button:last-child { border-radius: 0 12px 12px 0; }
 .fc .fc-today-button { border-radius: 12px !important; }
@@ -58,3 +68,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .fc-event.st-leave { background: var(--color-gold-soft) !important; border: 1px solid #f6dfb5 !important; }
 .fc-event.st-leave .fc-event-main, .fc-event.st-leave .fc-event-title { color: #7a4708 !important; }
 .fc .fc-daygrid-event .fc-event-main, .fc .fc-daygrid-event .fc-event-title { white-space: normal; line-height: 1.25; }
+.fc .fc-daygrid-event, .fc .fc-timegrid-event { font-size: 14px; }
+.fc .fc-timegrid-event .fc-event-time { font-size: 13px; }
+.fc .fc-event-title { overflow-wrap: anywhere; }

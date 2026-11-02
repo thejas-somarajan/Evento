@@ -68,7 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/calendar" && path.startsWith("/bookings")) || (href === "/today" && path.startsWith("/assignment"));
   const SideLink = ({ n }: { n: NavItem }) => (
     <Link href={n.href} className={clsx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors", active(n.href) ? "bg-white text-night shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white")}>
-      <n.icon size={18} />{n.label}
+      <n.icon size={23} />{n.label}
     </Link>
   );
   return (
@@ -85,23 +85,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Avatar name={me.name} size="sm" />
             <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-semibold text-white">{me.name}</span><span className="block truncate text-xs text-white/60">{roleLabel(me)}</span></span>
           </Link>
-          <button type="button" onClick={logout} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"><LogOut size={15} />Log out</button>
+          <button type="button" onClick={logout} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"><LogOut size={19} />Log out</button>
         </div>
       </aside>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur">
-        <Link href="/" className="lg:hidden"><Brand /></Link>
+        <Link href="/" className="flex min-h-11 items-center lg:hidden"><Brand /></Link>
         <p className="hidden text-sm font-semibold text-muted lg:block">{fmtDate(istYmd())}</p>
         <div className="flex items-center gap-0.5">
           <AlertBell user={me} />
-          {me.role === "owner" && <Link aria-label="Settings" href="/settings" className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><Settings size={19} /></Link>}
-          <button type="button" aria-label="Log out" title="Log out" onClick={logout} className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><LogOut size={18} /></button>
+          {me.role === "owner" && <Link aria-label="Settings" href="/settings" className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><Settings size={24} /></Link>}
+          <button type="button" aria-label="Log out" title="Log out" onClick={logout} className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><LogOut size={23} /></button>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-6 lg:py-6">{children}</main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {nav.map((n) => (
-          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active(n.href) ? "text-brand" : "text-muted")}>
-            <span className={clsx("flex h-7 w-11 items-center justify-center rounded-full", active(n.href) && "bg-brand-soft")}><n.icon size={19} /></span><span className="max-w-full truncate">{n.label}</span>
+          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight", active(n.href) ? "text-brand" : "text-muted")}>
+            <span className={clsx("flex h-8 w-12 items-center justify-center rounded-full", active(n.href) && "bg-brand-soft")}><n.icon size={24} /></span><span>{n.label}</span>
           </Link>
         ))}
       </nav>
@@ -120,8 +120,8 @@ function AlertBell({ user }: { user: User }) {
   return (
     <div className="relative">
       <button type="button" aria-label={`Alerts: ${alerts.length}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative flex size-11 items-center justify-center rounded-xl hover:bg-black/5">
-        <Bell size={19} />
-        {alerts.length > 0 && <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white">{alerts.length}</span>}
+        <Bell size={24} />
+        {alerts.length > 0 && <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[13px] font-bold text-white">{alerts.length}</span>}
       </button>
       {open && (
         <div className="fixed inset-x-3 top-14 z-40 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
@@ -144,10 +144,10 @@ export function AlertList({ alerts, onDismiss }: { alerts: AlertView[]; onDismis
         return (
           <li key={a.id} className="flex items-center gap-1 pr-2">
             <Link href={a.href} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-paper">
-              <span className={clsx("flex size-9 shrink-0 items-center justify-center rounded-xl", a.level === "warn" ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}><Icon size={17} /></span>
+              <span className={clsx("flex size-9 shrink-0 items-center justify-center rounded-xl", a.level === "warn" ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}><Icon size={22} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{a.message}</span>
-                <span className="mt-0.5 flex items-center gap-0.5 text-xs font-semibold text-brand">{a.action}<ChevronRight size={13} /></span>
+                <span className="mt-0.5 flex items-center gap-0.5 text-xs font-semibold text-brand">{a.action}<ChevronRight size={16} /></span>
               </span>
             </Link>
             {a.dismissable && onDismiss && <button type="button" onClick={() => onDismiss(a.id)} className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted underline">Dismiss</button>}

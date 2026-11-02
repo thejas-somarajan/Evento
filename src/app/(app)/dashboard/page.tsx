@@ -14,9 +14,9 @@ import { fmtDate, fmtRange, istYmd } from "@/lib/time";
 
 const Quick = ({ href, icon: Icon, title, body }: { href: string; icon: LucideIcon; title: string; body: string }) => (
   <Link href={href} className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-card transition-shadow hover:shadow-md">
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon size={19} /></span>
-    <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{title}</span><span className="block truncate text-xs text-muted">{body}</span></span>
-    <ChevronRight size={16} className="hidden shrink-0 text-faint sm:block" />
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon size={24} /></span>
+    <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{title}</span><span className="block text-xs text-muted">{body}</span></span>
+    <ChevronRight size={20} className="hidden shrink-0 text-faint sm:block" />
   </Link>
 );
 
@@ -41,11 +41,11 @@ export default function DashboardPage() {
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">Hello, {me.name.split(" ")[0]}</h1>
             <p className="mt-1 text-sm text-white/80">{todays.length} booking{todays.length === 1 ? "" : "s"} today. {summary}</p>
           </div>
-          <LinkButton href="/bookings/new" variant="secondary" className="border-0"><Plus size={16} />New booking</LinkButton>
+          <LinkButton href="/bookings/new" variant="secondary" className="border-0"><Plus size={20} />New booking</LinkButton>
         </div>
       </section>
       <div className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        <Quick href="/attendance" icon={ClipboardList} title="Attendance" body="Check-ins and leave" />
+        <Quick href="/attendance" icon={ClipboardList} title="Attendance" body={owner ? "Staff records and leave" : "Check-ins and leave"} />
         <Quick href="/accounts" icon={Receipt} title={owner ? "Ledger" : "Entries"} body={owner ? "Income and expenses" : "Yours and temp pay"} />
         <Quick href="/stock" icon={Package} title="Stock" body="Free and out now" />
       </div>
@@ -68,7 +68,7 @@ export default function DashboardPage() {
                   <span className="block text-xs text-muted">{SLOT_LABEL[b.slot]} · {fmtRange(b.startAt, b.endAt)} · {b.venueName}</span>
                   <span className="mt-1.5 flex flex-wrap gap-1.5"><TypeBadge type={b.type} /><StatusBadge status={b.status} /></span>
                 </span>
-                <ChevronRight size={16} className="shrink-0 text-faint" />
+                <ChevronRight size={20} className="shrink-0 text-faint" />
               </Link></li>
             ))}</Rows>
           )}

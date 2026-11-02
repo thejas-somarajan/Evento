@@ -24,7 +24,7 @@ export default function AssignmentPage({ params }: { params: Promise<{ id: strin
   const lead = isLeadOf(db, me, raw);
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <Link href="/today" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={16} />Today</Link>
+      <Link href="/today" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={20} />Today</Link>
       <AssignmentCard booking={booking} link={false} />
       {can(db, me, "ledger.field") && (
         <div className="grid grid-cols-2 gap-2">

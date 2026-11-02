@@ -56,14 +56,14 @@ function Inner({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/calendar" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={16} />Calendar</Link>
+      <Link href="/calendar" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={20} />Calendar</Link>
       <section className="mb-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="mb-1.5 flex flex-wrap items-center gap-1.5"><TypeBadge type={booking.type} /><StatusBadge status={booking.status} /></div>
             <h1 className="text-2xl font-extrabold tracking-tight">{booking.title}</h1>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><CalendarClock size={15} className="shrink-0" />{fmtDate(booking.startAt)} · {SLOT_LABEL[booking.slot]} · {fmtRange(booking.startAt, booking.endAt)}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><MapPin size={15} className="shrink-0" />{booking.venueName}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><CalendarClock size={19} className="shrink-0" />{fmtDate(booking.startAt)} · {SLOT_LABEL[booking.slot]} · {fmtRange(booking.startAt, booking.endAt)}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><MapPin size={19} className="shrink-0" />{booking.venueName}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {open && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
@@ -79,14 +79,14 @@ function Inner({ id }: { id: string }) {
           </div>
         )}
         <div className={`mt-4 flex flex-wrap items-center gap-3 rounded-xl p-3 ${next.state === "todo" ? "bg-brand-soft" : next.state === "done" ? "bg-ok-soft" : "bg-paper"}`}>
-          <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg bg-white ${next.state === "todo" ? "text-brand" : next.state === "done" ? "text-ok" : "text-muted"}`}><StepIcon size={18} /></span>
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg bg-white ${next.state === "todo" ? "text-brand" : next.state === "done" ? "text-ok" : "text-muted"}`}><StepIcon size={23} /></span>
           <div className="min-w-48 flex-1">
             {next.state === "todo" && <p className="text-xs font-bold text-brand">What to do next</p>}
             <p className="text-sm font-bold">{next.title}</p>
             <p className="text-sm text-muted">{next.body}</p>
           </div>
           {next.label && (
-            <Button onClick={() => { clear(); if (next.confirm) confirm(); else if (next.tab) setTab(next.tab); }}>{next.label}<ArrowRight size={15} /></Button>
+            <Button onClick={() => { clear(); if (next.confirm) confirm(); else if (next.tab) setTab(next.tab); }}>{next.label}<ArrowRight size={19} /></Button>
           )}
         </div>
       </section>
@@ -95,7 +95,7 @@ function Inner({ id }: { id: string }) {
         {tab === "details" && (
           <Card>
             <dl className="grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
-              <Item icon={MapPin} label="Address">{booking.venueAddress} {booking.mapUrl && <a href={booking.mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand underline">Open map <ExternalLink size={12} /></a>}</Item>
+              <Item icon={MapPin} label="Address">{booking.venueAddress} {booking.mapUrl && <a href={booking.mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand underline">Open map <ExternalLink size={15} /></a>}</Item>
               <Item icon={Users} label="Head-count"><span className="tnum">{booking.headcount || "Not entered"}</span></Item>
               <Item icon={UserRound} label="Customer">{booking.customerName || "Not entered"}</Item>
               <Item icon={Phone} label="Customer phone">{booking.customerPhone ? <a className="font-semibold text-brand underline" href={`tel:${booking.customerPhone}`}>{booking.customerPhone}</a> : "Not entered"}</Item>
@@ -113,7 +113,7 @@ function Inner({ id }: { id: string }) {
         {tab === "money" && (
           <div className="space-y-4">
             {can(db, me, "reports.view") && (
-              <div className="grid grid-cols-3 gap-2 rounded-2xl border border-line bg-white p-4 text-center text-sm shadow-card">
+              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-card sm:grid-cols-3 sm:text-center">
                 <div><div className="text-xs text-muted">Income</div><div className="tnum font-bold">{inr(income)}</div></div>
                 <div><div className="text-xs text-muted">Expenses</div><div className="tnum font-bold">{inr(expense)}</div></div>
                 <div><div className="text-xs text-muted">Profit</div><div className="tnum font-bold">{inr(income - expense)}</div></div>
@@ -137,7 +137,7 @@ function Inner({ id }: { id: string }) {
   );
 }
 const Item = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) => (
-  <div className="flex gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-muted"><Icon size={16} /></span><div className="min-w-0"><dt className="text-xs font-semibold text-muted">{label}</dt><dd className="mt-0.5">{children}</dd></div></div>
+  <div className="flex gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-muted"><Icon size={20} /></span><div className="min-w-0"><dt className="text-xs font-semibold text-muted">{label}</dt><dd className="mt-0.5">{children}</dd></div></div>
 );
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {

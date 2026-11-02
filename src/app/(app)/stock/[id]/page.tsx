@@ -25,7 +25,7 @@ export default function StockItemPage({ params }: { params: Promise<{ id: string
   const history = db.movements.filter((m) => m.stockItemId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <>
-      <Link href="/stock" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={16} />Stock</Link>
+      <Link href="/stock" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={20} />Stock</Link>
       <PageTitle title={item.name} sub={`${item.category} · ${item.unit} · low-stock below ${item.lowStockThreshold}`} action={
         <>
           {!item.isSerialised && <Button variant="secondary" onClick={() => setModal("adjust")}>Adjust</Button>}

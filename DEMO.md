@@ -40,4 +40,4 @@ Log in as **Owner** again.
 - **Pending temp** (Akhil): sees "Approval pending" and nothing else. New temps can use **Sign up** on the login page.
 
 ## Points to raise with the client
-See **Settings → Prototype notes**. The main ones: Owner-set passwords (N11), the temp balance definition (N5), the Manager's view of booking expenses (N2), and open points O1 to O6.
+See **Settings → Prototype notes**. The main ones: Owner-set passwords (N11), the Owner having no attendance of their own (N12), the temp balance definition (N5), the Manager's view of booking expenses (N2), and open points O1 to O6.

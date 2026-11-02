@@ -39,7 +39,7 @@ export function DispatchList({ booking }: { booking: AnyBooking }) {
                 <button type="button" role="checkbox" aria-checked={l.dispatchStatus === "dispatched"} aria-label={`Dispatched: ${item.name}`}
                   onClick={() => handle(run((d) => setDispatched(d, me, l.id, l.dispatchStatus !== "dispatched")))}
                   className="flex size-11 shrink-0 items-center justify-center">
-                  <span className={clsx("flex size-6 items-center justify-center rounded-md border-2", l.dispatchStatus === "dispatched" ? "border-brand bg-brand text-white" : "border-line bg-white")}>{l.dispatchStatus === "dispatched" && <Check size={15} strokeWidth={3} />}</span>
+                  <span className={clsx("flex size-6 items-center justify-center rounded-md border-2", l.dispatchStatus === "dispatched" ? "border-brand bg-brand text-white" : "border-line bg-white")}>{l.dispatchStatus === "dispatched" && <Check size={19} strokeWidth={3} />}</span>
                 </button>
               )}
               <div className="min-w-0 flex-1 py-1">
@@ -49,7 +49,7 @@ export function DispatchList({ booking }: { booking: AnyBooking }) {
               </div>
               <StatusBadge status={l.dispatchStatus} />
               {canEdit && l.dispatchStatus === "pending" && (
-                <button type="button" aria-label={`Remove ${item.name}`} onClick={() => handle(run((d) => removeAllocation(d, me, l.id)))} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-black/5"><Trash2 size={16} /></button>
+                <button type="button" aria-label={`Remove ${item.name}`} onClick={() => handle(run((d) => removeAllocation(d, me, l.id)))} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-black/5"><Trash2 size={20} /></button>
               )}
             </li>
           );
@@ -121,8 +121,8 @@ export function StaffPanel({ booking }: { booking: Booking }) {
             return (
               <li key={s.id} className="flex items-center gap-3 px-4 py-2">
                 <Avatar name={u.name} size="sm" />
-                <div className="min-w-0 flex-1 py-1"><div className="flex items-center gap-1.5 text-sm font-semibold">{u.name}{s.isLead && <Star size={14} className="shrink-0 fill-spark text-spark" aria-label="Team lead" />}</div><div className="text-xs text-muted">{s.isLead ? "Lead · " : ""}{role?.name} · {u.workerType === "temporary" ? "Temp" : "Permanent"}</div></div>
-                {canAssign && <button type="button" aria-label={`Remove ${u.name}`} onClick={() => run((d) => unassignStaff(d, me, s.id))} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-black/5"><Trash2 size={16} /></button>}
+                <div className="min-w-0 flex-1 py-1"><div className="flex items-center gap-1.5 text-sm font-semibold">{u.name}{s.isLead && <Star size={18} className="shrink-0 fill-spark text-spark" aria-label="Team lead" />}</div><div className="text-xs text-muted">{s.isLead ? "Lead · " : ""}{role?.name} · {u.workerType === "temporary" ? "Temp" : "Permanent"}</div></div>
+                {canAssign && <button type="button" aria-label={`Remove ${u.name}`} onClick={() => run((d) => unassignStaff(d, me, s.id))} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-black/5"><Trash2 size={20} /></button>}
               </li>
             );
           })}
@@ -273,7 +273,7 @@ export function PhotosPanel({ booking }: { booking: AnyBooking }) {
                     if (navigator.share) { try { await navigator.share({ title: full.title, url }); } catch { /* share sheet closed */ } }
                     else { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked; the link is visible above */ } }
                   }}>{copied ? "Copied" : "Share link"}</Button>
-                  <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-paper">Open <ExternalLink size={14} /></a>
+                  <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-paper">Open <ExternalLink size={18} /></a>
                   <Button variant="secondary" onClick={() => run((d) => setGallery(d, me, booking.id, "regenerate"))}>New link</Button>
                   <Button variant="danger" onClick={() => run((d) => setGallery(d, me, booking.id, "off"))}>Turn off</Button>
                 </>
@@ -298,7 +298,7 @@ export function PhotosPanel({ booking }: { booking: AnyBooking }) {
                   <Badge tone={p.kind === "gallery" ? "brand" : p.kind === "damage" ? "danger" : "neutral"}>{p.kind}</Badge>
                   <span className="flex items-center gap-1">
                     {owner && p.kind === "gallery" && <label className="flex min-h-11 items-center gap-1 font-semibold"><input type="checkbox" className="size-4 accent-[#4338ca]" checked={p.selected} onChange={() => run((d) => toggleSelected(d, me, p.id))} />Select</label>}
-                    {canUpload && p.kind !== "damage" && <button type="button" aria-label="Delete photo" onClick={() => run((d) => deletePhoto(d, me, p.id))} className="flex size-11 items-center justify-center rounded text-muted hover:bg-black/5"><Trash2 size={14} /></button>}
+                    {canUpload && p.kind !== "damage" && <button type="button" aria-label="Delete photo" onClick={() => run((d) => deletePhoto(d, me, p.id))} className="flex size-11 items-center justify-center rounded text-muted hover:bg-black/5"><Trash2 size={18} /></button>}
                   </span>
                 </figcaption>
               </figure>

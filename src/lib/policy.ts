@@ -15,6 +15,7 @@ export const MATRIX = {
   "staff.assign":         [Y, Y, N, N, N],
   "checklist.submit":     [Y, Y, Y, N, N],
   "photo.upload":         [Y, Y, Y, N, N],
+  "leave.request":        [N, N, Y, Y, N], // ATT-06: permanent staff
   "gallery.manage":       [Y, N, N, N, N],
   "stock.manage":         [Y, Y, N, N, N],
   "ledger.income":        [Y, Y, N, N, N],
@@ -26,7 +27,7 @@ export const MATRIX = {
   "ledger.viewOwn":       [Y, Y, Y, Y, N],
   "reports.view":         [Y, N, N, N, N],
   "approvals.decide":     [Y, Y, N, N, N],
-  "attendance.self":      [Y, Y, Y, Y, Y],
+  "attendance.self":      [N, Y, Y, Y, Y], // Changed from the FRD: the Owner has no attendance of their own (N12)
   "attendance.editAny":   [Y, Y, N, N, N],
   "settings.manage":      [Y, N, N, N, N],
 } as const satisfies Record<string, Cols>;

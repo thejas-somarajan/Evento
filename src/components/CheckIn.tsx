@@ -18,7 +18,7 @@ export function CheckInCard() {
   return (
     <div className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-card">
       <p className="flex items-center gap-2 text-sm font-semibold">
-        <CircleDot size={16} className={open ? "text-ok" : "text-faint"} />
+        <CircleDot size={20} className={open ? "text-ok" : "text-faint"} />
         {open ? `You are checked in, since ${fmtDateTime(open.checkInAt)}${taggedTo ? ` at ${taggedTo.venueName}` : ""}` : "You are not checked in"}
       </p>
       {!open && today.length > 1 && (
@@ -29,7 +29,7 @@ export function CheckInCard() {
       <ErrorBox>{error}</ErrorBox>
       <button type="button" onClick={() => handle(run((d) => open ? checkOut(d, me) : checkIn(d, me, choice || undefined)))}
         className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-xl text-lg font-bold text-white shadow-sm transition-colors ${open ? "bg-ink hover:bg-black" : "bg-brand hover:bg-brand-dark"}`}>
-        {open ? <LogOut size={22} /> : <LogIn size={22} />}{open ? "Check out" : "Check in"}
+        {open ? <LogOut size={27} /> : <LogIn size={27} />}{open ? "Check out" : "Check in"}
       </button>
     </div>
   );

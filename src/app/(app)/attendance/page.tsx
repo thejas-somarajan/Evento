@@ -18,11 +18,11 @@ function Inner() {
   const today = istYmd();
   const rows = db.attendance.filter((a) => !person || a.userId === person).sort((a, b) => b.checkInAt.localeCompare(a.checkInAt));
   const leave = [...db.leave].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || a.fromDate.localeCompare(b.fromDate));
-  const people = db.users.filter((u) => u.status !== "pending");
+  const people = db.users.filter((u) => u.status !== "pending" && u.role !== "owner");
   return (
     <>
-      <PageTitle title="Attendance and leave" />
-      <div className="mb-4 sm:max-w-sm"><CheckInCard /></div>
+      <PageTitle title="Attendance and leave" sub="Staff check-ins and leave requests." />
+      {can(db, me, "attendance.self") && <div className="mb-4 sm:max-w-sm"><CheckInCard /></div>}
       <Tabs tabs={[{ id: "records", label: "Attendance" }, { id: "leave", label: "Leave requests" }]} active={tab} onChange={setTab} />
       <div className="mt-4">
         <ErrorBox>{error}</ErrorBox>
