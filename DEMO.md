@@ -1,4 +1,4 @@
-# Kaifan Event Manager: demo script
+# Evento: demo script
 
 About 10 minutes. Sample data rebuilds each day. To start clean, log in as Owner and go to **Settings → Prototype notes → Reset demo**.
 
@@ -8,7 +8,7 @@ Say first: this is a frontend prototype of FRD + HLD v2.0. There is no server, d
 Log in as **Owner**.
 - **Home:** today's bookings, staff checked in, stock out, alerts. The bell shows the same alerts.
 - **Calendar:** Tentative is outlined, Confirmed is filled, Completed is grey. Approved leave shows too. Tap a date to start a booking.
-- **Wedding Reception, Sat:** go through the six tabs.
+- **Wedding Reception, Sat:** the status steps and the "What to do next" card show where it stands. Then go through the six tabs.
 
 ## 2. Stock conflict (1 min)
 Open **Corporate Annual Day** (Tentative) and tap **Confirm booking**.

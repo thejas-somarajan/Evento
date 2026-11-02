@@ -9,7 +9,7 @@ import { SLOT_LABEL } from "@/lib/format";
 import { useDb } from "@/lib/store";
 import { addDays, isoToInput } from "@/lib/time";
 
-const COLORS = { event: "#0e5a4a", rental: "#2a5fa8" };
+const COLORS = { event: "#4338ca", rental: "#0f766e" };
 
 export function CalendarView({ canCreate }: { canCreate: boolean }) {
   const db = useDb();
@@ -32,7 +32,7 @@ export function CalendarView({ canCreate }: { canCreate: boolean }) {
 
   if (phone === null) return <div className="h-96 rounded-xl border border-line bg-white" />;
   return (
-    <div className="rounded-xl border border-line bg-white p-2 sm:p-3">
+    <div className="rounded-2xl border border-line bg-white p-2 shadow-card sm:p-4">
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         initialView={phone ? "timeGridDay" : "dayGridMonth"}
@@ -57,9 +57,9 @@ export function CalendarView({ canCreate }: { canCreate: boolean }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 pt-3 text-xs text-muted">
         <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm border-[1.5px] border-dashed border-brand" />Tentative</span>
         <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-brand" />Confirmed event</span>
-        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-info" />Confirmed rental</span>
-        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-[#d9dcd8]" />Completed</span>
-        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-gold-soft ring-1 ring-[#ecd9ad]" />Approved leave</span>
+        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-rental" />Confirmed rental</span>
+        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-[#e3e5ec]" />Completed</span>
+        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-gold-soft ring-1 ring-[#f6dfb5]" />Approved leave</span>
       </div>
     </div>
   );

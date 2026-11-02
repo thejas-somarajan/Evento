@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, LinkButton, NotAllowed, PageTitle, Rows, Select, StatusBadge, useAction } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ConfirmModal, Empty, ErrorBox, LinkButton, NotAllowed, PageTitle, Rows, Select, StatusBadge, useAction } from "@/components/ui";
 import { roleLabel } from "@/lib/format";
 import { can } from "@/lib/policy";
 import { decideSignup, setActive } from "@/lib/services/people";
@@ -29,7 +29,7 @@ export default function StaffPage() {
         {pending.length === 0 ? <Empty>No sign-ups are waiting.</Empty> : (
           <Rows>{pending.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <div className="min-w-40 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted">{u.phone} · signed up {fmtDateTime(u.createdAt)}</div></div>
+              <Avatar name={u.name} /><div className="min-w-40 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted">{u.phone} · signed up {fmtDateTime(u.createdAt)}</div></div>
               <Button variant="secondary" onClick={() => handle(run((d) => decideSignup(d, me, u.id, false)))}>Reject</Button>
               <Button onClick={() => handle(run((d) => decideSignup(d, me, u.id, true)))}>Approve</Button>
             </li>
@@ -46,7 +46,7 @@ export default function StaffPage() {
             const canToggle = u.role !== "manager" || me.role === "owner";
             return (
               <li key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-                <div className="min-w-40 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted"><a href={`tel:${u.phone}`} className="underline">{u.phone}</a> · {roleLabel(u)}</div></div>
+                <Avatar name={u.name} /><div className="min-w-40 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted"><a href={`tel:${u.phone}`} className="underline">{u.phone}</a> · {roleLabel(u)}</div></div>
                 <StatusBadge status={u.status} />
                 {canToggle && (u.status === "active"
                   ? <Button variant="ghost" onClick={() => setOff(u)}>Deactivate</Button>

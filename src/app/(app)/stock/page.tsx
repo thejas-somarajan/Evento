@@ -1,7 +1,8 @@
 "use client";
+import { CalendarSearch, Package } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Select, useAction } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Select, useAction } from "@/components/ui";
 import { can } from "@/lib/policy";
 import { availability } from "@/lib/services/availability";
 import { saveItem } from "@/lib/services/stock";
@@ -21,35 +22,45 @@ export default function StockPage() {
   }));
   return (
     <>
-      <PageTitle title="Stock" sub="Choose a window to see what is free, allocated and in repair." action={<Button onClick={() => setAdding(true)}>+ Add item</Button>} />
-      <Card className="mb-4 p-4">
-        <div className="grid gap-3 sm:grid-cols-3">
+      <PageTitle title="Stock" sub="See what is free for any date and time." action={<Button onClick={() => setAdding(true)}>+ Add item</Button>} />
+      <Card className="mb-4" icon={CalendarSearch} title="Check availability" hint="Choose when you need the items.">
+        <div className="grid gap-3 p-4 sm:grid-cols-3">
           <Field label="From"><Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="To"><Input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <Field label="Search"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Item name" /></Field>
         </div>
-        {!valid && <p className="mt-2 text-sm text-danger">The To time must be after the From time.</p>}
+        {!valid && <p className="px-4 pb-4 text-sm text-danger">The To time must be after the From time.</p>}
       </Card>
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead className="border-b border-line text-left text-xs text-muted"><tr>
-              <th className="px-4 py-2 font-semibold">Item</th><th className="px-2 font-semibold">Category</th>
-              <th className="px-2 text-right font-semibold">On hand</th><th className="px-2 text-right font-semibold">Allocated</th><th className="px-2 text-right font-semibold">In repair</th><th className="px-4 text-right font-semibold">Free</th>
-            </tr></thead>
-            <tbody className="divide-y divide-line">
-              {rows.map(({ item, a }) => (
-                <tr key={item.id} className="hover:bg-paper">
-                  <td className="px-4 py-2"><Link href={`/stock/${item.id}`} className="flex min-h-11 flex-wrap items-center gap-2 font-semibold text-brand underline">{item.name}{item.isSerialised && <Badge tone="info">Serialised</Badge>}{a && a.onHand - a.inRepair < item.lowStockThreshold && <Badge tone="danger">Low</Badge>}</Link></td>
-                  <td className="px-2 text-muted">{item.category}</td>
-                  <td className="tnum px-2 text-right">{a?.onHand}</td><td className="tnum px-2 text-right">{a?.allocated}</td><td className="tnum px-2 text-right">{a?.inRepair}</td>
-                  <td className="tnum px-4 text-right font-bold">{a ? Math.max(0, a.available) : "–"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {rows.length === 0 && <p className="p-6 text-center text-sm text-muted">No items match.</p>}
+      <Card icon={Package} title="All items" hint="The bar shows how much is free and how much is held for bookings." action={
+        <span className="flex gap-3 text-xs text-muted">
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-sm bg-[#5b4fe8]" />Free</span>
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-sm bg-[#ee8a3c]" />Held</span>
+        </span>
+      }>
+        {rows.length === 0 ? <Empty icon={Package}>No items match.</Empty> : (
+          <Rows>
+            {rows.map(({ item, a }) => {
+              const free = a ? Math.max(0, a.available) : 0; const held = a?.allocated ?? 0; const total = Math.max(1, free + held);
+              return (
+                <li key={item.id}>
+                  <Link href={`/stock/${item.id}`} className="block px-4 py-3 hover:bg-paper">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">{item.name}{item.isSerialised && <Badge tone="info">Serialised</Badge>}{a && a.onHand - a.inRepair < item.lowStockThreshold && <Badge tone="danger">Low stock</Badge>}</div>
+                        <div className="tnum mt-0.5 text-xs text-muted">{item.category} · {a?.onHand ?? 0} on hand · {held} held{a?.inRepair ? ` · ${a.inRepair} in repair` : ""}</div>
+                      </div>
+                      <div className="shrink-0 text-right"><div className="tnum text-lg font-extrabold leading-none">{a ? free : "–"}</div><div className="text-xs text-muted">free</div></div>
+                    </div>
+                    <div aria-hidden className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-paper">
+                      {free > 0 && <div className="rounded-full bg-[#5b4fe8]" style={{ width: `${(free / total) * 100}%` }} />}
+                      {held > 0 && <div className="rounded-full bg-[#ee8a3c]" style={{ width: `${(held / total) * 100}%` }} />}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </Rows>
+        )}
       </Card>
       {adding && <AddItem onClose={() => setAdding(false)} />}
     </>

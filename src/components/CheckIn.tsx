@@ -1,5 +1,5 @@
 "use client";
-import { LogIn, LogOut } from "lucide-react";
+import { CircleDot, LogIn, LogOut } from "lucide-react";
 import { useState } from "react";
 import { ErrorBox, Field, Select, useAction } from "@/components/ui";
 import { bookingForWorker } from "@/lib/serializers";
@@ -16,18 +16,21 @@ export function CheckInCard() {
   const { error, handle } = useAction();
   const taggedTo = open?.bookingId && db.bookings.find((b) => b.id === open.bookingId);
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-card">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <CircleDot size={16} className={open ? "text-ok" : "text-faint"} />
+        {open ? `You are checked in, since ${fmtDateTime(open.checkInAt)}${taggedTo ? ` at ${taggedTo.venueName}` : ""}` : "You are not checked in"}
+      </p>
       {!open && today.length > 1 && (
-        <Field label="Which booking are you checking in for?">
+        <Field label="Which job are you checking in for?">
           <Select value={choice} onChange={(e) => setChoice(e.target.value)}><option value="">Choose…</option>{today.map((b) => <option key={b.id} value={b.id}>{istTime(b.startAt)}: {b.title}</option>)}</Select>
         </Field>
       )}
       <ErrorBox>{error}</ErrorBox>
       <button type="button" onClick={() => handle(run((d) => open ? checkOut(d, me) : checkIn(d, me, choice || undefined)))}
-        className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-xl text-lg font-bold text-white ${open ? "bg-ink hover:bg-black" : "bg-brand hover:bg-brand-dark"}`}>
-        {open ? <LogOut size={22} /> : <LogIn size={22} />}{open ? "CHECK OUT" : "CHECK IN"}
+        className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-xl text-lg font-bold text-white shadow-sm transition-colors ${open ? "bg-ink hover:bg-black" : "bg-brand hover:bg-brand-dark"}`}>
+        {open ? <LogOut size={22} /> : <LogIn size={22} />}{open ? "Check out" : "Check in"}
       </button>
-      {open && <p className="text-center text-sm text-muted">Checked in {fmtDateTime(open.checkInAt)}{taggedTo ? ` for the job at ${taggedTo.venueName}` : ""}</p>}
     </div>
   );
 }

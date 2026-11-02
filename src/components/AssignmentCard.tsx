@@ -1,11 +1,18 @@
 "use client";
-import { ExternalLink } from "lucide-react";
+import { CalendarClock, ChevronRight, ExternalLink, MapPin, Package, Star, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Badge, StatusBadge, TypeBadge } from "@/components/ui";
 import { isLeadOf } from "@/lib/policy";
 import type { WorkerBooking } from "@/lib/serializers";
 import { useDb, useMe } from "@/lib/store";
 import { fmtDate, fmtRange } from "@/lib/time";
+
+const Row = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) => (
+  <div className="flex gap-3">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-muted"><Icon size={16} /></span>
+    <div className="min-w-0"><div className="text-xs font-semibold text-muted">{label}</div><div className="text-sm">{children}</div></div>
+  </div>
+);
 
 /** STAFF-05: date, time, venue, map, role, lead name, item list. No customer name, phone or amounts. */
 export function AssignmentCard({ booking, link = true }: { booking: WorkerBooking; link?: boolean }) {
@@ -18,17 +25,29 @@ export function AssignmentCard({ booking, link = true }: { booking: WorkerBookin
   const full = db.bookings.find((b) => b.id === booking.id)!;
   const amLead = isLeadOf(db, me, full);
   return (
-    <article className="rounded-xl border border-line bg-white p-4">
-      <div className="flex flex-wrap items-center gap-2"><TypeBadge type={booking.type} />{booking.status === "completed" && <StatusBadge status="completed" />}{amLead && <Badge tone="gold">You are the lead</Badge>}</div>
-      <h2 className="mt-2 font-bold">{fmtDate(booking.startAt)} · {fmtRange(booking.startAt, booking.endAt)}</h2>
-      <p className="mt-1 text-sm">{booking.venueAddress}</p>
-      {booking.mapUrl && <a href={booking.mapUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand underline">Open map <ExternalLink size={13} /></a>}
-      <dl className="mt-1 grid grid-cols-2 gap-2 text-sm">
-        <div><dt className="text-xs font-semibold text-muted">Your role</dt><dd>{role?.name ?? "Not set"}</dd></div>
-        <div><dt className="text-xs font-semibold text-muted">Lead</dt><dd>{amLead ? "You" : leadName ?? "None"}</dd></div>
-      </dl>
-      {items.length > 0 && <p className="mt-3 text-sm"><span className="text-xs font-semibold text-muted">Items to bring back: </span>{items.join(" · ")}</p>}
-      {link && <Link href={`/assignment/${booking.id}`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-line text-sm font-semibold hover:bg-paper">{amLead ? "Open: dispatch, checklist, photos" : "View assignment"}</Link>}
+    <article className="rounded-2xl border border-line bg-white p-4 shadow-card">
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <TypeBadge type={booking.type} />
+        {booking.status === "completed" && <StatusBadge status="completed" />}
+        {amLead && <Badge tone="gold"><Star size={11} className="mr-1 fill-current" />You are the lead</Badge>}
+      </div>
+      <div className="space-y-3">
+        <Row icon={CalendarClock} label="When"><span className="font-bold">{fmtDate(booking.startAt)} · {fmtRange(booking.startAt, booking.endAt)}</span></Row>
+        <Row icon={MapPin} label="Where">
+          {booking.venueAddress}
+          {booking.mapUrl && <a href={booking.mapUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-1 font-semibold text-brand underline">Open map <ExternalLink size={13} /></a>}
+        </Row>
+        <div className="grid grid-cols-2 gap-3">
+          <Row icon={Wrench} label="Your job">{role?.name ?? "Not set"}</Row>
+          <Row icon={UserRound} label="Team lead">{amLead ? "You" : leadName ?? "None"}</Row>
+        </div>
+        {items.length > 0 && <Row icon={Package} label="Items to bring back">{items.join(" · ")}</Row>}
+      </div>
+      {link && (
+        <Link href={`/assignment/${booking.id}`} className={`mt-4 flex min-h-11 items-center justify-center gap-1 rounded-xl text-sm font-semibold transition-colors ${amLead ? "bg-brand text-white hover:bg-brand-dark" : "border border-line hover:bg-paper"}`}>
+          {amLead ? "Open: dispatch, checklist, photos" : "View assignment"}<ChevronRight size={15} />
+        </Link>
+      )}
     </article>
   );
 }

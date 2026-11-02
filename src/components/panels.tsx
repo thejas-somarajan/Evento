@@ -2,7 +2,7 @@
 import clsx from "clsx";
 import { Check, ExternalLink, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Field, Input, Modal, PhotoPicker, Rows, Select, ShortageList, StatusBadge, useAction } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Field, Input, Modal, PhotoPicker, Rows, Select, ShortageList, StatusBadge, useAction } from "@/components/ui";
 import { samplePhoto } from "@/lib/seed";
 import { can } from "@/lib/policy";
 import { availability, backToBack, freeUnits } from "@/lib/services/availability";
@@ -85,7 +85,7 @@ export function AllocateModal({ booking, onClose }: { booking: Booking; onClose:
           <fieldset><legend className="mb-1 text-sm font-semibold">Pick units</legend>
             {free.length === 0 && <p className="text-sm text-danger">No units free for this window.</p>}
             {free.map((u) => (
-              <label key={u.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-[#0e5a4a]" checked={units.includes(u.id)} onChange={(e) => setUnits((x) => e.target.checked ? [...x, u.id] : x.filter((y) => y !== u.id))} />{u.label} <span className="text-muted">({u.code})</span></label>
+              <label key={u.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-[#4338ca]" checked={units.includes(u.id)} onChange={(e) => setUnits((x) => e.target.checked ? [...x, u.id] : x.filter((y) => y !== u.id))} />{u.label} <span className="text-muted">({u.code})</span></label>
             ))}
           </fieldset>
         ) : (
@@ -120,8 +120,8 @@ export function StaffPanel({ booking }: { booking: Booking }) {
             const u = db.users.find((x) => x.id === s.userId)!; const role = db.assignmentRoles.find((r) => r.id === s.assignmentRoleId);
             return (
               <li key={s.id} className="flex items-center gap-3 px-4 py-2">
-                {s.isLead ? <Star size={16} className="shrink-0 fill-gold text-gold" aria-label="Team lead" /> : <span className="w-4 shrink-0" />}
-                <div className="min-w-0 flex-1 py-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted">{s.isLead ? "Lead · " : ""}{role?.name} · {u.workerType === "temporary" ? "Temp" : "Permanent"}</div></div>
+                <Avatar name={u.name} size="sm" />
+                <div className="min-w-0 flex-1 py-1"><div className="flex items-center gap-1.5 text-sm font-semibold">{u.name}{s.isLead && <Star size={14} className="shrink-0 fill-spark text-spark" aria-label="Team lead" />}</div><div className="text-xs text-muted">{s.isLead ? "Lead · " : ""}{role?.name} · {u.workerType === "temporary" ? "Temp" : "Permanent"}</div></div>
                 {canAssign && <button type="button" aria-label={`Remove ${u.name}`} onClick={() => run((d) => unassignStaff(d, me, s.id))} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-black/5"><Trash2 size={16} /></button>}
               </li>
             );
@@ -147,7 +147,7 @@ function AssignModal({ booking, onClose }: { booking: Booking; onClose: () => vo
         <Field label="Worker"><Select value={userId} onChange={(e) => { setUserId(e.target.value); setLead(false); }}>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.workerType === "temporary" ? "Temp" : "Permanent"})</option>)}</Select></Field>
         <Field label="Role"><Select value={roleId} onChange={(e) => setRoleId(e.target.value)}>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
         {person?.workerType === "permanent" && (
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-5 accent-[#0e5a4a]" checked={lead} onChange={(e) => setLead(e.target.checked)} />Make team lead{currentLead ? <span className="font-normal text-muted">(replaces {db.users.find((u) => u.id === currentLead.userId)?.name})</span> : null}</label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-5 accent-[#4338ca]" checked={lead} onChange={(e) => setLead(e.target.checked)} />Make team lead{currentLead ? <span className="font-normal text-muted">(replaces {db.users.find((u) => u.id === currentLead.userId)?.name})</span> : null}</label>
         )}
         <ErrorBox>{error}</ErrorBox>
         <div className="flex justify-end"><Button type="submit" disabled={!userId}>Assign</Button></div>
@@ -297,7 +297,7 @@ export function PhotosPanel({ booking }: { booking: AnyBooking }) {
                 <figcaption className="flex min-h-11 flex-wrap items-center justify-between gap-1 px-2 py-1 text-xs">
                   <Badge tone={p.kind === "gallery" ? "brand" : p.kind === "damage" ? "danger" : "neutral"}>{p.kind}</Badge>
                   <span className="flex items-center gap-1">
-                    {owner && p.kind === "gallery" && <label className="flex min-h-11 items-center gap-1 font-semibold"><input type="checkbox" className="size-4 accent-[#0e5a4a]" checked={p.selected} onChange={() => run((d) => toggleSelected(d, me, p.id))} />Select</label>}
+                    {owner && p.kind === "gallery" && <label className="flex min-h-11 items-center gap-1 font-semibold"><input type="checkbox" className="size-4 accent-[#4338ca]" checked={p.selected} onChange={() => run((d) => toggleSelected(d, me, p.id))} />Select</label>}
                     {canUpload && p.kind !== "damage" && <button type="button" aria-label="Delete photo" onClick={() => run((d) => deletePhoto(d, me, p.id))} className="flex size-11 items-center justify-center rounded text-muted hover:bg-black/5"><Trash2 size={14} /></button>}
                   </span>
                 </figcaption>

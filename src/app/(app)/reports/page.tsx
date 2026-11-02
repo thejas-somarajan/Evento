@@ -1,4 +1,5 @@
 "use client";
+import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button, Card, Empty, NotAllowed, PageTitle, Select, Stat } from "@/components/ui";
@@ -9,7 +10,7 @@ import { attendanceByPerson, bookingProfit, byCategory, damageHistory, lastMonth
 import { useDb, useMe } from "@/lib/store";
 import { fmtDateShort, istYmd, monthKey, monthLabel } from "@/lib/time";
 
-const INCOME = "#00896b", EXPENSE = "#d9941e";
+const INCOME = "#5b4fe8", EXPENSE = "#ee8a3c";
 const Th = ({ children, right }: { children?: React.ReactNode; right?: boolean }) => <th className={`px-3 py-2 font-semibold first:pl-4 last:pr-4 ${right ? "text-right" : ""}`}>{children}</th>;
 const Td = ({ children, right, bold }: { children?: React.ReactNode; right?: boolean; bold?: boolean }) => <td className={`px-3 py-2 first:pl-4 last:pr-4 ${right ? "tnum text-right" : ""} ${bold ? "font-bold" : ""}`}>{children}</td>;
 const Table = ({ min = 300, head, children }: { min?: number; head: React.ReactNode; children: React.ReactNode }) => (
@@ -87,11 +88,11 @@ export default function ReportsPage() {
   const temps = db.users.filter((u) => u.workerType === "temporary" && u.status !== "pending");
   return (
     <>
-      <PageTitle title="Reports" sub="Owner only." action={
+      <PageTitle title="Reports" sub="How the business is doing. Only the Owner sees this." action={
         <Select aria-label="Report month" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)}>{[...months].reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</Select>
       } />
       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-        <Stat label={`Income, ${monthLabel(month)}`} value={inr(current.income)} /><Stat label="Expense" value={inr(current.expense)} /><Stat label="Profit" value={inr(current.profit)} tone={current.profit < 0 ? "danger" : "ok"} />
+        <Stat icon={TrendingUp} label={`Income, ${monthLabel(month)}`} value={inr(current.income)} /><Stat icon={TrendingDown} label="Expense" value={inr(current.expense)} /><Stat icon={Wallet} label="Profit" value={inr(current.profit)} tone={current.profit < 0 ? "danger" : "ok"} />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <FinanceChart data={finance} />

@@ -12,6 +12,7 @@ import { resolveRepair } from "./services/stock";
 import { alertsFor } from "./services/alerts";
 import { galleryByToken, setGallery } from "./services/photos";
 import { DEMO_GALLERY_TOKEN } from "./seed";
+import { nextStepFor } from "./services/guidance";
 import type { Db, Result } from "./types";
 
 const NOON = new Date("2026-11-02T06:30:00.000Z"); // 12:00 IST, Monday 2 Nov 2026
@@ -265,5 +266,28 @@ describe("attendance, login, alerts, gallery", () => {
     expect(galleryByToken(db, DEMO_GALLERY_TOKEN)).toBeNull();
     setGallery(db, u(db, "u-owner"), "bk-past1", "regenerate");
     expect(galleryByToken(db, DEMO_GALLERY_TOKEN)).toBeNull();
+  });
+});
+
+describe("next step guide", () => {
+  const step = (db: Db, id: string) => nextStepFor(db, b(db, id), NOON);
+  it("follows the booking through its life", () => {
+    const db = fresh();
+    expect(step(db, "bk-tentative2").label).toBe("Add stock");
+    expect(step(db, "bk-tentative").confirm).toBe(true);
+    expect(step(db, "bk-reception").label).toBe("Open dispatch");
+    expect(step(db, "bk-overdue").tab).toBe("checklist");
+    expect(step(db, "bk-past1").state).toBe("done");
+    expect(step(db, "bk-cancelled").state).toBe("stopped");
+  });
+  it("asks for income on a completed booking that has none", () => {
+    const db = fresh(); db.ledger = db.ledger.filter((e) => e.bookingId !== "bk-past1");
+    expect(step(db, "bk-past1").tab).toBe("money");
+  });
+  it("asks for staff, then a lead, on an event", () => {
+    const db = fresh(); db.bookingStaff = db.bookingStaff.filter((s) => s.bookingId !== "bk-rental" && s.bookingId !== "bk-reception");
+    expect(step(db, "bk-reception").tab).toBe("staff");
+    db.bookingStaff.push({ id: "x", bookingId: "bk-reception", userId: "u-biju", assignmentRoleId: "r-service", isLead: false });
+    expect(step(db, "bk-reception").label).toBe("Choose lead");
   });
 });

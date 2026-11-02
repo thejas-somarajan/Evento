@@ -1,16 +1,21 @@
 "use client";
 import clsx from "clsx";
-import { Bell, BookCheck, BarChart3, CalendarDays, CalendarClock, Home, LogOut, Package, Receipt, Settings, User as UserIcon, Users, Wallet } from "lucide-react";
+import { BarChart3, Bell, BookCheck, CalendarClock, CalendarDays, ChevronRight, ClipboardList, Clock, Home, LogOut, Package, PackageX, Receipt, Settings, TriangleAlert, User as UserIcon, UserCheck, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Brand } from "@/components/Brand";
+import { Avatar } from "@/components/ui";
 import { roleLabel } from "@/lib/format";
-import { alertsFor } from "@/lib/services/alerts";
+import { alertsFor, type AlertView } from "@/lib/services/alerts";
 import { useDb, useMe, useStore } from "@/lib/store";
+import { fmtDate, istYmd } from "@/lib/time";
 import type { User } from "@/lib/types";
 import { useHydrated } from "@/lib/useHydrated";
 
-function navFor(u: User) {
+type NavItem = { href: string; label: string; icon: LucideIcon };
+
+function navFor(u: User): NavItem[] {
   // Section 5.2. Owner and Manager also land on the dashboards in the 5.1 screen flow.
   if (u.role === "owner") return [
     { href: "/dashboard", label: "Home", icon: Home }, { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -32,6 +37,15 @@ function navFor(u: User) {
   ];
 }
 
+/** Extra desktop links. On phones these are reached from Home, Staff and the header. */
+function moreFor(u: User): NavItem[] {
+  if (u.role === "worker") return [];
+  return [
+    { href: "/attendance", label: "Attendance", icon: ClipboardList },
+    ...(u.role === "owner" ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
+  ];
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const ready = useHydrated();
   const me = useMe();
@@ -47,41 +61,47 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [ready, me, sessionId, router, setSession]);
 
   if (!ready || !me || me.status === "inactive") return <div className="p-8 text-center text-sm text-muted">Loading…</div>;
-  if (me.status === "pending") return <Pending name={me.name} onLogout={() => { setSession(null); router.replace("/login"); }} />;
+  const logout = () => { setSession(null); router.replace("/login"); };
+  if (me.status === "pending") return <Pending name={me.name} onLogout={logout} />;
 
-  const nav = navFor(me);
+  const nav = navFor(me), more = moreFor(me);
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/calendar" && path.startsWith("/bookings")) || (href === "/today" && path.startsWith("/assignment"));
+  const SideLink = ({ n }: { n: NavItem }) => (
+    <Link href={n.href} className={clsx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors", active(n.href) ? "bg-white text-night shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white")}>
+      <n.icon size={18} />{n.label}
+    </Link>
+  );
   return (
-    <div className="min-h-dvh pb-20 lg:pb-0 lg:pl-56">
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-line bg-white lg:flex">
-        <Link href="/" className="px-5 py-5"><Brand /></Link>
-        <nav className="flex-1 space-y-1 px-3">
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className={clsx("flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold", active(n.href) ? "bg-brand-soft text-brand" : "text-muted hover:bg-black/5 hover:text-ink")}>
-              <n.icon size={18} />{n.label}
-            </Link>
-          ))}
-          {me.role === "owner" && (
-            <Link href="/settings" className={clsx("flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold", active("/settings") ? "bg-brand-soft text-brand" : "text-muted hover:bg-black/5 hover:text-ink")}><Settings size={18} />Settings</Link>
-          )}
+    <div className="min-h-dvh pb-20 lg:pb-0 lg:pl-60">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-night lg:flex">
+        <Link href="/" className="px-5 py-5"><Brand dark tag /></Link>
+        <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3">
+          {nav.map((n) => <SideLink key={n.href} n={n} />)}
+          {more.length > 0 && <div className="my-3 border-t border-white/10" />}
+          {more.map((n) => <SideLink key={n.href} n={n} />)}
         </nav>
+        <div className="m-3 rounded-xl bg-white/10 p-3">
+          <Link href="/me" className="flex items-center gap-2.5">
+            <Avatar name={me.name} size="sm" />
+            <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-semibold text-white">{me.name}</span><span className="block truncate text-xs text-white/60">{roleLabel(me)}</span></span>
+          </Link>
+          <button type="button" onClick={logout} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"><LogOut size={15} />Log out</button>
+        </div>
       </aside>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur">
-        <Link href="/" className="lg:invisible"><Brand small /></Link>
-        <div className="flex items-center gap-1">
+        <Link href="/" className="lg:hidden"><Brand /></Link>
+        <p className="hidden text-sm font-semibold text-muted lg:block">{fmtDate(istYmd())}</p>
+        <div className="flex items-center gap-0.5">
           <AlertBell user={me} />
-          {me.role === "owner" && <Link aria-label="Settings" href="/settings" className="flex size-11 items-center justify-center rounded-lg hover:bg-black/5 lg:hidden"><Settings size={19} /></Link>}
-          <Link href="/me" className="hidden min-h-11 items-center gap-2 rounded-lg px-2 text-sm sm:flex hover:bg-black/5">
-            <span className="font-semibold">{me.name}</span><span className="text-xs text-muted">{roleLabel(me)}</span>
-          </Link>
-          <button type="button" aria-label="Log out" title="Log out" onClick={() => { setSession(null); router.replace("/login"); }} className="flex size-11 items-center justify-center rounded-lg hover:bg-black/5"><LogOut size={18} /></button>
+          {me.role === "owner" && <Link aria-label="Settings" href="/settings" className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><Settings size={19} /></Link>}
+          <button type="button" aria-label="Log out" title="Log out" onClick={logout} className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><LogOut size={18} /></button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-5">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <main className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-6 lg:py-6">{children}</main>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {nav.map((n) => (
-          <Link key={n.href} href={n.href} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active(n.href) ? "text-brand" : "text-muted")}>
-            <n.icon size={20} /><span className="truncate">{n.label}</span>
+          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active(n.href) ? "text-brand" : "text-muted")}>
+            <span className={clsx("flex h-7 w-11 items-center justify-center rounded-full", active(n.href) && "bg-brand-soft")}><n.icon size={19} /></span><span className="max-w-full truncate">{n.label}</span>
           </Link>
         ))}
       </nav>
@@ -89,14 +109,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-const Brand = ({ small }: { small?: boolean }) => (
-  <span className="flex items-center gap-2">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/icon.svg" alt="" className={small ? "size-7" : "size-8"} />
-    <span className="leading-tight"><span className="block text-sm font-extrabold">Kaifan Events</span>{!small && <span className="block text-[11px] text-muted">Prototype</span>}</span>
-  </span>
-);
 
 function AlertBell({ user }: { user: User }) {
   const db = useDb();
@@ -107,13 +119,13 @@ function AlertBell({ user }: { user: User }) {
   useEffect(() => setOpen(false), [path]);
   return (
     <div className="relative">
-      <button type="button" aria-label={`Alerts: ${alerts.length}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative flex size-11 items-center justify-center rounded-lg hover:bg-black/5">
+      <button type="button" aria-label={`Alerts: ${alerts.length}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative flex size-11 items-center justify-center rounded-xl hover:bg-black/5">
         <Bell size={19} />
         {alerts.length > 0 && <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white">{alerts.length}</span>}
       </button>
       {open && (
-        <div className="fixed inset-x-3 top-14 z-40 max-h-[70dvh] overflow-y-auto rounded-xl border border-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
-          <div className="border-b border-line px-4 py-3 text-sm font-bold">Alerts</div>
+        <div className="fixed inset-x-3 top-14 z-40 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+          <div className="border-b border-line px-4 py-3 text-sm font-bold">What needs attention</div>
           <AlertList alerts={alerts} onDismiss={dismiss} />
         </div>
       )}
@@ -121,19 +133,27 @@ function AlertBell({ user }: { user: User }) {
   );
 }
 
-export function AlertList({ alerts, onDismiss }: { alerts: ReturnType<typeof alertsFor>; onDismiss?: (id: string) => void }) {
-  if (!alerts.length) return <p className="px-4 py-8 text-center text-sm text-muted">No open alerts.</p>;
+const ALERT_ICON: Record<string, LucideIcon> = { "Not returned": TriangleAlert, "Stock conflict": TriangleAlert, "Low stock": PackageX, "Open check-in": Clock, Approval: UserCheck };
+
+export function AlertList({ alerts, onDismiss }: { alerts: AlertView[]; onDismiss?: (id: string) => void }) {
+  if (!alerts.length) return <p className="px-4 py-8 text-center text-sm text-muted">All clear. Nothing needs attention.</p>;
   return (
     <ul className="divide-y divide-line">
-      {alerts.map((a) => (
-        <li key={a.id} className="flex items-center gap-2 pr-2">
-          <Link href={a.href} className="min-h-11 min-w-0 flex-1 px-4 py-2.5 hover:bg-paper">
-            <span className={clsx("block text-xs font-bold", a.level === "warn" ? "text-danger" : "text-info")}>{a.kind}</span>
-            <span className="block text-sm">{a.message}</span>
-          </Link>
-          {a.dismissable && onDismiss && <button type="button" onClick={() => onDismiss(a.id)} className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted underline">Dismiss</button>}
-        </li>
-      ))}
+      {alerts.map((a) => {
+        const Icon = ALERT_ICON[a.kind] ?? Bell;
+        return (
+          <li key={a.id} className="flex items-center gap-1 pr-2">
+            <Link href={a.href} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-paper">
+              <span className={clsx("flex size-9 shrink-0 items-center justify-center rounded-xl", a.level === "warn" ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}><Icon size={17} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{a.message}</span>
+                <span className="mt-0.5 flex items-center gap-0.5 text-xs font-semibold text-brand">{a.action}<ChevronRight size={13} /></span>
+              </span>
+            </Link>
+            {a.dismissable && onDismiss && <button type="button" onClick={() => onDismiss(a.id)} className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted underline">Dismiss</button>}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -141,7 +161,8 @@ export function AlertList({ alerts, onDismiss }: { alerts: ReturnType<typeof ale
 function Pending({ name, onLogout }: { name: string; onLogout: () => void }) {
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
-      <div className="max-w-sm rounded-2xl border border-line bg-white p-6 text-center">
+      <div className="max-w-sm rounded-2xl border border-line bg-white p-6 text-center shadow-card">
+        <div className="mb-4 flex justify-center"><Brand /></div>
         <h1 className="text-lg font-bold">Approval pending</h1>
         <p className="mt-2 text-sm text-muted">Thanks, {name}. The Owner or Manager needs to approve your sign-up. You can use the app as soon as they do.</p>
         <button type="button" onClick={onLogout} className="mt-4 min-h-11 text-sm font-semibold text-brand underline">Log out</button>
@@ -154,9 +175,9 @@ function StorageWarning() {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const on = () => setFull(true);
-    window.addEventListener("kaifan:storage-full", on);
-    return () => window.removeEventListener("kaifan:storage-full", on);
+    window.addEventListener("evento:storage-full", on);
+    return () => window.removeEventListener("evento:storage-full", on);
   }, []);
   if (!full) return null;
-  return <div role="alert" className="fixed inset-x-3 bottom-20 z-50 rounded-lg bg-ink px-4 py-3 text-sm text-white lg:left-60">This browser&apos;s demo storage is full, so recent changes won&apos;t survive a reload. Use Reset demo in Settings, or upload fewer photos.</div>;
+  return <div role="alert" className="fixed inset-x-3 bottom-20 z-50 rounded-xl bg-ink px-4 py-3 text-sm text-white lg:left-64">This browser&apos;s demo storage is full, so recent changes won&apos;t survive a reload. Use Reset demo in Settings, or upload fewer photos.</div>;
 }

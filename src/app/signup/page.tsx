@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AuthLayout } from "@/components/AuthLayout";
 import { Button, ErrorBox, Field, Input, PhotoPicker } from "@/components/ui";
 import { signupTemp } from "@/lib/services/people";
 import { useStore } from "@/lib/store";
@@ -11,8 +12,8 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const run = useStore((s) => s.run); const setSession = useStore((s) => s.setSession); const router = useRouter();
   return (
-    <div className="flex min-h-dvh items-center justify-center p-4">
-      <form className="w-full max-w-md space-y-3 rounded-2xl border border-line bg-white p-5" onSubmit={(e) => {
+    <AuthLayout>
+      <form className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-card" onSubmit={(e) => {
         e.preventDefault();
         const r = run((db) => signupTemp(db, name, phone, pin));
         if (r.ok) { setSession(r.id!); router.replace("/today"); } else setError(r.error);
@@ -26,6 +27,6 @@ export default function SignupPage() {
         <Button type="submit" className="w-full">Sign up</Button>
         <p className="text-center text-sm text-muted">Already have an account? <Link href="/login" className="font-semibold text-brand underline">Log in</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

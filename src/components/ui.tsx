@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { X } from "lucide-react";
+import { CircleCheck, type LucideIcon, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Result, Shortage } from "@/lib/types";
@@ -8,12 +8,12 @@ import { samplePhoto } from "@/lib/seed";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-dark",
+  primary: "bg-brand text-white shadow-sm hover:bg-brand-dark",
   secondary: "bg-white text-ink border border-line hover:bg-paper",
   ghost: "text-ink hover:bg-black/5",
   danger: "bg-white text-danger border border-danger/30 hover:bg-danger-soft",
 };
-const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none";
+const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none";
 
 export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return <button type="button" {...p} className={clsx(base, variants[variant], className)} />;
@@ -21,12 +21,16 @@ export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttri
 export function LinkButton({ variant = "primary", className, href, children }: { variant?: Variant; className?: string; href: string; children: ReactNode }) {
   return <Link href={href} className={clsx(base, variants[variant], className)}>{children}</Link>;
 }
-export function Card({ className, children, title, action }: { className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode }) {
+export function Card({ className, children, title, action, icon: Icon, hint }: { className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode; icon?: LucideIcon; hint?: ReactNode }) {
   return (
-    <section className={clsx("rounded-xl border border-line bg-card", className)}>
+    <section className={clsx("rounded-2xl border border-line bg-card shadow-card", className)}>
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="text-sm font-bold">{title}</h2>{action}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {Icon && <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={16} /></span>}
+            <div className="min-w-0"><h2 className="text-sm font-bold">{title}</h2>{hint && <p className="text-xs text-muted">{hint}</p>}</div>
+          </div>
+          {action}
         </header>
       )}
       {children}
@@ -35,7 +39,7 @@ export function Card({ className, children, title, action }: { className?: strin
 }
 const tones = {
   neutral: "bg-black/5 text-muted", brand: "bg-brand-soft text-brand", gold: "bg-gold-soft text-gold",
-  danger: "bg-danger-soft text-danger", ok: "bg-ok-soft text-ok", info: "bg-info-soft text-info",
+  danger: "bg-danger-soft text-danger", ok: "bg-ok-soft text-ok", info: "bg-info-soft text-info", rental: "bg-rental-soft text-rental",
 };
 export function Badge({ tone = "neutral", children, className }: { tone?: keyof typeof tones; children: ReactNode; className?: string }) {
   return <span className={clsx("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", tones[tone], className)}>{children}</span>;
@@ -44,7 +48,7 @@ export const StatusBadge = ({ status }: { status: string }) => {
   const tone = ({ tentative: "gold", confirmed: "brand", completed: "neutral", cancelled: "danger", pending: "gold", dispatched: "info", returned: "ok", active: "ok", inactive: "neutral", approved: "ok", rejected: "danger", available: "ok", repair: "gold", retired: "neutral" } as const)[status] ?? "neutral";
   return <Badge tone={tone}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
 };
-export const TypeBadge = ({ type }: { type: string }) => <Badge tone={type === "event" ? "brand" : "info"}>{type === "event" ? "Event" : "Rental"}</Badge>;
+export const TypeBadge = ({ type }: { type: string }) => <Badge tone={type === "event" ? "brand" : "rental"}>{type === "event" ? "Event" : "Rental"}</Badge>;
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -55,7 +59,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
     </label>
   );
 }
-export const inputCls = "min-h-11 w-full rounded-lg border border-line bg-white px-3 text-base sm:text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-paper";
+export const inputCls = "min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base sm:text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-paper";
 export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, p.className)} />;
 export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={clsx(inputCls, p.className)} />;
 export const Textarea = (p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={clsx(inputCls, "py-2", p.className)} />;
@@ -79,36 +83,47 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
-export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id: T; label: string }[]; active: T; onChange: (t: T) => void }) {
+export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id: T; label: string; icon?: LucideIcon; count?: number }[]; active: T; onChange: (t: T) => void }) {
   return (
-    <div role="tablist" className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+    <div role="tablist" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
       {tabs.map((t) => (
         <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
-          className={clsx("min-h-11 whitespace-nowrap border-b-2 px-3 text-sm font-semibold", active === t.id ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink")}>
-          {t.label}
+          className={clsx("flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors", active === t.id ? "bg-brand text-white shadow-sm" : "bg-white text-muted ring-1 ring-line hover:text-ink")}>
+          {t.icon && <t.icon size={15} />}{t.label}
+          {t.count !== undefined && t.count > 0 && <span className={clsx("tnum rounded-full px-1.5 text-xs", active === t.id ? "bg-white/20" : "bg-paper")}>{t.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-export const Empty = ({ children }: { children: ReactNode }) => <p className="px-4 py-8 text-center text-sm text-muted">{children}</p>;
+export const Empty = ({ children, icon: Icon = CircleCheck }: { children: ReactNode; icon?: LucideIcon }) => (
+  <div className="flex flex-col items-center gap-2 px-4 py-8 text-center"><span className="flex size-10 items-center justify-center rounded-full bg-paper text-faint"><Icon size={20} /></span><p className="text-sm text-muted">{children}</p></div>
+);
 export const PageTitle = ({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) => (
-  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-    <div className="min-w-0"><h1 className="text-xl font-bold sm:text-2xl">{title}</h1>{sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}</div>
+  <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div className="min-w-0"><h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>{sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}</div>
     {action && <div className="flex flex-wrap gap-2">{action}</div>}
   </div>
 );
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "danger" | "ok" }) {
-  return (
-    <div className="rounded-xl border border-line bg-card p-4">
-      <div className="text-xs font-semibold text-muted">{label}</div>
-      <div className={clsx("tnum mt-1 text-2xl font-bold", tone === "danger" && "text-danger", tone === "ok" && "text-ok")}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+export function Stat({ label, value, sub, tone, icon: Icon, href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "danger" | "ok"; icon?: LucideIcon; href?: string }) {
+  const body = (
+    <div className={clsx("flex h-full items-start gap-3 rounded-2xl border border-line bg-card p-4 shadow-card", href && "transition-shadow hover:shadow-md")}>
+      {Icon && <span className={clsx("flex size-10 shrink-0 items-center justify-center rounded-xl", tone === "danger" ? "bg-danger-soft text-danger" : tone === "ok" ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand")}><Icon size={19} /></span>}
+      <div className="min-w-0">
+        <div className="text-xs font-semibold text-muted">{label}</div>
+        <div className={clsx("tnum mt-0.5 text-2xl font-extrabold", tone === "danger" && "text-danger", tone === "ok" && "text-ok")}>{value}</div>
+        {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+      </div>
     </div>
   );
+  return href ? <Link href={href} className="block">{body}</Link> : body;
 }
-export const ErrorBox = ({ children }: { children: ReactNode }) => children ? <div role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{children}</div> : null;
+export const Avatar = ({ name, size = "md" }: { name: string; size?: "sm" | "md" }) => {
+  const initials = name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  return <span aria-hidden className={clsx("flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-bold text-brand", size === "sm" ? "size-8 text-xs" : "size-10 text-sm")}>{initials}</span>;
+};
+export const ErrorBox = ({ children }: { children: ReactNode }) => children ? <div role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{children}</div> : null;
 
 export function ShortageList({ shortages }: { shortages: Shortage[] }) {
   return (
@@ -207,5 +222,27 @@ export function ConfirmModal({ title, body, confirmLabel, danger, onConfirm, onC
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Where a booking stands, in the words of D6. */
+export function Steps({ status }: { status: string }) {
+  const steps = ["Tentative", "Confirmed", "Completed"];
+  const at = steps.findIndex((s) => s.toLowerCase() === status);
+  return (
+    <ol className="flex items-center" aria-label={`Booking status: ${status}`}>
+      {steps.map((s, i) => {
+        const done = i <= at;
+        return (
+          <li key={s} className={clsx("flex items-center", i > 0 && "flex-1")} aria-current={i === at ? "step" : undefined}>
+            {i > 0 && <span className={clsx("mx-1 h-0.5 min-w-2 flex-1 rounded sm:mx-2", done ? "bg-brand" : "bg-line")} />}
+            <span className="flex items-center gap-1 sm:gap-1.5">
+              <span className={clsx("tnum flex size-5 items-center justify-center rounded-full text-[11px] font-bold sm:size-6 sm:text-xs", done ? "bg-brand text-white" : "bg-paper text-muted ring-1 ring-line")}>{i + 1}</span>
+              <span className={clsx("text-[11px] font-semibold sm:text-xs", i === at ? "text-ink" : "text-muted")}>{s}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

@@ -22,7 +22,7 @@ const safeStorage = createJSONStorage(() => ({
   getItem: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   setItem: (k, v) => {
     try { localStorage.setItem(k, v); }
-    catch { window.dispatchEvent(new CustomEvent("kaifan:storage-full")); }
+    catch { window.dispatchEvent(new CustomEvent("evento:storage-full")); }
   },
   removeItem: (k) => { try { localStorage.removeItem(k); } catch { /* storage blocked */ } },
 }));
@@ -55,7 +55,7 @@ export const useStore = create<Store>()(
       resetDemo: () => set({ db: buildSeed() }),
     }),
     {
-      name: "kaifan-event-demo",
+      name: "evento-demo",
       version: 1,
       storage: safeStorage,
       partialize: (s) => ({ db: s.db, sessionUserId: s.sessionUserId }) as Store,

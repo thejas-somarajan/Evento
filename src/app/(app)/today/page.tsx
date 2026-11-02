@@ -1,9 +1,10 @@
 "use client";
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { AssignmentCard } from "@/components/AssignmentCard";
 import { CheckInCard } from "@/components/CheckIn";
 import { LedgerFormModal } from "@/components/LedgerForm";
-import { Button, PageTitle } from "@/components/ui";
+import { Button, Empty, PageTitle } from "@/components/ui";
 import { can } from "@/lib/policy";
 import { assignedBookings } from "@/lib/serializers";
 import { alertsFor } from "@/lib/services/alerts";
@@ -20,10 +21,10 @@ export default function TodayPage() {
   const alerts = alertsFor(db, me);
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <PageTitle title="Today" sub={fmtDate(today)} />
+      <PageTitle title={`Hello, ${me.name.split(" ")[0]}`} sub={fmtDate(today)} />
       <CheckInCard />
-      {alerts.length > 0 && <div className="overflow-hidden rounded-xl border border-danger/30 bg-white"><AlertList alerts={alerts} /></div>}
-      {list.length === 0 ? <p className="rounded-xl border border-line bg-white p-6 text-center text-sm text-muted">You have no assignments today.</p> : list.map((b) => <AssignmentCard key={b.id} booking={b} />)}
+      {alerts.length > 0 && <div className="overflow-hidden rounded-2xl border border-danger/30 bg-white"><AlertList alerts={alerts} /></div>}
+      {list.length === 0 ? <div className="rounded-2xl border border-line bg-white shadow-card"><Empty icon={CalendarDays}>You have no assignments today. Check My schedule for upcoming jobs.</Empty></div> : list.map((b) => <AssignmentCard key={b.id} booking={b} />)}
       {can(db, me, "ledger.field") && (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => setLog("Petrol")}>Log petrol</Button>

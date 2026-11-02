@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Image as ImageIcon, Truck } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
 import { AssignmentCard } from "@/components/AssignmentCard";
@@ -34,7 +34,7 @@ export default function AssignmentPage({ params }: { params: Promise<{ id: strin
       )}
       {lead ? (
         <>
-          <Tabs tabs={[{ id: "items" as Tab, label: "Dispatch" }, { id: "checklist" as Tab, label: "Return checklist" }, { id: "photos" as Tab, label: "Photos" }]} active={tab} onChange={setTab} />
+          <Tabs tabs={[{ id: "items" as Tab, label: "1. Dispatch", icon: Truck }, { id: "checklist" as Tab, label: "2. Return checklist", icon: ClipboardCheck }, { id: "photos" as Tab, label: "Photos", icon: ImageIcon }]} active={tab} onChange={setTab} />
           {tab === "items" && <Card title="Tick lines as the vehicle is loaded"><DispatchList booking={booking} /></Card>}
           {tab === "checklist" && <ChecklistPanel booking={booking} />}
           {tab === "photos" && <PhotosPanel booking={booking} />}

@@ -1,5 +1,6 @@
 "use client";
 import { use } from "react";
+import { Brand } from "@/components/Brand";
 import { galleryByToken } from "@/lib/services/photos";
 import { useDb } from "@/lib/store";
 import { fmtDate } from "@/lib/time";
@@ -18,14 +19,14 @@ export default function GalleryPage({ params }: { params: Promise<{ token: strin
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="mb-6 text-center">
-        <p className="text-xs font-bold uppercase tracking-widest text-gold">Kaifan Events</p>
+        <div className="mb-3 flex justify-center"><Brand /></div>
         <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{g.title}</h1>
         <p className="mt-1 text-sm text-muted">{fmtDate(g.date)}</p>
       </header>
       {g.photos.length === 0 ? <p className="text-center text-sm text-muted">Photos will appear here soon.</p> : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {g.photos.map((p, i) => <img key={p.id} src={p.src} alt={`Photo ${i + 1} from ${g.title}`} className="aspect-[4/3] w-full rounded-xl object-cover" />)}
+          {g.photos.map((p, i) => <img key={p.id} src={p.src} alt={`Photo ${i + 1} from ${g.title}`} className="aspect-[4/3] w-full rounded-2xl object-cover shadow-card" />)}
         </div>
       )}
     </div>

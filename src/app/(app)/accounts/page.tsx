@@ -1,4 +1,5 @@
 "use client";
+import { Car, Receipt, TrendingDown, TrendingUp, UserRound, Users, Wallet } from "lucide-react";
 import { useState } from "react";
 import { LedgerFormModal } from "@/components/LedgerForm";
 import { LedgerList } from "@/components/LedgerList";
@@ -21,10 +22,10 @@ export default function AccountsPage() {
   const [tab, setTab] = useState<Tab>("ledger");
   const [add, setAdd] = useState(false);
   if (!can(db, me, "ledger.expense")) return <NotAllowed />;
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "ledger", label: owner ? "Ledger" : "My entries" },
-    ...(owner ? [{ id: "salary" as Tab, label: "Salary" }] : []),
-    { id: "temps", label: "Temp payments" }, { id: "vehicles", label: "Vehicles" },
+  const tabs: { id: Tab; label: string; icon: typeof Receipt }[] = [
+    { id: "ledger", label: owner ? "Ledger" : "My entries", icon: Receipt },
+    ...(owner ? [{ id: "salary" as Tab, label: "Salary", icon: Users }] : []),
+    { id: "temps", label: "Temp payments", icon: UserRound }, { id: "vehicles", label: "Vehicles", icon: Car },
   ];
   return (
     <>
@@ -55,7 +56,7 @@ function LedgerTab() {
     <div className="space-y-4">
       {owner && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-          <Stat label="Income" value={inr(income)} /><Stat label="Expenses" value={inr(expense)} /><Stat label="Net" value={inr(income - expense)} tone={income - expense < 0 ? "danger" : "ok"} />
+          <Stat icon={TrendingUp} label="Income" value={inr(income)} /><Stat icon={TrendingDown} label="Expenses" value={inr(expense)} /><Stat icon={Wallet} label="Net" value={inr(income - expense)} tone={income - expense < 0 ? "danger" : "ok"} />
         </div>
       )}
       <Card title="Entries" action={
