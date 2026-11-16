@@ -1,20 +1,27 @@
 "use client";
-import { ArrowLeft, ArrowRight, CalendarClock, CircleCheck, CircleSlash, ClipboardCheck, ExternalLink, Image as ImageIcon, Info, MapPin, Package, Phone, Sparkles, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, CircleCheck, CircleSlash, ClipboardCheck, ExternalLink, Image as ImageIcon, Info, MapPin, Package, Phone, Share2, Sparkles, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, use, useEffect, useState } from "react";
 import { BookingForm } from "@/components/BookingForm";
-import { LedgerFormModal } from "@/components/LedgerForm";
+import { EventPhotos } from "@/components/EventPhotos";
+import { GalleryLinkControls } from "@/components/GalleryLinkControls";
+import { LedgerEntryActions, LedgerFormModal } from "@/components/LedgerForm";
 import { LedgerList } from "@/components/LedgerList";
-import { AllocateModal, ChecklistPanel, DispatchList, PhotosPanel, StaffPanel } from "@/components/panels";
-import { Button, Card, ConfirmModal, Modal, NotAllowed, ShortageList, StatusBadge, Steps, Tabs, TypeBadge, useAction } from "@/components/ui";
+import { AllocateModal, ChecklistPanel, DispatchList, InternalPhotosPanel, StaffPanel } from "@/components/panels";
+import { Button, Card, ConfirmModal, LinkButton, Modal, NotAllowed, ShortageList, StatusBadge, Steps, Tabs, TypeBadge, useAction } from "@/components/ui";
 import { inr, SLOT_LABEL } from "@/lib/format";
 import { can, isAssigned } from "@/lib/policy";
 import { ledgerForUser } from "@/lib/serializers";
+import { shortagesFor } from "@/lib/services/availability";
 import { cancelBooking, confirmBooking, deleteBooking } from "@/lib/services/bookings";
+import { rentalHasDamage } from "@/lib/services/checklist";
 import { nextStepFor } from "@/lib/services/guidance";
+import { bookingAccounts } from "@/lib/services/ledger";
+import { collectionPhotos } from "@/lib/services/photos";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDate, fmtRange } from "@/lib/time";
+import type { LedgerType } from "@/lib/types";
 
 type Tab = "details" | "stock" | "staff" | "money" | "checklist" | "photos";
 
@@ -25,7 +32,9 @@ function Inner({ id }: { id: string }) {
   const allowed = can(db, me, "booking.viewAll");
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) ?? "details");
   const [editing, setEditing] = useState(false); const [allocating, setAllocating] = useState(false);
-  const [ask, setAsk] = useState<"cancel" | "delete" | null>(null); const [addMoney, setAddMoney] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [ask, setAsk] = useState<"cancel" | "delete" | null>(null);
+  const [addMoney, setAddMoney] = useState<LedgerType | "advance" | "damage" | null>(null);
   const { error, shortages, handle, clear } = useAction();
   useEffect(() => { if (!allowed && assigned) router.replace(`/assignment/${id}`); }, [allowed, assigned, id, router]);
 
@@ -33,11 +42,21 @@ function Inner({ id }: { id: string }) {
   if (!booking) return <div className="mt-16 text-center"><h1 className="text-lg font-bold">Booking not found</h1><Link href="/calendar" className="text-sm font-semibold text-brand underline">Back to calendar</Link></div>;
 
   const open = booking.status === "tentative" || booking.status === "confirmed";
+  const canShare = booking.type === "event" && booking.status === "completed" && can(db, me, "gallery.manage");
+  const hasGalleryPhotos = collectionPhotos(db, id).length > 0;
+  const calendarDate = params.get("calendarDate");
+  const fromRentals = params.get("from") === "rentals";
+  const backHref = fromRentals ? "/rentals" : calendarDate ? `/calendar?date=${encodeURIComponent(calendarDate)}` : "/calendar";
   const linked = db.ledger.filter((e) => e.bookingId === id);
   const visible = can(db, me, "ledger.viewAll") ? linked : ledgerForUser(db, me).filter((e) => e.bookingId === id);
-  const income = linked.filter((e) => !e.voidedAt && e.type === "income").reduce((n, e) => n + e.amountPaise, 0);
-  const expense = linked.filter((e) => !e.voidedAt && e.type === "expense").reduce((n, e) => n + e.amountPaise, 0);
+  const accounts = bookingAccounts(db, id);
+  const rental = booking.type === "rental";
+  const canRecordAdvance = !rental && booking.status !== "cancelled" && can(db, me, "ledger.income");
+  const hasRentalDamage = rental && booking.status === "completed" && rentalHasDamage(db, id);
+  const recordDamage = hasRentalDamage && !accounts.damagePayment && can(db, me, "ledger.income")
+    ? () => setAddMoney("damage") : undefined;
   const next = nextStepFor(db, booking);
+  const stockShortages = tab === "stock" && booking.status === "confirmed" ? shortagesFor(db, booking, new Date()) : [];
   const TABS: { id: Tab; label: string; icon: LucideIcon; count?: number }[] = [
     { id: "details", label: "Details", icon: Info },
     { id: "stock", label: "Stock", icon: Package, count: db.bookingItems.filter((l) => l.bookingId === id).length },
@@ -56,7 +75,7 @@ function Inner({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/calendar" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={20} />Calendar</Link>
+      <Link href={backHref} className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={20} />{fromRentals ? "Rentals" : "Calendar"}</Link>
       <section className="mb-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -66,11 +85,15 @@ function Inner({ id }: { id: string }) {
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><MapPin size={19} className="shrink-0" />{booking.venueName}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {canShare && <Button disabled={!hasGalleryPhotos} onClick={() => setSharing(true)}><Share2 size={18} />Share photos</Button>}
+            {canShare && !hasGalleryPhotos && tab !== "photos" && <Button variant="secondary" onClick={() => setTab("photos")}>Add photos</Button>}
+            {canRecordAdvance && <Button variant="secondary" onClick={() => setAddMoney("advance")}><Wallet size={18} />Record event advance</Button>}
             {open && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
             {open && <Button variant="secondary" onClick={() => setAsk("cancel")}>Cancel booking</Button>}
             {can(db, me, "booking.delete") && <Button variant="danger" onClick={() => setAsk("delete")}>Delete</Button>}
           </div>
         </div>
+        {canRecordAdvance && accounts.advances > 0 && <p className="mt-2 text-sm text-ok">Advance received <strong className="tnum">{inr(accounts.advances)}</strong></p>}
         {booking.status !== "cancelled" && <div className="mt-4 border-t border-line pt-4"><Steps status={booking.status} /></div>}
         {error && (
           <div role="alert" className="mt-4 rounded-xl bg-danger-soft p-3 text-sm text-danger">
@@ -105,6 +128,10 @@ function Inner({ id }: { id: string }) {
         )}
         {tab === "stock" && (
           <Card icon={Package} title="Items for this booking" hint={open ? "Tick each line when it is loaded on the vehicle." : undefined} action={open && can(db, me, "stock.allocate") && <Button variant="secondary" onClick={() => setAllocating(true)}>+ Add item</Button>}>
+            {stockShortages.length > 0 && <div className="border-b border-line bg-danger-soft p-4 text-sm text-danger">
+              <p className="font-semibold">Stock is overbooked for this reservation.</p>
+              <ShortageList shortages={stockShortages} />
+            </div>}
             <DispatchList booking={booking} />
             {booking.status === "tentative" && <p className="border-t border-line px-4 py-2 text-xs text-muted">Tentative bookings don&apos;t hold stock. Confirming re-checks everything listed here.</p>}
           </Card>
@@ -112,28 +139,64 @@ function Inner({ id }: { id: string }) {
         {tab === "staff" && <StaffPanel booking={booking} />}
         {tab === "money" && (
           <div className="space-y-4">
-            {can(db, me, "reports.view") && (
+            {rental ? <RentalAccounts accounts={accounts} recordDamage={recordDamage} /> : can(db, me, "reports.view") && (
               <div className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-card sm:grid-cols-3 sm:text-center">
-                <div><div className="text-xs text-muted">Income</div><div className="tnum font-bold">{inr(income)}</div></div>
-                <div><div className="text-xs text-muted">Expenses</div><div className="tnum font-bold">{inr(expense)}</div></div>
-                <div><div className="text-xs text-muted">Profit</div><div className="tnum font-bold">{inr(income - expense)}</div></div>
+                <div><div className="text-xs text-muted">Income</div><div className="tnum font-bold">{inr(accounts.income)}</div></div>
+                <div><div className="text-xs text-muted">Expenses</div><div className="tnum font-bold">{inr(accounts.expense)}</div></div>
+                <div><div className="text-xs text-muted">Profit</div><div className="tnum font-bold">{inr(accounts.net)}</div></div>
               </div>
             )}
-            <Card icon={Wallet} title="Entries" action={<Button variant="secondary" onClick={() => setAddMoney(true)}>+ Add entry</Button>}>
+            <Card icon={Wallet} title="Entries" action={<LedgerEntryActions onAdd={setAddMoney} />}>
               {me.role === "manager" && <p className="border-b border-line px-4 py-2 text-xs text-muted">Showing the entries you created.</p>}
               <LedgerList entries={visible} showBooking={false} />
             </Card>
           </div>
         )}
-        {tab === "checklist" && <ChecklistPanel key={booking.status} booking={booking} />}
-        {tab === "photos" && <PhotosPanel booking={booking} />}
+        {tab === "checklist" && <div className="space-y-4">
+          <ChecklistPanel key={booking.status} booking={booking} />
+          {rental && booking.status === "completed" && <RentalAccounts accounts={accounts} recordDamage={recordDamage} />}
+        </div>}
+        {tab === "photos" && <div className="space-y-4">
+          {(booking.type === "event" || hasGalleryPhotos) && (
+            <EventPhotos bookingId={id} />
+          )}
+          <InternalPhotosPanel booking={booking} />
+        </div>}
       </div>
       {editing && <Modal wide title="Edit booking" onClose={() => setEditing(false)}><BookingForm booking={booking} onDone={() => setEditing(false)} /></Modal>}
       {allocating && <AllocateModal booking={booking} onClose={() => setAllocating(false)} />}
-      {addMoney && <LedgerFormModal bookingId={id} onClose={() => setAddMoney(false)} />}
+      {addMoney && <LedgerFormModal bookingId={id}
+        categories={addMoney === "advance" ? ["Event advance"] : addMoney === "damage" ? ["Damage payment"] : undefined}
+        type={addMoney === "expense" ? "expense" : "income"} onClose={() => setAddMoney(null)} />}
+      {sharing && canShare && <Modal title="Share event photos" onClose={() => setSharing(false)}>
+        <GalleryLinkControls bookingId={id} allowPublishAll />
+        <LinkButton className="mt-3" variant="ghost" href={`/galleries/${id}`}>Manage photos</LinkButton>
+      </Modal>}
       {ask === "cancel" && <ConfirmModal title="Cancel this booking?" danger confirmLabel="Cancel booking" body="All its stock allocations will be released." onClose={() => setAsk(null)} onConfirm={() => { handle(run((d) => cancelBooking(d, me, id))); setAsk(null); }} />}
-      {ask === "delete" && <ConfirmModal title="Delete this booking?" danger confirmLabel="Delete booking" body="This removes the booking and its allocations and staff. Linked ledger entries stay, without the booking. This can't be undone." onClose={() => setAsk(null)} onConfirm={() => { run((d) => deleteBooking(d, me, id)); router.replace("/calendar"); }} />}
+      {ask === "delete" && <ConfirmModal title="Delete this booking?" danger confirmLabel="Delete booking" body="This removes the booking and its allocations and staff. Linked ledger entries stay, without the booking. This can't be undone." onClose={() => setAsk(null)} onConfirm={() => {
+        setAsk(null);
+        handle(run((d) => deleteBooking(d, me, id)), () => router.replace(backHref));
+      }} />}
     </>
+  );
+}
+
+function RentalAccounts({ accounts, recordDamage }: { accounts: ReturnType<typeof bookingAccounts>; recordDamage?: () => void }) {
+  const totals = [
+    { label: "Income", value: inr(accounts.income) },
+    { label: "Expenses", value: inr(accounts.expense) },
+    { label: "Net", value: inr(accounts.net) },
+    { label: "Damage payment included in income", value: accounts.damagePayment ? inr(accounts.damagePayment.amountPaise) : "No payment recorded" },
+  ];
+  return (
+    <Card icon={Wallet} title="Rental accounts"
+      action={recordDamage && <Button variant="success" onClick={recordDamage}>Record damage payment</Button>}>
+      <dl className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+        {totals.map(({ label, value }) => (
+          <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="tnum text-sm font-bold">{value}</dd></div>
+        ))}
+      </dl>
+    </Card>
   );
 }
 const Item = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) => (

@@ -3,8 +3,9 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { MobileCalendar } from "@/components/MobileCalendar";
 import { SLOT_LABEL } from "@/lib/format";
 import { useDb } from "@/lib/store";
 import { addDays, isoToInput } from "@/lib/time";
@@ -12,10 +13,27 @@ import { addDays, isoToInput } from "@/lib/time";
 const COLORS = { event: "#4338ca", rental: "#0f766e" };
 
 export function CalendarView({ canCreate }: { canCreate: boolean }) {
+  const search = useSearchParams();
+  const [phone, setPhone] = useState<boolean | null>(null);
+  useEffect(() => {
+    const viewport = window.matchMedia("(width < 40rem)");
+    const update = () => setPhone(viewport.matches);
+    update();
+    viewport.addEventListener("change", update);
+    return () => viewport.removeEventListener("change", update);
+  }, []);
+
+  const requested = search.get("date");
+  const parsed = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? new Date(`${requested}T00:00:00Z`) : null;
+  const date = parsed && Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === requested ? requested : undefined;
+
+  if (phone === null) return <div className="h-96 rounded-xl border border-line bg-white" />;
+  return phone ? <MobileCalendar canCreate={canCreate} initialDate={date} /> : <DesktopCalendar canCreate={canCreate} initialDate={date} />;
+}
+
+function DesktopCalendar({ canCreate, initialDate }: { canCreate: boolean; initialDate?: string }) {
   const db = useDb();
   const router = useRouter();
-  const [phone, setPhone] = useState<boolean | null>(null);
-  useEffect(() => setPhone(window.innerWidth < 640), []);
 
   const events = useMemo(() => [
     ...db.bookings.filter((b) => b.status !== "cancelled").map((b) => ({
@@ -30,12 +48,12 @@ export function CalendarView({ canCreate }: { canCreate: boolean }) {
     })),
   ], [db.bookings, db.leave, db.users]);
 
-  if (phone === null) return <div className="h-96 rounded-xl border border-line bg-white" />;
   return (
     <div className="rounded-2xl border border-line bg-white p-2 shadow-card sm:p-4">
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-        initialView={phone ? "timeGridDay" : "dayGridMonth"}
+        initialView="dayGridMonth"
+        initialDate={initialDate}
         headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay" }}
         buttonText={{ today: "Today", month: "Month", week: "Week", day: "Day" }}
         events={events}

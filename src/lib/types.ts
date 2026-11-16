@@ -26,6 +26,7 @@ export interface BookingStaff { id: string; bookingId: string; userId: string; a
 export interface StockItem {
   id: string; name: string; category: string; unit: string;
   isSerialised: boolean; lowStockThreshold: number; active: boolean;
+  photos?: string[];
 }
 export type UnitStatus = "available" | "repair" | "retired";
 export interface StockUnit { id: string; stockItemId: string; code: string; label: string; status: UnitStatus }
@@ -53,7 +54,7 @@ export interface LeaveRequest {
 export interface Vehicle { id: string; name: string; regNumber: string; active: boolean }
 
 export type LedgerType = "income" | "expense";
-export type IncomeCategory = "Rental" | "Event management";
+export type IncomeCategory = "Rental" | "Event management" | "Event advance" | "Damage payment";
 export type ExpenseCategory = "Purchase" | "Petrol" | "Salary" | "Temp wage" | "Advance" | "Event expense" | "Other";
 export type LedgerCategory = IncomeCategory | ExpenseCategory;
 export interface LedgerEntry {

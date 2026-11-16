@@ -113,7 +113,7 @@ function Audit() {
 
 const CONFIRM = [
   ["N1. Repair arithmetic", "Section 7.1 writes to_repair as +damaged, but on_hand = SUM(qty_delta) would then raise on-hand stock. The prototype keeps to_repair and repaired out of on-hand and tracks them in in_repair. Write-off reduces both."],
-  ["N2. Manager's Expenses tab", "Wireframe 2 shows the Manager other people's expenses, but LEDG-08 and the matrix say own entries only. The prototype follows LEDG-08."],
+  ["N2. Manager's Entries tab", "Managers see their own ledger entries and can review totals for a specific rental."],
   ["N3. Wireframe alert date", "\"Wedding, 3 Nov (14 h overdue)\" is in the future on 2 Nov, so the sample overdue wedding is two days back."],
   ["N4. Open points O1 to O6", "All use the document's proposed defaults: Manager advances to temps only, no partial dispatch, workers see own entries only, the four starter roles, no second checklist sign-off."],
   ["N5. Temp balance", "PAY-03 asks for a balance but doesn't define it, and D15 has no agreed rate. The prototype uses wages recorded − advances given. Please confirm."],
@@ -123,7 +123,7 @@ const CONFIRM = [
   ["N9. Utilisation", "REP-03 doesn't define it. The prototype shows quantity-days out as a share of on-hand stock over the last 30 days."],
   ["N11. Owner-added users and passwords", "D3 and AUTH-01 say phone + PIN, AUTH-08 lets the Owner create only Managers and permanent workers, and D14 has temps sign up and wait for approval. As requested, the Owner can also add temps, who are active at once, and sets a password of at least 4 characters for anyone they add. Temps can still sign up with a PIN. Please confirm, because the FRD needs updating to match."],
   ["N12. Owner's attendance", "The permission matrix gives the Owner self check-in and check-out. As requested, the Owner now has no attendance or leave of their own, and only reviews staff attendance and approves leave. Please confirm."],
-  ["N10. Stock lock wording", "D26 says stock locks \"from confirmation\" and section 6 says \"from the booking's start\". The prototype follows section 7: a Confirmed booking blocks any overlapping window, whenever it is checked."],
+  ["N10. Stock reservations", "Confirmed events reserve their items for every event date in IST. Rentals reserve their pickup-to-return window. Early dispatch and overdue returns extend those holds."],
 ];
 const LIMITS = [
   "No server. Customer details and money are hidden by the screens, but the sample data is in the browser. The real build strips them on the server (section 8.2).",

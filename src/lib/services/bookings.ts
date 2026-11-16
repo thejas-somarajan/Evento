@@ -1,12 +1,15 @@
 import { uid } from "../format";
 import { can } from "../policy";
 import type { Booking, Db, Result, Shortage, User } from "../types";
-import { availability, freeUnits, shortagesFor } from "./availability";
+import { allocationShortage, reservationWindow, shortagesFor } from "./availability";
 import { audit, denied, fail } from "./util";
 
 export type BookingInput = Omit<Booking, "id" | "createdAt" | "createdBy">;
 
 const shortageMsg = (s: Shortage[]) => `Not enough stock: ${s.map((x) => `${x.itemName} (need ${x.needed}, ${x.free} free)`).join(", ")}.`;
+const rentalIsDispatched = (db: Db, booking: Booking) => booking.type === "rental" && db.bookingItems.some(
+  (line) => line.bookingId === booking.id && line.dispatchStatus === "dispatched" && !line.releasedAt,
+);
 
 export function createBooking(db: Db, actor: User, input: BookingInput): Result {
   if (!can(db, actor, "booking.edit")) return denied();
@@ -25,10 +28,11 @@ export function updateBooking(db: Db, actor: User, id: string, input: Partial<Bo
   if (!can(db, actor, "booking.edit")) return denied();
   if (b.status === "completed" || b.status === "cancelled") return fail(`A ${b.status} booking can't be edited.`);
   const startAt = input.startAt ?? b.startAt, endAt = input.endAt ?? b.endAt;
-  if (+new Date(endAt) <= +new Date(startAt)) return fail("End time must be after start time.");
-  if (b.status === "confirmed" && (startAt !== b.startAt || endAt !== b.endAt)) {
-    const shortages = shortagesFor(db, id, startAt, endAt, now);
-    if (shortages.length) return fail(`These times can't be saved. ${shortageMsg(shortages)}`, { shortages });
+  if (!(Date.parse(startAt) < Date.parse(endAt))) return fail("End time must be after start time.");
+  const updated = { ...b, ...input };
+  if (b.status === "confirmed" && (startAt !== b.startAt || endAt !== b.endAt || updated.type !== b.type)) {
+    const shortages = shortagesFor(db, updated, now);
+    if (shortages.length) return fail(`This booking can't be saved. ${shortageMsg(shortages)}`, { shortages });
   }
   const before = { startAt: b.startAt, endAt: b.endAt };
   Object.assign(b, input);
@@ -42,7 +46,7 @@ export function confirmBooking(db: Db, actor: User, id: string, now = new Date()
   if (!b) return fail("Booking not found.");
   if (!can(db, actor, "booking.edit")) return denied();
   if (b.status !== "tentative") return fail("Only a Tentative booking can be confirmed.");
-  const shortages = shortagesFor(db, id, b.startAt, b.endAt, now);
+  const shortages = shortagesFor(db, b, now);
   if (shortages.length) return fail(`Can't confirm. ${shortageMsg(shortages)}`, { shortages });
   b.status = "confirmed";
   db.alerts.forEach((a) => { if (a.bookingId === id && !a.resolvedAt) a.resolvedAt = now.toISOString(); });
@@ -56,6 +60,7 @@ export function cancelBooking(db: Db, actor: User, id: string, now = new Date())
   if (!b) return fail("Booking not found.");
   if (!can(db, actor, "booking.edit")) return denied();
   if (b.status === "completed" || b.status === "cancelled") return fail(`This booking is already ${b.status}.`);
+  if (rentalIsDispatched(db, b)) return fail("Collect the dispatched rental stock before closing this booking.");
   b.status = "cancelled";
   db.bookingItems.forEach((l) => { if (l.bookingId === id && !l.releasedAt) l.releasedAt = now.toISOString(); });
   db.alerts.forEach((a) => { if (a.bookingId === id && !a.resolvedAt) a.resolvedAt = now.toISOString(); });
@@ -67,6 +72,7 @@ export function deleteBooking(db: Db, actor: User, id: string): Result {
   const b = db.bookings.find((x) => x.id === id);
   if (!b) return fail("Booking not found.");
   if (!can(db, actor, "booking.delete")) return denied();
+  if (rentalIsDispatched(db, b)) return fail("Collect the dispatched rental stock before deleting this booking.");
   const lines = new Set(db.bookingItems.filter((l) => l.bookingId === id).map((l) => l.id));
   db.bookings = db.bookings.filter((x) => x.id !== id);
   db.bookingItems = db.bookingItems.filter((l) => l.bookingId !== id);
@@ -91,19 +97,19 @@ export function setAllocation(db: Db, actor: User, bookingId: string, itemId: st
   if (b.status === "completed" || b.status === "cancelled") return fail(`A ${b.status} booking's stock can't be changed.`);
   const finalQty = item.isSerialised ? unitIds.length : qty;
   if (!Number.isInteger(finalQty) || finalQty <= 0) return fail(item.isSerialised ? "Pick at least one unit." : "Enter a quantity above zero.");
+  if (item.isSerialised && (new Set(unitIds).size !== unitIds.length ||
+    unitIds.some((id) => !db.stockUnits.some((unit) => unit.id === id && unit.stockItemId === itemId)))) {
+    return fail("Pick distinct units of this item.");
+  }
+  const selectedUnits = item.isSerialised ? unitIds : [];
   const existing = db.bookingItems.find((l) => l.bookingId === bookingId && l.stockItemId === itemId && !l.releasedAt);
   if (existing && existing.dispatchStatus !== "pending") return fail("This line is already dispatched and can't be changed.");
   if (b.status === "confirmed") {
-    const a = availability(db, itemId, b.startAt, b.endAt, now, bookingId);
-    const free = new Set(freeUnits(db, itemId, b.startAt, b.endAt, now, bookingId).map((u) => u.id));
-    if (finalQty > a.available || unitIds.some((u) => !free.has(u))) {
-      return fail(`Only ${Math.max(0, a.available)} ${item.unit} of ${item.name} free for this window.`, {
-        shortages: [{ itemId, itemName: item.name, needed: finalQty, free: Math.max(0, a.available), holders: a.holders }],
-      });
-    }
+    const shortage = allocationShortage(db, bookingId, itemId, finalQty, selectedUnits, reservationWindow(b), now);
+    if (shortage) return fail(shortageMsg([shortage]), { shortages: [shortage] });
   }
-  if (existing) { existing.qty = finalQty; existing.unitIds = unitIds; }
-  else db.bookingItems.push({ id: uid("li"), bookingId, stockItemId: itemId, qty: finalQty, unitIds, dispatchStatus: "pending" });
+  if (existing) { existing.qty = finalQty; existing.unitIds = selectedUnits; }
+  else db.bookingItems.push({ id: uid("li"), bookingId, stockItemId: itemId, qty: finalQty, unitIds: selectedUnits, dispatchStatus: "pending" });
   audit(db, actor, "allocate", "booking_item", bookingId, `${item.name} × ${finalQty} on "${b.title}"`);
   return { ok: true };
 }
@@ -118,7 +124,6 @@ export function removeAllocation(db: Db, actor: User, lineId: string): Result {
   return { ok: true };
 }
 
-/** ALLOC-04: tracking only; availability doesn't change (D26). */
 export function setDispatched(db: Db, actor: User, lineId: string, dispatched: boolean, now = new Date()): Result {
   const line = db.bookingItems.find((l) => l.id === lineId);
   const b = line && db.bookings.find((x) => x.id === line.bookingId);
@@ -126,6 +131,12 @@ export function setDispatched(db: Db, actor: User, lineId: string, dispatched: b
   if (!can(db, actor, "dispatch.tick", b)) return denied();
   if (b.status !== "confirmed") return fail("Only a Confirmed booking can be dispatched.");
   if (line.dispatchStatus === "returned") return fail("This line is already returned.");
+  if (dispatched === (line.dispatchStatus === "dispatched")) return { ok: true };
+  const pickup = reservationWindow(b).start;
+  if (dispatched && +now < Date.parse(pickup)) {
+    const shortage = allocationShortage(db, b.id, line.stockItemId, line.qty, line.unitIds, { start: now.toISOString(), end: pickup }, now);
+    if (shortage) return fail(`Stock is unavailable for early pickup. ${shortageMsg([shortage])}`, { shortages: [shortage] });
+  }
   line.dispatchStatus = dispatched ? "dispatched" : "pending";
   line.dispatchedAt = dispatched ? now.toISOString() : undefined;
   line.dispatchedBy = dispatched ? actor.id : undefined;

@@ -15,8 +15,9 @@ export const MATRIX = {
   "staff.assign":         [Y, Y, N, N, N],
   "checklist.submit":     [Y, Y, Y, N, N],
   "photo.upload":         [Y, Y, Y, N, N],
+  "gallery.upload":       [Y, Y, Y, Y, N],
   "leave.request":        [N, N, Y, Y, N], // ATT-06: permanent staff
-  "gallery.manage":       [Y, N, N, N, N],
+  "gallery.manage":       [Y, Y, N, N, N],
   "stock.manage":         [Y, Y, N, N, N],
   "ledger.income":        [Y, Y, N, N, N],
   "ledger.expense":       [Y, Y, N, N, N],
@@ -44,6 +45,10 @@ export const isLeadOf = (db: Pick<Db, "bookingStaff">, user: User, booking: Book
 export function can(db: Pick<Db, "bookingStaff">, user: User | undefined, action: Action, booking?: Booking): boolean {
   if (!user || user.status !== "active") return false;
   const cols: Cols = MATRIX[action];
+  if (action === "gallery.upload") {
+    if (!booking || booking.type !== "event" || (booking.status !== "confirmed" && booking.status !== "completed")) return false;
+    if (user.role === "worker") return user.workerType === "permanent" && isAssigned(db, user.id, booking.id);
+  }
   if (user.role === "owner") return cols[0];
   if (user.role === "manager") return cols[1];
   if (user.workerType === "temporary") {

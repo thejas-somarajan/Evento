@@ -8,9 +8,9 @@ import { cancelBooking, confirmBooking, setAllocation, setDispatched, updateBook
 import { submitChecklist } from "./services/checklist";
 import { addEntry, canEditOwn, deleteEntry, staffPay, tempPay, voidEntry } from "./services/ledger";
 import { checkIn, checkOut, createUser, decideLeave, login, requestLeave } from "./services/people";
-import { resolveRepair } from "./services/stock";
+import { resolveRepair, saveItem, saveItemPhotos } from "./services/stock";
 import { alertsFor } from "./services/alerts";
-import { galleryByToken, setGallery } from "./services/photos";
+import { addPhotos, collectionPhotos, deletePhoto, galleryByToken, setGallery, toggleSelected } from "./services/photos";
 import { DEMO_GALLERY_TOKEN } from "./seed";
 import { nextStepFor } from "./services/guidance";
 import type { Db, Result } from "./types";
@@ -146,9 +146,10 @@ describe("permission matrix (section 2.1)", () => {
   const db = fresh();
   it("Owner, Manager and Temp columns match", () => {
     (Object.keys(MATRIX) as Action[]).forEach((a) => {
-      expect(can(db, u(db, "u-owner"), a), `owner ${a}`).toBe(MATRIX[a][0]);
-      expect(can(db, u(db, "u-manager"), a), `manager ${a}`).toBe(MATRIX[a][1]);
-      expect(can(db, u(db, "u-rahul"), a), `temp ${a}`).toBe(MATRIX[a][4]);
+      const booking = a === "gallery.upload" ? b(db, "bk-today") : undefined;
+      expect(can(db, u(db, "u-owner"), a, booking), `owner ${a}`).toBe(MATRIX[a][0]);
+      expect(can(db, u(db, "u-manager"), a, booking), `manager ${a}`).toBe(MATRIX[a][1]);
+      expect(can(db, u(db, "u-rahul"), a, booking), `temp ${a}`).toBe(MATRIX[a][4]);
     });
   });
   it("Lead column applies only on the booking they lead", () => {
@@ -266,6 +267,93 @@ describe("attendance, login, alerts, gallery", () => {
     expect(galleryByToken(db, DEMO_GALLERY_TOKEN)).toBeNull();
     setGallery(db, u(db, "u-owner"), "bk-past1", "regenerate");
     expect(galleryByToken(db, DEMO_GALLERY_TOKEN)).toBeNull();
+  });
+});
+
+describe("stock photos and event collections", () => {
+  it("keeps stock photos optional and limits editing to stock managers", () => {
+    const db = fresh();
+    const manager = u(db, "u-manager");
+    const input = { name: "Decor", category: "Stage", unit: "pcs", isSerialised: false, lowStockThreshold: 1 };
+    const plain = saveItem(db, manager, input);
+    const illustrated = saveItem(db, manager, { ...input, name: "Backdrop", photos: ["first", "second"] });
+    expect(plain.ok && db.stockItems.find((item) => item.id === plain.id)?.photos).toBeUndefined();
+    if (!illustrated.ok || !illustrated.id) throw new Error("Stock creation failed");
+    const stock = db.stockItems.find((item) => item.id === illustrated.id)!;
+    expect(stock.photos).toEqual(["first", "second"]);
+    expect(saveItemPhotos(db, u(db, "u-biju"), stock.id, ["another"]).ok).toBe(false);
+    expect(saveItemPhotos(db, u(db, "u-owner"), stock.id, ["second"]).ok).toBe(true);
+    expect(stock.photos).toEqual(["second"]);
+  });
+
+  it("accepts batches from assigned permanent staff on confirmed and completed events", () => {
+    const db = fresh();
+    const lead = u(db, "u-anil");
+    const permanent = u(db, "u-biju");
+    expect(addPhotos(db, lead, "bk-today", "gallery", ["first"]).ok).toBe(true);
+    expect(addPhotos(db, permanent, "bk-past1", "gallery", ["second", "third"]).ok).toBe(true);
+    const staffPhotos = collectionPhotos(db, "bk-past1").slice(-2);
+    expect(staffPhotos.map(({ src, selected, uploadedBy }) => ({ src, selected, uploadedBy }))).toEqual([
+      { src: "second", selected: false, uploadedBy: permanent.id },
+      { src: "third", selected: false, uploadedBy: permanent.id },
+    ]);
+    expect(addPhotos(db, permanent, "bk-today", "gallery", ["valid", ""]).ok).toBe(false);
+    expect(addPhotos(db, permanent, "bk-past4", "gallery", ["unassigned"]).ok).toBe(false);
+    expect(addPhotos(db, u(db, "u-rahul"), "bk-today", "gallery", ["temporary"]).ok).toBe(false);
+    expect(addPhotos(db, lead, "bk-today-rental", "gallery", ["rental"]).ok).toBe(false);
+    expect(addPhotos(db, { ...permanent, status: "inactive" }, "bk-past1", "gallery", ["inactive"]).ok).toBe(false);
+    expect(collectionPhotos(db, "bk-today").map((photo) => photo.src)).toEqual(["first"]);
+    expect(toggleSelected(db, lead, staffPhotos[0].id).ok).toBe(false);
+    expect(deletePhoto(db, permanent, staffPhotos[0].id).ok).toBe(false);
+  });
+
+  it("lets owners and managers curate and rotate links while excluding other photo types", () => {
+    const db = fresh();
+    const owner = u(db, "u-owner");
+    const manager = u(db, "u-manager");
+    const id = "bk-past2";
+    expect(setGallery(db, owner, "bk-today", "on").ok).toBe(false);
+    expect(setGallery(db, manager, id, "on").ok).toBe(false);
+    expect(addPhotos(db, manager, id, "gallery", ["chosen", "private"]).ok).toBe(true);
+    expect(addPhotos(db, owner, id, "work", ["work"]).ok).toBe(true);
+    const [chosen] = collectionPhotos(db, id);
+    const work = db.photos.find((photo) => photo.src === "work")!;
+    expect(toggleSelected(db, manager, work.id).ok).toBe(false);
+    expect(toggleSelected(db, manager, chosen.id).ok).toBe(true);
+    expect(setGallery(db, manager, id, "on").ok).toBe(true);
+    const link = db.galleryLinks.find((entry) => entry.bookingId === id)!;
+    const first = link.token;
+    expect(galleryByToken(db, first)?.photos.map((photo) => photo.src)).toEqual(["chosen"]);
+    expect(galleryByToken(fresh(), first)).toBeNull();
+    expect(setGallery(db, owner, id, "regenerate").ok).toBe(true);
+    expect(link.token).not.toEqual(first);
+    expect(galleryByToken(db, first)).toBeNull();
+    const second = link.token;
+    expect(toggleSelected(db, owner, chosen.id).ok).toBe(true);
+    expect(galleryByToken(db, second)).toBeNull();
+    expect(toggleSelected(db, manager, chosen.id).ok).toBe(true);
+    expect(setGallery(db, owner, id, "on").ok).toBe(true);
+    const third = link.token;
+    expect(third).not.toEqual(second);
+    expect(deletePhoto(db, manager, chosen.id).ok).toBe(true);
+    expect(galleryByToken(db, third)).toBeNull();
+  });
+
+  it("can publish directly from a completed booking with unselected event photos", () => {
+    const db = fresh();
+    const manager = u(db, "u-manager");
+    const worker = u(db, "u-biju");
+    const completed = "bk-past2";
+    addPhotos(db, manager, completed, "work", ["internal"]);
+    expect(setGallery(db, manager, completed, "publish-all").ok).toBe(false);
+    addPhotos(db, worker, completed, "gallery", ["first", "second"]);
+    addPhotos(db, worker, "bk-today", "gallery", ["in progress"]);
+    expect(setGallery(db, manager, "bk-today", "publish-all").ok).toBe(false);
+    expect(setGallery(db, worker, completed, "publish-all").ok).toBe(false);
+    expect(collectionPhotos(db, completed).every((photo) => !photo.selected)).toBe(true);
+    expect(setGallery(db, manager, completed, "publish-all").ok).toBe(true);
+    const link = db.galleryLinks.find((entry) => entry.bookingId === completed)!;
+    expect(galleryByToken(db, link.token)?.photos.map((photo) => photo.src)).toEqual(["first", "second"]);
   });
 });
 

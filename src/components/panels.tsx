@@ -1,14 +1,14 @@
 "use client";
 import clsx from "clsx";
-import { Check, ExternalLink, Star, Trash2 } from "lucide-react";
+import { Check, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Avatar, Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Field, Input, Modal, PhotoPicker, Rows, Select, ShortageList, StatusBadge, useAction } from "@/components/ui";
-import { samplePhoto } from "@/lib/seed";
+import { PhotoUpload } from "@/components/PhotoUpload";
 import { can } from "@/lib/policy";
-import { availability, backToBack, freeUnits } from "@/lib/services/availability";
+import { availability, backToBack, freeUnits, reservationWindow } from "@/lib/services/availability";
 import { assignStaff, removeAllocation, setAllocation, setDispatched, unassignStaff } from "@/lib/services/bookings";
 import { submitChecklist, type ChecklistLineInput } from "@/lib/services/checklist";
-import { addPhoto, deletePhoto, setGallery, toggleSelected } from "@/lib/services/photos";
+import { addPhotos, deletePhoto } from "@/lib/services/photos";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDateTime } from "@/lib/time";
 import type { Booking, BookingItem } from "@/lib/types";
@@ -67,9 +67,10 @@ export function AllocateModal({ booking, onClose }: { booking: Booking; onClose:
   const { error, shortages, handle } = useAction();
   const item = items.find((i) => i.id === itemId);
   const now = useMemo(() => new Date(), []);
-  const a = item ? availability(db, item.id, booking.startAt, booking.endAt, now, booking.id) : null;
-  const free = item?.isSerialised ? freeUnits(db, item.id, booking.startAt, booking.endAt, now, booking.id) : [];
-  const b2b = item ? backToBack(db, item.id, booking.startAt, now, booking.id) : [];
+  const { start, end } = reservationWindow(booking);
+  const a = item ? availability(db, item.id, start, end, now, booking.id) : null;
+  const free = item?.isSerialised ? freeUnits(db, item.id, start, end, now, booking.id) : [];
+  const b2b = item ? backToBack(db, item.id, start, now, booking.id) : [];
   const wanted = item?.isSerialised ? units.length : Number(qty) || 0;
   const over = a ? wanted > a.available : false;
   return (
@@ -167,27 +168,57 @@ export function ChecklistPanel({ booking }: { booking: AnyBooking }) {
   const [state, setState] = useState<Record<string, { returned: string; damaged: string; missing: string; note: string; photos: string[]; units: Record<string, UnitOutcome> }>>(() =>
     Object.fromEntries(lines.map((l) => [l.id, { returned: String(l.qty), damaged: "0", missing: "0", note: "", photos: [], units: Object.fromEntries(l.unitIds.map((u) => [u, "returned" as UnitOutcome])) }])));
   const [ask, setAsk] = useState(false);
+  const [evidenceSrc, setEvidenceSrc] = useState<string | null>(null);
   const { error, handle } = useAction();
 
   if (submitted) {
     return (
       <Card title="Return checklist" action={<Badge tone="ok">Submitted {fmtDateTime(submitted.submittedAt)}</Badge>}>
-        <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-sm">
-          <thead className="text-left text-xs text-muted"><tr><th className="px-4 py-2 font-semibold">Item</th><th className="px-2 font-semibold">Sent</th><th className="px-2 font-semibold">Returned</th><th className="px-2 font-semibold">Damaged</th><th className="px-2 font-semibold">Missing</th></tr></thead>
-          <tbody className="divide-y divide-line">
-            {lines.map((l) => { const r = db.returnLines.find((x) => x.bookingItemId === l.id); return (
-              <tr key={l.id}><td className="px-4 py-2 font-semibold">{db.stockItems.find((i) => i.id === l.stockItemId)?.name}{r?.note && <div className="text-xs font-normal text-muted">{r.note}</div>}</td><td className="tnum px-2">{l.qty}</td><td className="tnum px-2">{r?.returnedQty}</td><td className="tnum px-2">{r?.damagedQty}</td><td className="tnum px-2">{r?.missingQty}</td></tr>
-            ); })}
-          </tbody>
-        </table></div>
+        {lines.length === 0 ? <Empty>No stock was included in this return.</Empty> : (
+          <ul className="divide-y divide-line">
+            {lines.map((line) => {
+              const entry = db.returnLines.find((row) => row.bookingItemId === line.id);
+              const item = db.stockItems.find((row) => row.id === line.stockItemId);
+              const evidence = entry ? db.photos.filter((photo) => photo.kind === "damage" && photo.returnLineId === entry.id) : [];
+              return (
+                <li key={line.id} className="space-y-2 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold">{item?.name ?? "Item"}</h3>
+                    <span className="text-xs text-muted">{line.qty} sent</span>
+                  </div>
+                  {entry && <div className="flex flex-wrap gap-1.5">
+                    <Badge tone="ok">{entry.returnedQty} returned</Badge>
+                    <Badge tone={entry.damagedQty ? "danger" : "neutral"}>{entry.damagedQty} damaged</Badge>
+                    <Badge tone={entry.missingQty ? "danger" : "neutral"}>{entry.missingQty} missing</Badge>
+                  </div>}
+                  {entry?.note && <p className="break-words text-sm text-muted">{entry.note}</p>}
+                  {!!evidence.length && <div className="flex flex-wrap gap-2">
+                    {evidence.map((photo, index) => (
+                      <button key={photo.id} type="button" onClick={() => setEvidenceSrc(photo.src)} aria-label={`View ${item?.name ?? "item"} return photo ${index + 1}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.src} alt={`${item?.name ?? "Item"} return evidence ${index + 1}`} className="size-20 rounded-lg border border-line object-cover" />
+                      </button>
+                    ))}
+                  </div>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <p className="border-t border-line px-4 py-2 text-xs text-muted">Submitted by {db.users.find((u) => u.id === submitted.submittedBy)?.name}</p>
+        {evidenceSrc && <Modal title="Return evidence" onClose={() => setEvidenceSrc(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={evidenceSrc} alt="Return evidence photo" className="w-full rounded-lg" />
+        </Modal>}
       </Card>
     );
   }
   if (full.status === "cancelled") return <Card title="Return checklist"><Empty>This booking was cancelled, so its stock has been released.</Empty></Card>;
   if (full.status === "tentative") return <Card title="Return checklist"><Empty>The checklist opens after the booking is confirmed and has started.</Empty></Card>;
   if (!can(db, me, "checklist.submit", full)) return <Card title="Return checklist"><Empty>Only the team lead, Manager or Owner can submit this.</Empty></Card>;
-  if (+new Date(full.startAt) > Date.now()) return <Card title="Return checklist"><Empty>The checklist opens when the booking starts.</Empty></Card>;
+  if (+new Date(full.startAt) > Date.now() && (full.type !== "rental" || !lines.some((line) => line.dispatchStatus === "dispatched"))) {
+    return <Card title="Return checklist"><Empty>The checklist opens when the booking starts.</Empty></Card>;
+  }
 
   const toInput = (): ChecklistLineInput[] => lines.map((l) => {
     const s = state[l.id];
@@ -242,70 +273,50 @@ export function ChecklistPanel({ booking }: { booking: AnyBooking }) {
       </div>
       {ask && (
         <ConfirmModal title="Submit checklist?" confirmLabel="Submit and release stock" onClose={() => setAsk(false)}
-          body="This writes the damaged and missing counts to stock, releases the rest, and marks the booking Completed. It can't be undone here."
-          onConfirm={() => { setAsk(false); handle(run((d) => submitChecklist(d, me, booking.id, toInput()))); }} />
+          body={full.type === "rental"
+            ? "Damaged items go to repair, missing items leave stock, and serviceable items become available."
+            : "Damaged items go to repair, missing items leave stock, and serviceable items stay reserved through the event date."}
+          onConfirm={() => { setAsk(false); handle(run((d) => submitChecklist(d, me, booking.id, toInput()), { requireStorage: true })); }} />
       )}
     </Card>
   );
 }
 
-export function PhotosPanel({ booking }: { booking: AnyBooking }) {
-  const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run);
-  const full = db.bookings.find((b) => b.id === booking.id)!;
-  const canUpload = can(db, me, "photo.upload", full); const owner = can(db, me, "gallery.manage");
-  const photos = db.photos.filter((p) => p.bookingId === booking.id && p.kind !== "bill");
-  const [kind, setKind] = useState<"gallery" | "work">("gallery");
-  const [copied, setCopied] = useState(false);
-  const link = db.galleryLinks.find((g) => g.bookingId === booking.id);
-  const url = link && typeof window !== "undefined" ? `${window.location.origin}/g/${link.token}` : "";
-  const selected = photos.filter((p) => p.selected).length;
+export function InternalPhotosPanel({ booking }: { booking: AnyBooking }) {
+  const db = useDb();
+  const me = useMe()!;
+  const run = useStore((s) => s.run);
+  const { error, handle } = useAction();
+  const full = db.bookings.find((entry) => entry.id === booking.id);
+  const canUpload = !!full && can(db, me, "photo.upload", full);
+  const photos = db.photos.filter((photo) => photo.bookingId === booking.id && (photo.kind === "work" || photo.kind === "damage"));
+
   return (
-    <div className="space-y-4">
-      {owner && (
-        <Card title="Customer gallery link" action={<Badge tone={link?.enabled ? "ok" : "neutral"}>{link?.enabled ? "On" : "Off"}</Badge>}>
-          <div className="space-y-3 p-4">
-            <p className="text-sm text-muted">{selected} photo{selected === 1 ? "" : "s"} selected. The customer sees those photos, the booking title and the date, and nothing else.</p>
-            {link?.enabled && <p className="break-all rounded-lg bg-paper p-2 text-xs">{url}</p>}
-            <div className="flex flex-wrap gap-2">
-              {link?.enabled ? (
-                <>
-                  <Button onClick={async () => {
-                    if (navigator.share) { try { await navigator.share({ title: full.title, url }); } catch { /* share sheet closed */ } }
-                    else { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked; the link is visible above */ } }
-                  }}>{copied ? "Copied" : "Share link"}</Button>
-                  <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-paper">Open <ExternalLink size={18} /></a>
-                  <Button variant="secondary" onClick={() => run((d) => setGallery(d, me, booking.id, "regenerate"))}>New link</Button>
-                  <Button variant="danger" onClick={() => run((d) => setGallery(d, me, booking.id, "off"))}>Turn off</Button>
-                </>
-              ) : <Button onClick={() => run((d) => setGallery(d, me, booking.id, "on"))}>Turn on link</Button>}
-            </div>
-          </div>
-        </Card>
-      )}
-      <Card title="Photos" action={canUpload && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Select aria-label="Photo kind" className="w-auto" value={kind} onChange={(e) => setKind(e.target.value as "gallery" | "work")}><option value="gallery">Gallery</option><option value="work">Work</option></Select>
-          <PhotoPicker label="Upload" value={[]} sampleLabel={kind === "gallery" ? "Event moment" : "Work in progress"} onChange={(v) => { if (v[0]) run((d) => addPhoto(d, me, booking.id, kind, v[0] || samplePhoto("Photo"))); }} />
+    <Card title="Work and damage photos">
+      {canUpload && <div className="border-b border-line p-4">
+        <PhotoUpload sampleLabel="Work in progress" onSave={(sources) => run(
+          (draft) => addPhotos(draft, me, booking.id, "work", sources), { requireStorage: true },
+        )} />
+      </div>}
+      {error && <div className="px-4 pt-4"><ErrorBox>{error}</ErrorBox></div>}
+      {photos.length === 0 ? <Empty>No work or damage photos yet.</Empty> : (
+        <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4">
+          {photos.map((photo, index) => (
+            <figure key={photo.id} className="overflow-hidden rounded-lg border border-line">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo.src} alt={`${photo.kind} photo ${index + 1}`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <figcaption className="flex min-h-11 items-center justify-between gap-1 px-2 py-1">
+                <Badge tone={photo.kind === "damage" ? "danger" : "neutral"}>{photo.kind}</Badge>
+                {canUpload && photo.kind === "work" && <button type="button" aria-label={`Remove work photo ${index + 1}`}
+                  className="flex size-11 items-center justify-center rounded text-muted hover:bg-black/5"
+                  onClick={() => handle(run((draft) => deletePhoto(draft, me, photo.id), { requireStorage: true }))}>
+                  <Trash2 size={18} />
+                </button>}
+              </figcaption>
+            </figure>
+          ))}
         </div>
-      )}>
-        {photos.length === 0 ? <Empty>No photos yet.</Empty> : (
-          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4">
-            {photos.map((p) => (
-              <figure key={p.id} className="overflow-hidden rounded-lg border border-line">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.src} alt={`${p.kind} photo`} className="aspect-[4/3] w-full object-cover" />
-                <figcaption className="flex min-h-11 flex-wrap items-center justify-between gap-1 px-2 py-1 text-xs">
-                  <Badge tone={p.kind === "gallery" ? "brand" : p.kind === "damage" ? "danger" : "neutral"}>{p.kind}</Badge>
-                  <span className="flex items-center gap-1">
-                    {owner && p.kind === "gallery" && <label className="flex min-h-11 items-center gap-1 font-semibold"><input type="checkbox" className="size-4 accent-[#4338ca]" checked={p.selected} onChange={() => run((d) => toggleSelected(d, me, p.id))} />Select</label>}
-                    {canUpload && p.kind !== "damage" && <button type="button" aria-label="Delete photo" onClick={() => run((d) => deletePhoto(d, me, p.id))} className="flex size-11 items-center justify-center rounded text-muted hover:bg-black/5"><Trash2 size={18} /></button>}
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
-      </Card>
-    </div>
+      )}
+    </Card>
   );
 }

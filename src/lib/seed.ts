@@ -13,6 +13,37 @@ export function samplePhoto(label: string, hue = 160) {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+const anniversaryPhotos = [
+  ["Stage", 340, "anniversary-stage"],
+  ["Couple's table", 20, "anniversary-table"],
+  ["Dining hall", 200, "anniversary-dining"],
+  ["Entrance decor", 280, "anniversary-entrance"],
+  ["Lights at night", 250, "anniversary-lights"],
+] as const;
+
+const stockImages: Record<string, string> = {
+  "i-chairs": "stock-chairs", "i-tables": "stock-tables", "i-vases": "stock-vases", "i-lights": "stock-led-par",
+};
+
+export function refreshDemoPhotos(db: Db): Db {
+  const replacements = new Map(anniversaryPhotos.map(([label, hue, asset], index) => [
+    `ph-${index + 1}`, { placeholder: samplePhoto(label, hue), asset },
+  ]));
+  return {
+    ...db,
+    stockItems: db.stockItems.map((item) => {
+      const asset = stockImages[item.id];
+      return asset && !item.photos ? { ...item, photos: [`/demo/${asset}.webp`] } : item;
+    }),
+    photos: db.photos.map((photo) => {
+      const previous = replacements.get(photo.id);
+      return photo.bookingId === "bk-past1" && photo.kind === "gallery" && previous?.placeholder === photo.src
+        ? { ...photo, src: `/demo/${previous.asset}.webp` }
+        : photo;
+    }),
+  };
+}
+
 export function buildSeed(now = new Date()): Db {
   const today = istYmd(now);
   const created = new Date(+now - 90 * 86_400_000).toISOString();
@@ -46,7 +77,7 @@ export function buildSeed(now = new Date()): Db {
     { id: "r-kitchen", name: "Kitchen", active: true }, { id: "r-driver", name: "Driver", active: true },
   ];
 
-  const stockItems = [
+  const stockItems: Db["stockItems"] = [
     { id: "i-chairs", name: "Chairs", category: "Furniture", unit: "pcs", isSerialised: false, lowStockThreshold: 50, active: true },
     { id: "i-tables", name: "Tables", category: "Furniture", unit: "pcs", isSerialised: false, lowStockThreshold: 10, active: true },
     { id: "i-cloths", name: "Table cloths", category: "Linen", unit: "pcs", isSerialised: false, lowStockThreshold: 20, active: true },
@@ -115,7 +146,7 @@ export function buildSeed(now = new Date()): Db {
     line("bk-overdue", "i-chairs", 140, sent(d(-2))), line("bk-overdue", "i-tables", 15, sent(d(-2))),
     line("bk-overdue", "i-cloths", 15, sent(d(-2))), line("bk-overdue", "i-sound", 1, { ...sent(d(-2)), unitIds: ["su-1"] }),
     line("bk-today", "i-chairs", 60), line("bk-today", "i-tables", 8), line("bk-today", "i-gen", 1, { unitIds: ["gu-1"] }),
-    line("bk-today-rental", "i-lights", 12),
+    line("bk-today-rental", "i-lights", 12, +now >= Date.parse(istIso(d(0), "08:30")) ? sent(d(0), "u-manager") : {}),
     line("bk-rental", "i-tables", 10), line("bk-rental", "i-cloths", 10),
     line("bk-reception", "i-chairs", 200, sent(d(0))), line("bk-reception", "i-tables", 25), line("bk-reception", "i-sound", 1, { unitIds: ["su-2"] }),
     line("bk-tentative", "i-chairs", 120), line("bk-tentative", "i-tables", 12),
@@ -206,13 +237,12 @@ export function buildSeed(now = new Date()): Db {
     id: `ph-${++ph}`, bookingId, kind, src: samplePhoto(label, hue), uploadedBy: "u-anil", selected, createdAt: created, ...extra,
   });
   const photos: Photo[] = [
-    photo("bk-past1", "gallery", "Stage", 340, true), photo("bk-past1", "gallery", "Couple's table", 20, true),
-    photo("bk-past1", "gallery", "Dining hall", 200, true), photo("bk-past1", "gallery", "Entrance decor", 280, true),
-    photo("bk-past1", "gallery", "Lights at night", 250, false), photo("bk-past1", "work", "Setup in progress", 120),
+    ...anniversaryPhotos.map(([label, hue], index) => photo("bk-past1", "gallery", label, hue, index < 4)),
+    photo("bk-past1", "work", "Setup in progress", 120),
     photo("bk-past1", "damage", "Bent table legs", 10, false, { returnLineId: "rl-" + pastLine("bk-past1", "i-tables").id }),
   ];
 
-  return {
+  return refreshDemoPhotos({
     seedDay: today, users, bookings, assignmentRoles: roles, bookingStaff, stockItems, stockUnits, movements, bookingItems,
     returnLines, checklists, attendance, leave, ledger, photos,
     vehicles: [
@@ -226,5 +256,5 @@ export function buildSeed(now = new Date()): Db {
       slots: { breakfast: { start: "06:00", end: "11:00" }, lunch: { start: "11:00", end: "16:00" }, dinner: { start: "16:00", end: "23:00" } },
       notReturnedHours: 12,
     },
-  };
+  });
 }

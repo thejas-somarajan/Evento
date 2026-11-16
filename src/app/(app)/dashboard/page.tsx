@@ -1,7 +1,7 @@
 "use client";
-import { Boxes, CalendarCheck, CalendarDays, ChevronRight, ClipboardList, Package, Plus, Receipt, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, CalendarCheck, CalendarDays, ChevronRight, ClipboardList, Package, Plus, Receipt, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import { CalendarView } from "@/components/CalendarView";
 import { AlertList } from "@/components/Shell";
 import { Card, Empty, LinkButton, NotAllowed, Rows, Stat, StatusBadge, TypeBadge } from "@/components/ui";
@@ -44,10 +44,11 @@ export default function DashboardPage() {
           <LinkButton href="/bookings/new" variant="secondary" className="border-0"><Plus size={20} />New booking</LinkButton>
         </div>
       </section>
-      <div className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className={`mb-4 grid grid-cols-1 gap-2.5 ${owner ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
         <Quick href="/attendance" icon={ClipboardList} title="Attendance" body={owner ? "Staff records and leave" : "Check-ins and leave"} />
         <Quick href="/accounts" icon={Receipt} title={owner ? "Ledger" : "Entries"} body={owner ? "Income and expenses" : "Yours and temp pay"} />
         <Quick href="/stock" icon={Package} title="Stock" body="Free and out now" />
+        {owner && <Quick href="/reports" icon={BarChart3} title="Reports" body="Income, expenses and stock history" />}
       </div>
       {owner && (
         <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -75,7 +76,7 @@ export default function DashboardPage() {
         </Card>
       </div>
       <h2 className="mb-2 text-base font-bold">Calendar</h2>
-      <CalendarView canCreate={can(db, me, "booking.edit")} />
+      <Suspense><CalendarView canCreate={can(db, me, "booking.edit")} /></Suspense>
     </>
   );
 }

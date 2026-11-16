@@ -1,4 +1,6 @@
 "use client";
+
+import { Suspense } from "react";
 import { CalendarView } from "@/components/CalendarView";
 import { LinkButton, NotAllowed, PageTitle } from "@/components/ui";
 import { can } from "@/lib/policy";
@@ -9,8 +11,10 @@ export default function CalendarPage() {
   if (!can(db, me, "booking.viewAll")) return <NotAllowed />;
   return (
     <>
-      <PageTitle title="Calendar" sub="Tap a date to start a booking." action={<LinkButton href="/bookings/new">+ New booking</LinkButton>} />
-      <CalendarView canCreate={can(db, me, "booking.edit")} />
+      <PageTitle title="Calendar" action={<div className="hidden sm:block"><LinkButton href="/bookings/new">+ New booking</LinkButton></div>} />
+      <Suspense fallback={<div className="h-96 rounded-xl border border-line bg-white" />}>
+        <CalendarView canCreate={can(db, me, "booking.edit")} />
+      </Suspense>
     </>
   );
 }

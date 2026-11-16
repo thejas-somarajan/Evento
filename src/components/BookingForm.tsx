@@ -6,7 +6,7 @@ import { useDb, useMe, useStore } from "@/lib/store";
 import { inputToIso, isoToInput, istIso, istYmd } from "@/lib/time";
 import type { Booking, Slot } from "@/lib/types";
 
-export function BookingForm({ booking, date, onDone }: { booking?: Booking; date?: string; onDone: (id: string) => void }) {
+export function BookingForm({ booking, date, initialType = "event", onDone }: { booking?: Booking; date?: string; initialType?: Booking["type"]; onDone: (id: string) => void }) {
   const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run);
   const slots = db.settings.slots;
   const { error, shortages, handle } = useAction();
@@ -17,7 +17,7 @@ export function BookingForm({ booking, date, onDone }: { booking?: Booking; date
   const [slot, setSlot] = useState<Slot>(booking?.slot ?? "lunch");
   const [times, setTimes] = useState(booking ? { start: isoToInput(booking.startAt), end: isoToInput(booking.endAt) } : fill(startDate, "lunch"));
   const [f, setF] = useState({
-    type: booking?.type ?? "event", status: booking?.status ?? "tentative", title: booking?.title ?? "",
+    type: booking?.type ?? initialType, status: booking?.status ?? "tentative", title: booking?.title ?? "",
     venueName: booking?.venueName ?? "", venueAddress: booking?.venueAddress ?? "", mapUrl: booking?.mapUrl ?? "",
     customerName: booking?.customerName ?? "", customerPhone: booking?.customerPhone ?? "",
     headcount: booking?.headcount ?? 0, notes: booking?.notes ?? "",

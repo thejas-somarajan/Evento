@@ -1,12 +1,13 @@
 "use client";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ImagePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
+import { PhotoUpload } from "@/components/PhotoUpload";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Stat, StatusBadge, useAction } from "@/components/ui";
 import { cap } from "@/lib/format";
 import { can } from "@/lib/policy";
 import { availability, inRepair, onHand } from "@/lib/services/availability";
-import { addUnit, adjustStock, resolveRepair, setUnitStatus } from "@/lib/services/stock";
+import { addUnit, adjustStock, resolveRepair, saveItemPhotos, setUnitStatus } from "@/lib/services/stock";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDateTime } from "@/lib/time";
 
@@ -16,12 +17,14 @@ export default function StockItemPage({ params }: { params: Promise<{ id: string
   const item = db.stockItems.find((i) => i.id === id);
   const [modal, setModal] = useState<"adjust" | "repair" | "unit" | null>(null);
   const { error, handle } = useAction();
+  const photoAction = useAction();
   const now = useMemo(() => new Date(), []);
   if (!can(db, me, "stock.manage")) return <NotAllowed />;
   if (!item) return <p className="mt-16 text-center text-sm">Item not found. <Link className="text-brand underline" href="/stock">Back to stock</Link></p>;
   const hand = onHand(db, id), repair = inRepair(db, id);
-  const nowAvail = availability(db, id, now.toISOString(), new Date(+now + 3_600_000).toISOString(), now);
+  const nowAvail = availability(db, id, now.toISOString(), new Date(+now + 1).toISOString(), now);
   const units = db.stockUnits.filter((u) => u.stockItemId === id);
+  const photos = item.photos ?? [];
   const history = db.movements.filter((m) => m.stockItemId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <>
@@ -34,9 +37,34 @@ export default function StockItemPage({ params }: { params: Promise<{ id: string
         </>
       } />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="On hand" value={hand} /><Stat label="In repair" value={repair} /><Stat label="Allocated now" value={nowAvail.allocated} /><Stat label="Free now" value={Math.max(0, nowAvail.available)} />
+        <Stat label="Total stock" value={hand} /><Stat label="In repair" value={repair} /><Stat label="Held now" value={nowAvail.allocated} /><Stat label="Available now" value={Math.max(0, nowAvail.available)} />
       </div>
       <ErrorBox>{error}</ErrorBox>
+      <Card icon={ImagePlus} title="Item photos" className="mb-4">
+        <div className="p-4">
+          <PhotoUpload sampleLabel="Stock item" saveLabel="Save photos" onSave={(sources) => run(
+            (draft) => saveItemPhotos(draft, me, id, [...photos, ...sources]), { requireStorage: true },
+          )} />
+        </div>
+        {photoAction.error && <div className="px-4"><ErrorBox>{photoAction.error}</ErrorBox></div>}
+        {photos.length === 0 ? <Empty icon={ImagePlus}>No item photos yet.</Empty> : (
+          <div className="grid grid-cols-2 gap-3 px-4 pb-4 sm:grid-cols-3 lg:grid-cols-4">
+            {photos.map((src, index) => (
+              <figure key={index} className="relative overflow-hidden rounded-xl border border-line">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={`${item.name}, photo ${index + 1}`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <button type="button" aria-label={`Remove item photo ${index + 1}`}
+                  className="absolute right-1 top-1 flex size-10 items-center justify-center rounded-lg bg-white text-ink shadow-sm hover:text-danger"
+                  onClick={() => photoAction.handle(run(
+                    (draft) => saveItemPhotos(draft, me, id, photos.filter((_, position) => position !== index)), { requireStorage: true },
+                  ))}>
+                  <Trash2 size={18} />
+                </button>
+              </figure>
+            ))}
+          </div>
+        )}
+      </Card>
       {item.isSerialised && (
         <Card title="Units" className="mb-4">
           {units.length === 0 ? <Empty>No units yet.</Empty> : (

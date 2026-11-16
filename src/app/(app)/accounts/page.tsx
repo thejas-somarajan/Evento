@@ -1,10 +1,11 @@
 "use client";
 import { Car, Receipt, TrendingDown, TrendingUp, UserRound, Users, Wallet } from "lucide-react";
 import { useState } from "react";
-import { LedgerFormModal } from "@/components/LedgerForm";
+import { LedgerEntryActions, LedgerFormModal } from "@/components/LedgerForm";
 import { LedgerList } from "@/components/LedgerList";
 import { Button, Card, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Select, Stat, Tabs, useAction } from "@/components/ui";
 import { inr, toPaise } from "@/lib/format";
+import { categoryLabel, ledgerCategories } from "@/lib/ledgerCategories";
 import { can } from "@/lib/policy";
 import { ledgerForUser } from "@/lib/serializers";
 import { saveVehicle, staffPay, tempPay } from "@/lib/services/ledger";
@@ -12,7 +13,7 @@ import { lastMonths } from "@/lib/services/reports";
 import { setSalary } from "@/lib/services/people";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { istYmd, monthKey, monthLabel } from "@/lib/time";
-import type { LedgerCategory, User } from "@/lib/types";
+import type { LedgerType, User } from "@/lib/types";
 
 type Tab = "ledger" | "salary" | "temps" | "vehicles";
 
@@ -20,7 +21,7 @@ export default function AccountsPage() {
   const db = useDb(); const me = useMe()!;
   const owner = can(db, me, "ledger.viewAll");
   const [tab, setTab] = useState<Tab>("ledger");
-  const [add, setAdd] = useState(false);
+  const [add, setAdd] = useState<LedgerType | null>(null);
   if (!can(db, me, "ledger.expense")) return <NotAllowed />;
   const tabs: { id: Tab; label: string; icon: typeof Receipt }[] = [
     { id: "ledger", label: owner ? "Ledger" : "My entries", icon: Receipt },
@@ -29,7 +30,7 @@ export default function AccountsPage() {
   ];
   return (
     <>
-      <PageTitle title={owner ? "Accounts" : "Entries"} sub={owner ? "All income and expenses." : "Entries you created, and temp payments."} action={<Button onClick={() => setAdd(true)}>+ Add entry</Button>} />
+      <PageTitle title={owner ? "Accounts" : "Entries"} sub={owner ? "All income and expenses." : "Entries you created, and temp payments."} action={<LedgerEntryActions onAdd={setAdd} />} />
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       <div className="mt-4">
         {tab === "ledger" && <LedgerTab />}
@@ -37,7 +38,7 @@ export default function AccountsPage() {
         {tab === "temps" && <TempsTab />}
         {tab === "vehicles" && <VehiclesTab />}
       </div>
-      {add && <LedgerFormModal onClose={() => setAdd(false)} />}
+      {add && <LedgerFormModal type={add} onClose={() => setAdd(null)} />}
     </>
   );
 }
@@ -46,12 +47,14 @@ function LedgerTab() {
   const db = useDb(); const me = useMe()!; const owner = can(db, me, "reports.view");
   const thisMonth = monthKey(istYmd());
   const [month, setMonth] = useState(owner ? thisMonth : ""); const [cat, setCat] = useState("");
+  const [type, setType] = useState<LedgerType | "all">("all");
   const months = lastMonths(thisMonth, 6).reverse();
-  const entries = ledgerForUser(db, me).filter((e) => (!month || e.entryDate.startsWith(month)) && (!cat || e.category === cat));
-  const live = entries.filter((e) => !e.voidedAt);
+  const monthEntries = ledgerForUser(db, me).filter((entry) => !month || entry.entryDate.startsWith(month));
+  const entries = monthEntries.filter((entry) => (type === "all" || entry.type === type) && (!cat || entry.category === cat));
+  const live = monthEntries.filter((e) => !e.voidedAt);
   const income = live.filter((e) => e.type === "income").reduce((n, e) => n + e.amountPaise, 0);
   const expense = live.filter((e) => e.type === "expense").reduce((n, e) => n + e.amountPaise, 0);
-  const cats: LedgerCategory[] = ["Rental", "Event management", "Purchase", "Petrol", "Salary", "Temp wage", "Advance", "Event expense", "Other"];
+  const cats = type === "all" ? [...ledgerCategories.income, ...ledgerCategories.expense] : ledgerCategories[type];
   return (
     <div className="space-y-4">
       {owner && (
@@ -62,9 +65,17 @@ function LedgerTab() {
       <Card title="Entries" action={
         <div className="flex flex-wrap gap-2">
           <Select aria-label="Month" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)}><option value="">All months</option>{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</Select>
-          <Select aria-label="Category" className="w-auto" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{cats.map((c) => <option key={c}>{c}</option>)}</Select>
+          <Select aria-label="Category" className="w-auto max-w-full" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}</Select>
         </div>
-      }><LedgerList entries={entries} /></Card>
+      }>
+        <div role="group" aria-label="Entry type" className="flex flex-wrap gap-1.5 px-4 pt-3">
+          {([["all", "All"], ["income", "Income"], ["expense", "Expenses"]] as const).map(([value, label]) => (
+            <Button key={value} variant={type === value ? "primary" : "secondary"} aria-pressed={type === value}
+              onClick={() => { setType(value); setCat(""); }}>{label}</Button>
+          ))}
+        </div>
+        <LedgerList entries={entries} />
+      </Card>
     </div>
   );
 }

@@ -14,9 +14,10 @@ export function submitChecklist(db: Db, actor: User, bookingId: string, lines: C
   if (!b) return fail("Booking not found.");
   if (!can(db, actor, "checklist.submit", b)) return denied();
   if (b.status !== "confirmed") return fail("Only a Confirmed booking has a checklist to submit.");
-  if (+new Date(b.startAt) > +now) return fail("The checklist opens once the booking has started.");
-
   const bookingLines = db.bookingItems.filter((l) => l.bookingId === bookingId && !l.releasedAt);
+  if (+new Date(b.startAt) > +now && (b.type !== "rental" || !bookingLines.some((line) => line.dispatchStatus === "dispatched"))) {
+    return fail("The checklist opens once the booking has started.");
+  }
   for (const line of bookingLines) {
     const input = lines.find((i) => i.lineId === line.id);
     const name = db.stockItems.find((i) => i.id === line.stockItemId)?.name ?? "Item";
@@ -27,6 +28,13 @@ export function submitChecklist(db: Db, actor: User, bookingId: string, lines: C
       return fail(`${name}: returned + damaged + missing must equal ${line.qty} sent.`);
     if (input.damaged + input.missing > 0 && input.photos.length === 0)
       return fail(`${name}: add a photo of the damaged or missing items.`);
+    const damagedUnits = input.damagedUnitIds ?? [];
+    const missingUnits = input.missingUnitIds ?? [];
+    const affectedUnits = [...damagedUnits, ...missingUnits];
+    if (line.unitIds.length && (damagedUnits.length !== input.damaged || missingUnits.length !== input.missing ||
+      new Set(affectedUnits).size !== affectedUnits.length || affectedUnits.some((id) => !line.unitIds.includes(id)))) {
+      return fail(`${name}: choose the damaged or missing units from this booking.`);
+    }
   }
 
   for (const line of bookingLines) {
@@ -57,4 +65,9 @@ export function submitChecklist(db: Db, actor: User, bookingId: string, lines: C
   db.alerts.forEach((a) => { if (a.bookingId === bookingId && !a.resolvedAt) a.resolvedAt = now.toISOString(); });
   audit(db, actor, "submit_checklist", "return_checklist", bookingId, `Checklist submitted for "${b.title}"; stock released`);
   return { ok: true };
+}
+
+export function rentalHasDamage(db: Db, bookingId: string) {
+  const damagedLines = new Set(db.returnLines.filter((entry) => entry.damagedQty > 0).map((entry) => entry.bookingItemId));
+  return db.bookingItems.some((line) => line.bookingId === bookingId && damagedLines.has(line.id));
 }

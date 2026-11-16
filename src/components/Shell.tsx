@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { BarChart3, Bell, BookCheck, CalendarClock, CalendarDays, ChevronRight, ClipboardList, Clock, Home, LogOut, Package, PackageX, Receipt, Settings, TriangleAlert, User as UserIcon, UserCheck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookCheck, CalendarClock, CalendarDays, ChevronRight, ClipboardList, Clock, Home, Images, LogOut, Package, PackageX, Receipt, Settings, TriangleAlert, Truck, User as UserIcon, UserCheck, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -19,12 +19,14 @@ function navFor(u: User): NavItem[] {
   // Section 5.2. Owner and Manager also land on the dashboards in the 5.1 screen flow.
   if (u.role === "owner") return [
     { href: "/dashboard", label: "Home", icon: Home }, { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/stock", label: "Stock", icon: Package }, { href: "/staff", label: "Staff", icon: Users },
+    { href: "/stock", label: "Stock", icon: Package }, { href: "/rentals", label: "Rentals", icon: Truck },
+    { href: "/staff", label: "Staff", icon: Users },
     { href: "/accounts", label: "Accounts", icon: Wallet }, { href: "/reports", label: "Reports", icon: BarChart3 },
   ];
   if (u.role === "manager") return [
     { href: "/dashboard", label: "Home", icon: Home }, { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/stock", label: "Stock", icon: Package }, { href: "/staff", label: "Staff", icon: Users },
+    { href: "/stock", label: "Stock", icon: Package }, { href: "/rentals", label: "Rentals", icon: Truck },
+    { href: "/staff", label: "Staff", icon: Users },
     { href: "/accounts", label: "Entries", icon: Receipt },
   ];
   if (u.workerType === "permanent") return [
@@ -37,10 +39,11 @@ function navFor(u: User): NavItem[] {
   ];
 }
 
-/** Extra desktop links. On phones these are reached from Home, Staff and the header. */
+/** Extra sidebar links. On phones these are reached from Home, Staff and the header. */
 function moreFor(u: User): NavItem[] {
   if (u.role === "worker") return [];
   return [
+    { href: "/galleries", label: "Galleries", icon: Images },
     { href: "/attendance", label: "Attendance", icon: ClipboardList },
     ...(u.role === "owner" ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
   ];
@@ -53,6 +56,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const setSession = useStore((s) => s.setSession);
   const router = useRouter();
   const path = usePathname();
+  const bookingId = path.match(/^\/bookings\/([^/]+)$/)?.[1];
+  const rentalBooking = useStore((state) => state.db.bookings.some((booking) => booking.id === bookingId && booking.type === "rental"));
 
   useEffect(() => {
     if (!ready) return;
@@ -65,7 +70,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (me.status === "pending") return <Pending name={me.name} onLogout={logout} />;
 
   const nav = navFor(me), more = moreFor(me);
-  const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/calendar" && path.startsWith("/bookings")) || (href === "/today" && path.startsWith("/assignment"));
+  const mobileNav = nav.filter((item) => item.href !== "/reports");
+  const galleries = more.find((item) => item.href === "/galleries");
+  const active = (href: string) => path === href || path.startsWith(`${href}/`) ||
+    (path.startsWith("/bookings/") && href === (rentalBooking ? "/rentals" : "/calendar")) ||
+    (href === "/today" && path.startsWith("/assignment"));
   const SideLink = ({ n }: { n: NavItem }) => (
     <Link href={n.href} className={clsx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors", active(n.href) ? "bg-white text-night shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white")}>
       <n.icon size={23} />{n.label}
@@ -88,10 +97,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button type="button" onClick={logout} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"><LogOut size={19} />Log out</button>
         </div>
       </aside>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur">
-        <Link href="/" className="flex min-h-11 items-center lg:hidden"><Brand /></Link>
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur max-[360px]:gap-1 max-[360px]:px-2">
+        <Link href="/" aria-label="Evento home" className="flex min-h-11 items-center max-[360px]:[&_img]:hidden lg:hidden"><Brand /></Link>
         <p className="hidden text-sm font-semibold text-muted lg:block">{fmtDate(istYmd())}</p>
         <div className="flex items-center gap-0.5">
+          {galleries && <Link href={galleries.href}
+            aria-current={active("/galleries") ? "page" : undefined}
+            className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-xs font-semibold hover:bg-black/5 lg:hidden">
+            <galleries.icon size={19} className="hidden min-[420px]:block" />{galleries.label}
+          </Link>}
           <AlertBell user={me} />
           {me.role === "owner" && <Link aria-label="Settings" href="/settings" className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><Settings size={24} /></Link>}
           <button type="button" aria-label="Log out" title="Log out" onClick={logout} className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><LogOut size={23} /></button>
@@ -99,8 +113,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-6 lg:py-6">{children}</main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {nav.map((n) => (
-          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight", active(n.href) ? "text-brand" : "text-muted")}>
+        {mobileNav.map((n) => (
+          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight max-[360px]:text-[11px]", active(n.href) ? "text-brand" : "text-muted")}>
             <span className={clsx("flex h-8 w-12 items-center justify-center rounded-full", active(n.href) && "bg-brand-soft")}><n.icon size={24} /></span><span>{n.label}</span>
           </Link>
         ))}

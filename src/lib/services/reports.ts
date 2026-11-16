@@ -2,6 +2,7 @@
 import { addMonths, istYmd, monthKey } from "../time";
 import type { Db } from "../types";
 import { inRepair, onHand } from "./availability";
+import { bookingAccounts } from "./ledger";
 
 const live = (db: Db) => db.ledger.filter((e) => !e.voidedAt);
 
@@ -27,11 +28,9 @@ export function byCategory(db: Db, ym: string) {
 
 export function bookingProfit(db: Db) {
   return db.bookings.flatMap((b) => {
-    const rows = live(db).filter((e) => e.bookingId === b.id);
-    if (!rows.length) return [];
-    const income = rows.filter((e) => e.type === "income").reduce((n, e) => n + e.amountPaise, 0);
-    const expense = rows.filter((e) => e.type === "expense").reduce((n, e) => n + e.amountPaise, 0);
-    return [{ booking: b, income, expense, profit: income - expense }];
+    const { income, expense, net, hasEntries } = bookingAccounts(db, b.id);
+    if (!hasEntries) return [];
+    return [{ booking: b, income, expense, profit: net }];
   }).sort((a, b) => b.booking.startAt.localeCompare(a.booking.startAt));
 }
 

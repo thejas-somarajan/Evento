@@ -2,7 +2,7 @@
 import { CalendarClock, ChevronRight, ExternalLink, MapPin, Package, Star, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Badge, StatusBadge, TypeBadge } from "@/components/ui";
-import { isLeadOf } from "@/lib/policy";
+import { can, isLeadOf } from "@/lib/policy";
 import type { WorkerBooking } from "@/lib/serializers";
 import { useDb, useMe } from "@/lib/store";
 import { fmtDate, fmtRange } from "@/lib/time";
@@ -45,7 +45,7 @@ export function AssignmentCard({ booking, link = true }: { booking: WorkerBookin
       </div>
       {link && (
         <Link href={`/assignment/${booking.id}`} className={`mt-4 flex min-h-11 items-center justify-center gap-1 rounded-xl text-sm font-semibold transition-colors ${amLead ? "bg-brand text-white hover:bg-brand-dark" : "border border-line hover:bg-paper"}`}>
-          {amLead ? "Open: dispatch, checklist, photos" : "View assignment"}<ChevronRight size={19} />
+          {amLead ? "Open: dispatch, checklist, photos" : can(db, me, "gallery.upload", full) ? "Open: items and photos" : "View assignment"}<ChevronRight size={19} />
         </Link>
       )}
     </article>

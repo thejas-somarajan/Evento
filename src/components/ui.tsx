@@ -6,9 +6,10 @@ import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "
 import type { Result, Shortage } from "@/lib/types";
 import { samplePhoto } from "@/lib/seed";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-white shadow-sm hover:bg-brand-dark",
+  success: "bg-ok text-white shadow-sm hover:bg-emerald-800",
   secondary: "bg-white text-ink border border-line hover:bg-paper",
   ghost: "text-ink hover:bg-black/5",
   danger: "bg-white text-danger border border-danger/30 hover:bg-danger-soft",
@@ -145,39 +146,68 @@ export function ShortageList({ shortages }: { shortages: Shortage[] }) {
 /** Compresses on the phone before upload (PHOTO-02). Prototype keeps it smaller because photos stay in the browser. */
 export async function compressImage(file: File, maxSide = 800): Promise<string> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.6);
+  try {
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing unavailable");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.6);
+  } finally {
+    bitmap.close();
+  }
 }
 
-export function PhotoPicker({ label = "Add photo", value, onChange, sampleLabel = "Bill", multiple }: { label?: string; value: string[]; onChange: (v: string[]) => void; sampleLabel?: string; multiple?: boolean }) {
+export function PhotoPicker({ label = "Add photo", value, onChange, sampleLabel = "Bill", multiple, onBusyChange }: {
+  label?: string; value: string[]; onChange: (v: string[]) => void; sampleLabel?: string; multiple?: boolean;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className={clsx(base, variants.secondary, "cursor-pointer")}>
-          {label}
-          <input type="file" accept="image/*" className="sr-only" onChange={async (e) => {
-            const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
-            if (!f.type.startsWith("image/")) { setErr("Choose an image file."); return; }
-            try { setErr(""); const src = await compressImage(f); onChange(multiple ? [...value, src] : [src]); }
-            catch { setErr("That image couldn't be read. Try another one."); }
+        <label className={clsx(base, variants.secondary, "focus-within:ring-2 focus-within:ring-brand", busy ? "opacity-50" : "cursor-pointer")}>
+          {busy ? "Reading photos…" : label}
+          <input type="file" accept="image/*" multiple={multiple} disabled={busy} className="sr-only" onChange={async (e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (!files.length) return;
+            setErr("");
+            setBusy(true);
+            onBusyChange?.(true);
+            const sources: string[] = [];
+            const unreadable: string[] = [];
+            for (const file of files) {
+              try {
+                if (!file.type.startsWith("image/")) throw new Error("Not an image");
+                sources.push(await compressImage(file));
+              } catch {
+                unreadable.push(file.name);
+              }
+            }
+            if (sources.length) onChange(multiple ? [...value, ...sources] : sources);
+            if (unreadable.length) setErr(`Couldn’t read: ${unreadable.join(", ")}. Try a different image.`);
+            setBusy(false);
+            onBusyChange?.(false);
           }} />
         </label>
-        <button type="button" className="min-h-11 px-2 text-sm font-semibold text-brand underline" onClick={() => {
+        <button type="button" disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-brand underline disabled:opacity-50" onClick={() => {
           const src = samplePhoto(sampleLabel, 30); onChange(multiple ? [...value, src] : [src]);
         }}>Use sample</button>
       </div>
-      {err && <p className="mt-1 text-xs text-danger">{err}</p>}
+      {err && <p role="alert" className="mt-1 break-words text-xs text-danger">{err}</p>}
       {value.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
           {value.map((src, i) => (
             <div key={i} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt={`${sampleLabel} ${i + 1}`} className="size-16 rounded-lg border border-line object-cover" />
-              <button type="button" aria-label="Remove photo" className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-white" onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={15} /></button>
+              <button type="button" disabled={busy} aria-label={`Remove pending photo ${i + 1}`} className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-white disabled:opacity-50" onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={15} /></button>
             </div>
           ))}
         </div>

@@ -24,6 +24,14 @@ export function saveItem(db: Db, actor: User, input: Omit<StockItem, "id" | "act
   return { ok: true, id };
 }
 
+export function saveItemPhotos(db: Db, actor: User, itemId: string, photos: string[]): Result {
+  if (!can(db, actor, "stock.manage")) return denied();
+  const item = db.stockItems.find((entry) => entry.id === itemId);
+  if (!item) return fail("Item not found.");
+  item.photos = photos;
+  return { ok: true };
+}
+
 export function addUnit(db: Db, actor: User, itemId: string, code: string, label: string): Result {
   if (!can(db, actor, "stock.manage")) return denied();
   if (!code.trim()) return fail("Enter a unit code.");

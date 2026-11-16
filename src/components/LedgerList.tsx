@@ -3,6 +3,7 @@ import { FileImage } from "lucide-react";
 import { useState } from "react";
 import { Badge, ConfirmModal, Empty, Modal, Rows } from "@/components/ui";
 import { inr } from "@/lib/format";
+import { categoryLabel } from "@/lib/ledgerCategories";
 import { can, isAssigned } from "@/lib/policy";
 import { bookingForWorker } from "@/lib/serializers";
 import { canEditOwn, deleteEntry, voidEntry } from "@/lib/services/ledger";
@@ -37,11 +38,14 @@ export function LedgerList({ entries, showBooking = true }: { entries: LedgerEnt
             <li key={e.id} className={e.voidedAt ? "px-4 py-3 opacity-60" : "px-4 py-3"}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">{e.category}{e.voidedAt && <Badge tone="danger">Voided</Badge>}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                    {categoryLabel(e.category)}<Badge tone={e.type === "income" ? "ok" : "danger"}>{e.type === "income" ? "Income" : "Expense"}</Badge>
+                    {e.voidedAt && <Badge tone="danger">Voided</Badge>}
+                  </div>
                   <div className="text-xs text-muted">{meta}</div>
                   {e.voidReason && <div className="text-xs text-danger">Void reason: {e.voidReason}</div>}
                 </div>
-                <div className={`tnum shrink-0 text-sm font-bold ${e.type === "income" ? "text-ok" : ""}`}>{e.type === "income" ? "+" : ""}{inr(e.amountPaise)}</div>
+                <div className={`tnum shrink-0 text-sm font-bold ${e.type === "income" ? "text-ok" : "text-danger"}`}>{e.type === "income" ? "+" : "−"}{inr(e.amountPaise)}</div>
               </div>
               {(photo || editable || (owner && !e.voidedAt)) && (
                 <div className="mt-1 flex flex-wrap gap-x-1 text-xs font-semibold">
@@ -59,7 +63,7 @@ export function LedgerList({ entries, showBooking = true }: { entries: LedgerEnt
       {bill && <Modal title="Bill photo" onClose={() => setBill(null)}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={bill} alt="Bill" className="w-full rounded-lg" /></Modal>}
       {deleting && <ConfirmModal title="Delete this entry?" danger confirmLabel="Delete" body="Entries can be deleted for 24 hours after they are created." onClose={() => setDeleting(null)} onConfirm={() => { run((d) => deleteEntry(d, me, deleting.id)); setDeleting(null); }} />}
       {voiding && (
-        <ConfirmModal title={`Void ${voiding.category} entry?`} danger confirmLabel="Void entry" reasonLabel="Reason" error={err}
+        <ConfirmModal title={`Void ${categoryLabel(voiding.category)} entry?`} danger confirmLabel="Void entry" reasonLabel="Reason" error={err}
           body={voiding.category === "Purchase" ? "The entry stays on record, leaves the totals, and the stock it added is reversed." : "The entry stays on record but leaves the totals."}
           onClose={() => setVoiding(null)}
           onConfirm={(reason) => { const r = run((d) => voidEntry(d, me, voiding.id, reason)); if (r.ok) setVoiding(null); else setErr(r.error); }} />
