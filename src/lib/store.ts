@@ -79,7 +79,10 @@ export const useStore = create<Store>()(
       // The seed is relative to today, so a saved copy from an earlier day is replaced to keep the demo current.
       merge: (saved, current) => {
         const s = saved as Partial<Store> | undefined;
-        return s?.db && s.db.seedDay === istYmd() ? { ...current, ...s, db: refreshDemoPhotos(s.db) } : current;
+        if (!s?.db || s.db.seedDay !== istYmd()) return current;
+        return { ...current, ...s, db: refreshDemoPhotos({
+          ...s.db, companyAssets: s.db.companyAssets ?? [], tempExpenses: s.db.tempExpenses ?? [], workerTasks: s.db.workerTasks ?? [],
+        }) };
       },
     },
   ),

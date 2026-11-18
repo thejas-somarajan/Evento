@@ -1,12 +1,13 @@
 "use client";
 import clsx from "clsx";
-import { BarChart3, Bell, BookCheck, CalendarClock, CalendarDays, ChevronRight, ClipboardList, Clock, Home, Images, LogOut, Package, PackageX, Receipt, Settings, TriangleAlert, Truck, User as UserIcon, UserCheck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookCheck, Building2, CalendarClock, CalendarDays, ChevronRight, ClipboardList, Clock, Home, Images, LogOut, Menu, Package, PackageX, Receipt, Settings, TriangleAlert, Truck, User as UserIcon, UserCheck, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { Avatar } from "@/components/ui";
 import { roleLabel } from "@/lib/format";
+import { isMorePath } from "@/lib/ownerNavigation";
 import { alertsFor, type AlertView } from "@/lib/services/alerts";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDate, istYmd } from "@/lib/time";
@@ -27,7 +28,7 @@ function navFor(u: User): NavItem[] {
     { href: "/dashboard", label: "Home", icon: Home }, { href: "/calendar", label: "Calendar", icon: CalendarDays },
     { href: "/stock", label: "Stock", icon: Package }, { href: "/rentals", label: "Rentals", icon: Truck },
     { href: "/staff", label: "Staff", icon: Users },
-    { href: "/accounts", label: "Entries", icon: Receipt },
+    { href: "/accounts", label: "Accounts", icon: Wallet },
   ];
   if (u.workerType === "permanent") return [
     { href: "/today", label: "Today", icon: BookCheck }, { href: "/schedule", label: "Schedule", icon: CalendarClock },
@@ -39,12 +40,13 @@ function navFor(u: User): NavItem[] {
   ];
 }
 
-/** Extra sidebar links. On phones these are reached from Home, Staff and the header. */
+/** Extra sidebar links. Owner and manager phone navigation also exposes these through More. */
 function moreFor(u: User): NavItem[] {
   if (u.role === "worker") return [];
   return [
     { href: "/galleries", label: "Galleries", icon: Images },
     { href: "/attendance", label: "Attendance", icon: ClipboardList },
+    { href: "/infrastructure", label: "Infrastructure", icon: Building2 },
     ...(u.role === "owner" ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
   ];
 }
@@ -70,9 +72,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (me.status === "pending") return <Pending name={me.name} onLogout={logout} />;
 
   const nav = navFor(me), more = moreFor(me);
-  const mobileNav = nav.filter((item) => item.href !== "/reports");
-  const galleries = more.find((item) => item.href === "/galleries");
+  const mobileNav: NavItem[] = me.role !== "worker" ? [
+    ...nav.filter((item) => ["/dashboard", "/calendar", "/rentals", "/accounts"].includes(item.href)),
+    { href: "/more", label: "More", icon: Menu },
+  ] : nav.filter((item) => item.href !== "/reports");
   const active = (href: string) => path === href || path.startsWith(`${href}/`) ||
+    (href === "/more" && me.role !== "worker" && isMorePath(path, me.role)) ||
     (path.startsWith("/bookings/") && href === (rentalBooking ? "/rentals" : "/calendar")) ||
     (href === "/today" && path.startsWith("/assignment"));
   const SideLink = ({ n }: { n: NavItem }) => (
@@ -101,13 +106,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/" aria-label="Evento home" className="flex min-h-11 items-center max-[360px]:[&_img]:hidden lg:hidden"><Brand /></Link>
         <p className="hidden text-sm font-semibold text-muted lg:block">{fmtDate(istYmd())}</p>
         <div className="flex items-center gap-0.5">
-          {galleries && <Link href={galleries.href}
-            aria-current={active("/galleries") ? "page" : undefined}
-            className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-xs font-semibold hover:bg-black/5 lg:hidden">
-            <galleries.icon size={19} className="hidden min-[420px]:block" />{galleries.label}
-          </Link>}
           <AlertBell user={me} />
-          {me.role === "owner" && <Link aria-label="Settings" href="/settings" className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><Settings size={24} /></Link>}
           <button type="button" aria-label="Log out" title="Log out" onClick={logout} className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><LogOut size={23} /></button>
         </div>
       </header>

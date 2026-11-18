@@ -1,7 +1,7 @@
 import { uid } from "../format";
-import { can } from "../policy";
+import { can, isSalariedStaff } from "../policy";
 import type { Db, Result, Role, User, WorkerType } from "../types";
-import { addDays, istYmd } from "../time";
+import { addDays, istIso, istYmd, monthKey, validDate, validMonth } from "../time";
 import { audit, denied, fail } from "./util";
 
 const LOCK_MS = 15 * 60_000;
@@ -74,12 +74,17 @@ export function createUser(db: Db, actor: User, i: { name: string; phone: string
   return { ok: true, id };
 }
 
-export function setSalary(db: Db, actor: User, userId: string, paise: number): Result {
+export function setSalary(db: Db, actor: User, userId: string, paise: number, effectiveMonth = monthKey(istYmd())): Result {
   if (!can(db, actor, "pay.permanent")) return denied();
   const u = db.users.find((x) => x.id === userId);
-  if (!u) return fail("User not found.");
-  u.monthlySalaryPaise = paise;
-  audit(db, actor, "set_salary", "user", u.id, `Updated salary for ${u.name}`);
+  if (!u || !isSalariedStaff(u) || u.status === "pending") return fail("Choose a salaried staff member.");
+  if (!validMonth(effectiveMonth)) return fail("Choose a valid effective month.");
+  if (!Number.isSafeInteger(paise) || paise < 0) return fail("Enter a valid salary amount.");
+  const changes = u.salaryRateChanges ?? [];
+  const previous = changes.find((change) => change.effectiveMonth === effectiveMonth);
+  const next = { effectiveMonth, amountPaise: paise };
+  u.salaryRateChanges = [...changes.filter((change) => change.effectiveMonth !== effectiveMonth), next];
+  audit(db, actor, "set_salary", "user", u.id, `Updated salary for ${u.name} effective ${effectiveMonth}`, previous, next);
   return { ok: true };
 }
 
@@ -107,15 +112,18 @@ export const openCheckIn = (db: Db, userId: string) => db.attendance.find((a) =>
 
 /** Bookings the person works on this date (ATT-01). */
 export function bookingsForDay(db: Db, userId: string, ymd: string) {
+  const start = Date.parse(istIso(ymd, "00:00"));
+  const end = Date.parse(istIso(addDays(ymd, 1), "00:00"));
   return db.bookings.filter((b) =>
     b.status === "confirmed" && db.bookingStaff.some((s) => s.bookingId === b.id && s.userId === userId) &&
-    istYmd(b.startAt) <= ymd && istYmd(b.endAt) >= ymd);
+    Date.parse(b.startAt) < end && Date.parse(b.endAt) > start);
 }
 
 export function checkIn(db: Db, actor: User, bookingId: string | undefined, now = new Date()): Result {
   if (!can(db, actor, "attendance.self")) return denied();
   if (openCheckIn(db, actor.id)) return fail("You are already checked in. Check out first."); // ATT-02
   const options = bookingsForDay(db, actor.id, istYmd(now));
+  if (bookingId && !options.some((booking) => booking.id === bookingId)) return fail("Choose a confirmed booking you are assigned to on this date.");
   if (options.length > 1 && !bookingId) return fail("Choose which booking you are checking in for.");
   const id = uid("at");
   db.attendance.push({ id, userId: actor.id, bookingId: bookingId ?? options[0]?.id, checkInAt: now.toISOString() });
@@ -133,15 +141,24 @@ export function checkOut(db: Db, actor: User, now = new Date()): Result {
 }
 
 /** ATT-04 */
+const validAttendanceTimestamp = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value) &&
+  validDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+
 export function editAttendance(db: Db, actor: User, id: string, checkInAt: string, checkOutAt: string | undefined, reason: string): Result {
   if (!can(db, actor, "attendance.editAny")) return denied();
   if (!reason.trim()) return fail("Enter a reason for the edit.");
   const a = db.attendance.find((x) => x.id === id);
   if (!a) return fail("Record not found.");
+  if (!validAttendanceTimestamp(checkInAt) || (checkOutAt !== undefined && !validAttendanceTimestamp(checkOutAt))) {
+    return fail("Enter valid check-in and checkout dates and times.");
+  }
   if (checkOutAt && +new Date(checkOutAt) <= +new Date(checkInAt)) return fail("Check-out must be after check-in.");
   if (!checkOutAt && db.attendance.some((x) => x.id !== id && x.userId === a.userId && !x.checkOutAt)) return fail("This person already has an open check-in.");
   const before = { checkInAt: a.checkInAt, checkOutAt: a.checkOutAt };
-  a.checkInAt = checkInAt; a.checkOutAt = checkOutAt; a.editedBy = actor.id; a.editReason = reason;
+  a.checkInAt = new Date(checkInAt).toISOString();
+  a.checkOutAt = checkOutAt ? new Date(checkOutAt).toISOString() : undefined;
+  a.editedBy = actor.id; a.editReason = reason.trim();
   audit(db, actor, "edit", "attendance", id, `Edited attendance: ${reason}`, before, { checkInAt, checkOutAt });
   return { ok: true };
 }

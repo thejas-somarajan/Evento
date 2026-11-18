@@ -1,66 +1,104 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useRef, useState } from "react";
-import { Brand } from "@/components/Brand";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { galleryPreview } from "@/lib/services/photos";
 import { fmtDate } from "@/lib/time";
+import styles from "./GalleryView.module.css";
 
 export function GalleryView({ gallery }: { gallery: ReturnType<typeof galleryPreview> }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   const [index, setIndex] = useState(0);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const id = useId();
   const { title, date, photos } = gallery;
-  const cover = photos[0];
   const demo = photos.some((photo) => photo.src.startsWith("/demo/anniversary-"));
   const active = photos[index];
   const move = (offset: number) => setIndex((current) => (current + offset + photos.length) % photos.length);
+  const topId = `${id}-top`, collectionId = `${id}-photos`, detailsId = `${id}-details`;
+  const closeMenu = () => { if (menu.current) menu.current.open = false; };
+
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = overflow; };
+  }, [viewerOpen]);
 
   return (
-    <article className="min-h-dvh bg-[#faf8f4] text-[#292721]">
-      <header className="relative isolate flex min-h-64 items-end justify-center overflow-hidden bg-[#2d312c] px-5 pb-10 pt-16 text-center text-white sm:min-h-96 sm:pb-14">
-        {cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover.src} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
-        )}
-        <div className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/50 to-black/20" />
-        <div className="max-w-3xl">
-          {demo && <p className="mb-3 text-xs font-semibold">Sample collection</p>}
-          <p className="mb-3 text-xs font-semibold tracking-[0.2em] uppercase">{fmtDate(date)}</p>
-          <h1 className="font-serif text-4xl leading-tight [overflow-wrap:anywhere] sm:text-6xl">{title}</h1>
-        </div>
-      </header>
-      {photos.length ? (
-        <section aria-label="Collection photos" className="mx-auto max-w-6xl px-3 py-5 sm:px-7 sm:py-9">
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3">
-            {photos.map((photo, position) => (
-              <button key={photo.id} type="button" aria-label={`View photo ${position + 1} of ${photos.length}`}
-                className="group block overflow-hidden bg-[#ede9e1] focus-visible:outline-2 focus-visible:outline-offset-2"
-                onClick={() => { setIndex(position); dialog.current?.showModal(); }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.src} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
-              </button>
-            ))}
+    <article className={styles.page} id={topId}>
+      <div className={styles.canvas}>
+        <header className={styles.header}>
+          <a href={`#${topId}`} className={styles.wordmark} aria-label="Evento gallery">Evento</a>
+          <time dateTime={date} className={styles.headerDate}>{fmtDate(date)}</time>
+          <nav aria-label="Gallery navigation" className={styles.navigation}>
+            <a href={`#${collectionId}`}>Gallery</a>
+            <a href={`#${detailsId}`}>Event details</a>
+            <details ref={menu} className={styles.menu} onKeyDown={(event) => {
+              if (event.key === "Escape") { event.preventDefault(); closeMenu(); menu.current?.querySelector("summary")?.focus(); }
+            }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeMenu(); }}>
+              <summary className={styles.menuTrigger} aria-label="Gallery menu"><Menu size={23} strokeWidth={1.3} /></summary>
+              <div className={styles.menuLinks}>
+                <a href={`#${collectionId}`} onClick={closeMenu}>Gallery</a>
+                <a href={`#${detailsId}`} onClick={closeMenu}>Event details</a>
+              </div>
+            </details>
+          </nav>
+        </header>
+
+        <div className={styles.intro}>
+          <span className={styles.eyebrow}>{demo ? "Sample collection" : "Our stories"}</span>
+          <div className={styles.introRow}>
+            <h1 className={styles.title}>Photo Gallery</h1>
+            <p className={styles.description}>Captured moments from <span className={styles.eventTitle}>{title}</span></p>
           </div>
+        </div>
+
+        <section id={collectionId} aria-label="Collection photos" className={styles.collection}>
+          {photos.length ? <div className={styles.grid}>
+            {photos.map((photo, position) => {
+              // Repeat the reference's wide/portrait mosaic and fill any final partial row.
+              const spans = [2, 1, 1, 1, 1, 1, 2];
+              const lastSpans: Record<number, number> = { 1: 3, 3: 3, 4: 2, 6: 3 };
+              const span = position === photos.length - 1 ? lastSpans[photos.length % 7] ?? spans[position % 7] : spans[position % 7];
+              return <button key={photo.id} type="button" aria-label={`View photo ${position + 1} of ${photos.length}`}
+                className={styles.photo} style={{ "--gallery-span": span } as CSSProperties}
+                onClick={() => { setIndex(position); setViewerOpen(true); dialog.current?.showModal(); }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.src} alt="" loading={position === 0 ? "eager" : "lazy"} decoding="async" />
+              </button>;
+            })}
+          </div> : <p className={styles.empty}>Photos will appear here soon.</p>}
         </section>
-      ) : <p className="px-4 py-12 text-center text-sm text-muted">Photos will appear here soon.</p>}
-      <footer className="flex justify-center px-4 pb-8 pt-3"><Brand /></footer>
-      <dialog ref={dialog} aria-label="Photo viewer" className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-[#171713] text-white"
+
+        <footer id={detailsId} className={styles.footer}>
+          <div>
+            <h2 className={styles.footerTitle}>{title}</h2>
+            <p className={styles.footerDetails}>{fmtDate(date)} · {photos.length} {photos.length === 1 ? "photograph" : "photographs"}</p>
+            {demo && <p className={styles.sampleNote}>Generated sample imagery. Shown for illustration.</p>}
+          </div>
+          <a href={`#${topId}`}>Back to top <ArrowUpRight size={14} className="inline" /></a>
+        </footer>
+      </div>
+
+      <dialog ref={dialog} aria-label="Photo viewer" className={styles.viewer} onClose={() => setViewerOpen(false)}
         onKeyDown={(event) => {
           if (photos.length < 2) return;
           if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
           if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
         }}>
-        {active && <div className="flex h-full flex-col">
-          <header className="flex items-center justify-between px-4 py-2">
-            <p aria-live="polite" className="text-sm">{index + 1} / {photos.length}</p>
-            <button type="button" aria-label="Close photo viewer" className="grid size-11 place-items-center rounded-full hover:bg-white/15" onClick={() => dialog.current?.close()}><X /></button>
+        {active && <div className={styles.viewerContent}>
+          <header className={styles.viewerHeader}>
+            <p aria-live="polite">{index + 1} / {photos.length}</p>
+            <button type="button" aria-label="Close photo viewer" className={styles.viewerButton} onClick={() => dialog.current?.close()}><X /></button>
           </header>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-4 sm:px-14">
+          <div className={styles.viewerImage}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={active.src} alt={`Photo ${index + 1} from ${title}`} className="max-h-full max-w-full object-contain" />
+            <img src={active.src} alt={`Photo ${index + 1} from ${title}`} />
             {photos.length > 1 && <>
-              <button type="button" aria-label="Previous photo" className="absolute left-2 grid size-11 place-items-center rounded-full bg-black/70 hover:bg-black" onClick={() => move(-1)}><ChevronLeft /></button>
-              <button type="button" aria-label="Next photo" className="absolute right-2 grid size-11 place-items-center rounded-full bg-black/70 hover:bg-black" onClick={() => move(1)}><ChevronRight /></button>
+              <button type="button" aria-label="Previous photo" className={`${styles.viewerButton} ${styles.previous}`} onClick={() => move(-1)}><ChevronLeft /></button>
+              <button type="button" aria-label="Next photo" className={`${styles.viewerButton} ${styles.next}`} onClick={() => move(1)}><ChevronRight /></button>
             </>}
           </div>
         </div>}

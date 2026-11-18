@@ -244,7 +244,7 @@ export function buildSeed(now = new Date()): Db {
 
   return refreshDemoPhotos({
     seedDay: today, users, bookings, assignmentRoles: roles, bookingStaff, stockItems, stockUnits, movements, bookingItems,
-    returnLines, checklists, attendance, leave, ledger, photos,
+    returnLines, checklists, attendance, leave, ledger, photos, companyAssets: [], tempExpenses: [], workerTasks: [],
     vehicles: [
       { id: "v-van", name: "Van", regNumber: "KL-38 1234", active: true },
       { id: "v-truck", name: "Truck", regNumber: "KL-38 5678", active: true },

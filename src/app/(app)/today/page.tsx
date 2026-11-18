@@ -24,7 +24,7 @@ export default function TodayPage() {
       <PageTitle title={`Hello, ${me.name.split(" ")[0]}`} sub={fmtDate(today)} />
       <CheckInCard />
       {alerts.length > 0 && <div className="overflow-hidden rounded-2xl border border-danger/30 bg-white"><AlertList alerts={alerts} /></div>}
-      {list.length === 0 ? <div className="rounded-2xl border border-line bg-white shadow-card"><Empty icon={CalendarDays}>You have no assignments today. Check My schedule for upcoming jobs.</Empty></div> : list.map((b) => <AssignmentCard key={b.id} booking={b} />)}
+      {list.length === 0 ? <div className="rounded-2xl border border-line bg-white shadow-card"><Empty icon={CalendarDays}>You have no assignments today. Check My schedule for upcoming jobs.</Empty></div> : list.map((b) => <AssignmentCard key={b.id} booking={b} compact />)}
       {can(db, me, "ledger.field") && (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => setLog("Petrol")}>Log petrol</Button>

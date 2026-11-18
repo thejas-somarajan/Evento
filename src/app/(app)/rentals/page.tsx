@@ -4,6 +4,7 @@ import { ArrowRight, ClipboardCheck, Clock, Package, Truck } from "lucide-react"
 import { useState } from "react";
 import { Badge, Card, Empty, LinkButton, NotAllowed, PageTitle, StatusBadge, Tabs } from "@/components/ui";
 import { can } from "@/lib/policy";
+import { rentalCategoryLabel } from "@/lib/rentalCategories";
 import { useDb, useMe } from "@/lib/store";
 import { fmtDateTime } from "@/lib/time";
 import type { Booking, Db } from "@/lib/types";
@@ -53,6 +54,7 @@ export default function RentalsPage() {
               hint={booking.customerName || booking.venueName} action={overdue ? <Badge tone="danger">Overdue</Badge> : <StatusBadge status={booking.status} />}>
               <div className="space-y-3 p-4">
                 <div className="text-sm text-muted">
+                  <p>Category · {rentalCategoryLabel(booking)}</p>
                   {tab === "upcoming" && <p>Pickup {fmtDateTime(booking.startAt)}</p>}
                   <p>Due {fmtDateTime(booking.endAt)}</p>
                   {returnedAt && <p>Returned {fmtDateTime(returnedAt)}</p>}

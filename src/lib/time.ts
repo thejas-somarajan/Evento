@@ -24,6 +24,12 @@ export const fmtDateTime = (d: string | Date) => `${fmtDateShort(d)}, ${istTime(
 export const fmtRange = (s: string, e: string) =>
   istYmd(s) === istYmd(e) ? `${istTime(s)} – ${istTime(e)}` : `${fmtDateTime(s)} – ${fmtDateTime(e)}`;
 export const monthKey = (ymd: string) => ymd.slice(0, 7);
+export const validMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+export const validDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+};
 export const monthLabel = (ym: string) =>
   new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-15T00:00:00Z`));
 export const addMonths = (ym: string, n: number) => {

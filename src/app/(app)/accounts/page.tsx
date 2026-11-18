@@ -1,150 +1,192 @@
 "use client";
-import { Car, Receipt, TrendingDown, TrendingUp, UserRound, Users, Wallet } from "lucide-react";
-import { useState } from "react";
-import { LedgerEntryActions, LedgerFormModal } from "@/components/LedgerForm";
-import { LedgerList } from "@/components/LedgerList";
-import { Button, Card, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Select, Stat, Tabs, useAction } from "@/components/ui";
-import { inr, toPaise } from "@/lib/format";
-import { categoryLabel, ledgerCategories } from "@/lib/ledgerCategories";
-import { can } from "@/lib/policy";
-import { ledgerForUser } from "@/lib/serializers";
-import { saveVehicle, staffPay, tempPay } from "@/lib/services/ledger";
-import { lastMonths } from "@/lib/services/reports";
-import { setSalary } from "@/lib/services/people";
-import { useDb, useMe, useStore } from "@/lib/store";
-import { istYmd, monthKey, monthLabel } from "@/lib/time";
-import type { LedgerType, User } from "@/lib/types";
 
-type Tab = "ledger" | "salary" | "temps" | "vehicles";
+import { ArrowRight, ChevronDown, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { AccountEntryModal } from "@/components/AccountEntryModal";
+import { AccountSearch, AccountsMonth } from "@/components/AccountFilters";
+import { BookingAmounts, sumBookingFinance } from "@/components/BookingFinance";
+import { FinanceChart } from "@/components/FinanceChart";
+import { LedgerEntryActions } from "@/components/LedgerForm";
+import { LedgerList } from "@/components/LedgerList";
+import { StaffPaymentMetrics, tempPayMetrics } from "@/components/StaffPayments";
+import { Card, Empty, NotAllowed, PageTitle, Rows, Select, Stat, Tabs } from "@/components/ui";
+import { matchesAccountSearch } from "@/lib/accountSearch";
+import { inr } from "@/lib/format";
+import { categoryLabel, ledgerCategories } from "@/lib/ledgerCategories";
+import { can, canViewSalary } from "@/lib/policy";
+import { ledgerForUser } from "@/lib/serializers";
+import { ledgerTotals, staffPay, tempPay } from "@/lib/services/ledger";
+import { bookingAnalytics, financeTrend, lastMonths, ledgerByCategory } from "@/lib/services/reports";
+import { cashAwaitingSettlement, tempExpensesForUser } from "@/lib/services/tempExpenses";
+import { useDb, useMe } from "@/lib/store";
+import { istYmd, monthKey, validMonth } from "@/lib/time";
+import type { LedgerCategory, LedgerType } from "@/lib/types";
+
+type EntryTab = LedgerType | "all";
+const entryTabs = [
+  { id: "income", label: "Income" },
+  { id: "expense", label: "Expenses" },
+  { id: "all", label: "All" },
+] satisfies { id: EntryTab; label: string }[];
 
 export default function AccountsPage() {
-  const db = useDb(); const me = useMe()!;
+  return <Suspense><AccountsDashboard /></Suspense>;
+}
+
+function AccountsDashboard() {
+  const db = useDb();
+  const me = useMe()!;
   const owner = can(db, me, "ledger.viewAll");
-  const [tab, setTab] = useState<Tab>("ledger");
+  const requestedMonth = useSearchParams().get("month") ?? "";
+  const [month, setMonth] = useState(() => validMonth(requestedMonth) ? requestedMonth : monthKey(istYmd()));
+  const [ledgerMonth, setLedgerMonth] = useState<string>();
+  const [category, setCategory] = useState<LedgerCategory | "">("");
+  const [tab, setTab] = useState<EntryTab>("income");
+  const [query, setQuery] = useState("");
   const [add, setAdd] = useState<LedgerType | null>(null);
   if (!can(db, me, "ledger.expense")) return <NotAllowed />;
-  const tabs: { id: Tab; label: string; icon: typeof Receipt }[] = [
-    { id: "ledger", label: owner ? "Ledger" : "My entries", icon: Receipt },
-    ...(owner ? [{ id: "salary" as Tab, label: "Salary", icon: Users }] : []),
-    { id: "temps", label: "Temp payments", icon: UserRound }, { id: "vehicles", label: "Vehicles", icon: Car },
-  ];
+
+  const scopedEntries = ledgerForUser(db, me);
+  const period = ledgerMonth ?? month;
+  const totals = ledgerTotals(scopedEntries.filter((entry) => monthKey(entry.entryDate) === month));
+  const entries = scopedEntries.filter((entry) => {
+    if ((period && monthKey(entry.entryDate) !== period) || (tab !== "all" && entry.type !== tab) || (category && entry.category !== category)) return false;
+    const booking = db.bookings.find((row) => row.id === entry.bookingId);
+    const staff = db.users.find((row) => row.id === entry.staffUserId);
+    const vehicle = db.vehicles.find((row) => row.id === entry.vehicleId);
+    return matchesAccountSearch(query, categoryLabel(entry.category), entry.note, booking?.title, staff?.name, vehicle?.regNumber, vehicle?.name);
+  });
+  const categories = tab === "all" ? [...ledgerCategories.income, ...ledgerCategories.expense] : ledgerCategories[tab];
+
   return (
     <>
-      <PageTitle title={owner ? "Accounts" : "Entries"} sub={owner ? "All income and expenses." : "Entries you created, and temp payments."} action={<LedgerEntryActions onAdd={setAdd} />} />
-      <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      <div className="mt-4">
-        {tab === "ledger" && <LedgerTab />}
-        {tab === "salary" && owner && <SalaryTab />}
-        {tab === "temps" && <TempsTab />}
-        {tab === "vehicles" && <VehiclesTab />}
+      <PageTitle title="Accounts" action={<LedgerEntryActions compact onAdd={setAdd} />} />
+      <div className="space-y-5">
+        <section aria-label="Accounts analytics" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold">{owner ? "Company ledger" : "My ledger"}</h2>
+            <AccountsMonth label="Dashboard month" value={month} onChange={(value) => { setMonth(value); setLedgerMonth(undefined); }} />
+          </div>
+          <div className="grid gap-2 min-[540px]:grid-cols-3">
+            <Stat icon={TrendingUp} label="Income" value={inr(totals.income)} />
+            <Stat icon={TrendingDown} label="Expenses" value={inr(totals.expense)} />
+            <Stat icon={Wallet} label="Net" value={inr(totals.net)} tone={totals.net < 0 ? "danger" : "ok"} />
+          </div>
+          <FinanceChart data={financeTrend(scopedEntries, lastMonths(month, 6))} />
+          <CategoryBreakdown rows={ledgerByCategory(scopedEntries, month)} />
+          <SectionSummaries month={month} />
+        </section>
+
+        <div id="ledger" className="scroll-mt-16">
+          <Card title={owner ? "Ledger" : "My ledger entries"} icon={Receipt}>
+            <div className="space-y-3 border-b border-line px-4 py-3">
+              <Tabs<EntryTab> tabs={entryTabs} active={tab} onChange={(next) => {
+                setTab(next);
+                if (category && next !== "all" && !ledgerCategories[next].includes(category)) setCategory("");
+              }} />
+              <div className="flex flex-wrap gap-2">
+                <AccountSearch label="Search ledger" value={query} onChange={setQuery} />
+                <AccountsMonth label="Ledger month" value={period} onChange={setLedgerMonth} allowAll />
+                <Select aria-label="Ledger category" className="w-auto max-w-full" value={category}
+                  onValueChange={(value) => setCategory(value as LedgerCategory | "")}>
+                  <option value="">All categories</option>
+                  {categories.map((item) => <option key={item} value={item}>{categoryLabel(item)}</option>)}
+                </Select>
+              </div>
+            </div>
+            <LedgerList entries={entries} emptyText={query.trim() || category ? "No ledger entries match these filters." : "No entries for this period."} />
+          </Card>
+        </div>
       </div>
-      {add && <LedgerFormModal type={add} onClose={() => setAdd(null)} />}
+      {add && <AccountEntryModal type={add} month={period || month} onClose={() => setAdd(null)} />}
     </>
   );
 }
 
-function LedgerTab() {
-  const db = useDb(); const me = useMe()!; const owner = can(db, me, "reports.view");
-  const thisMonth = monthKey(istYmd());
-  const [month, setMonth] = useState(owner ? thisMonth : ""); const [cat, setCat] = useState("");
-  const [type, setType] = useState<LedgerType | "all">("all");
-  const months = lastMonths(thisMonth, 6).reverse();
-  const monthEntries = ledgerForUser(db, me).filter((entry) => !month || entry.entryDate.startsWith(month));
-  const entries = monthEntries.filter((entry) => (type === "all" || entry.type === type) && (!cat || entry.category === cat));
-  const live = monthEntries.filter((e) => !e.voidedAt);
-  const income = live.filter((e) => e.type === "income").reduce((n, e) => n + e.amountPaise, 0);
-  const expense = live.filter((e) => e.type === "expense").reduce((n, e) => n + e.amountPaise, 0);
-  const cats = type === "all" ? [...ledgerCategories.income, ...ledgerCategories.expense] : ledgerCategories[type];
+function CategoryBreakdown({ rows }: { rows: ReturnType<typeof ledgerByCategory> }) {
   return (
-    <div className="space-y-4">
-      {owner && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-          <Stat icon={TrendingUp} label="Income" value={inr(income)} /><Stat icon={TrendingDown} label="Expenses" value={inr(expense)} /><Stat icon={Wallet} label="Net" value={inr(income - expense)} tone={income - expense < 0 ? "danger" : "ok"} />
+    <Card title="Ledger categories">
+      {rows.length === 0 ? <Empty>No posted entries for this month.</Empty> : (
+        <div className="grid gap-2 p-3 sm:grid-cols-2">
+          {(["income", "expense"] as const).map((type) => {
+            const categories = rows.filter((row) => row.type === type);
+            return (
+              <details key={type} className="group rounded-xl border border-line">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm font-semibold">
+                  {type === "income" ? "Income" : "Expenses"} <ChevronDown size={17} className="group-open:rotate-180" />
+                </summary>
+                {categories.length ? <Rows>{categories.map((row) => (
+                  <li key={row.category} className="flex flex-wrap justify-between gap-1 px-3 py-2 text-sm">
+                    <span>{categoryLabel(row.category)}</span><strong className="tnum">{inr(row.total)}</strong>
+                  </li>
+                ))}</Rows> : <p className="px-3 pb-3 text-sm text-muted">No entries this month.</p>}
+              </details>
+            );
+          })}
         </div>
       )}
-      <Card title="Entries" action={
-        <div className="flex flex-wrap gap-2">
-          <Select aria-label="Month" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)}><option value="">All months</option>{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</Select>
-          <Select aria-label="Category" className="w-auto max-w-full" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}</Select>
-        </div>
-      }>
-        <div role="group" aria-label="Entry type" className="flex flex-wrap gap-1.5 px-4 pt-3">
-          {([["all", "All"], ["income", "Income"], ["expense", "Expenses"]] as const).map(([value, label]) => (
-            <Button key={value} variant={type === value ? "primary" : "secondary"} aria-pressed={type === value}
-              onClick={() => { setType(value); setCat(""); }}>{label}</Button>
-          ))}
-        </div>
-        <LedgerList entries={entries} />
+    </Card>
+  );
+}
+
+function SectionArrow({ section, month, label }: { section: string; month: string; label: string }) {
+  return (
+    <Link href={`/accounts/${section}?month=${month}`} aria-label={`Open ${label}`}
+      id={section === "temp-expenses" ? section : undefined}
+      className="ml-auto flex size-11 shrink-0 scroll-mt-16 items-center justify-center rounded-xl text-brand hover:bg-brand-soft focus-visible:bg-brand-soft">
+      <ArrowRight size={20} aria-hidden="true" />
+    </Link>
+  );
+}
+
+function SectionSummaries({ month }: { month: string }) {
+  const db = useDb();
+  const me = useMe()!;
+  const owner = can(db, me, "ledger.viewAll");
+  const { events, rentals } = bookingAnalytics(db, me, month);
+  const rentalRows = [...rentals.values()].flat();
+  const payroll = db.users.filter((user) => user.status === "active" && canViewSalary(db, me, user))
+    .map((user) => staffPay(db, user, month));
+  const wages = db.users.filter((user) => user.workerType === "temporary" && user.status !== "pending")
+    .map((user) => tempPay(db, user.id, month));
+  const temps = wages.reduce((total, row) => ({
+    wages: total.wages + row.wages, advances: total.advances + row.advances, balance: total.balance + row.balance,
+  }), { wages: 0, advances: 0, balance: 0 });
+  const cash = tempExpensesForUser(db, me);
+  const pending = cash.filter((record) => record.status === "pending").length;
+  const review = cash.filter((record) => record.status === "review").length;
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Card title="Event totals" hint="All linked event entries" action={<SectionArrow section="events" month={month} label="Events" />}>
+        <div className="p-3"><BookingAmounts {...sumBookingFinance(events)} /></div>
+      </Card>
+      <Card title="Rental totals" hint="All linked rental entries" action={<SectionArrow section="rentals" month={month} label="Rentals" />}>
+        <div className="p-3"><BookingAmounts {...sumBookingFinance(rentalRows)} /></div>
+      </Card>
+      <Card title="Salary totals" hint={owner ? "Active salaried staff" : "Active permanent workers"}
+        action={<SectionArrow section="salaries" month={month} label="Salaries" />}>
+        <div className="p-3"><StaffPaymentMetrics data={[
+          { label: "Salary due", amount: payroll.reduce((sum, row) => sum + row.salary, 0) },
+          { label: "Paid", amount: payroll.reduce((sum, row) => sum + row.paid, 0) },
+          { label: "Advances", amount: payroll.reduce((sum, row) => sum + row.advances, 0) },
+          { label: "Outstanding", amount: payroll.reduce((sum, row) => sum + Math.max(0, row.balance), 0) },
+        ]} /></div>
+      </Card>
+      <Card title="Temporary worker payouts" hint="Selected payment month"
+        action={<SectionArrow section="temp-payments" month={month} label="Temp payments" />}>
+        <div className="p-3"><StaffPaymentMetrics data={tempPayMetrics(temps)} /></div>
+      </Card>
+      <Card title="Open Temp expenses" hint="Across all months" className="sm:col-span-2"
+        action={<SectionArrow section="temp-expenses" month={month} label="Temp expenses" />}>
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 p-3 text-sm">
+          <div><dt className="text-xs text-muted">Requests</dt><dd className="tnum font-bold">{pending}</dd></div>
+          <div><dt className="text-xs text-muted">Settlements to review</dt><dd className="tnum font-bold">{review}</dd></div>
+          <div><dt className="text-xs text-muted">Cash awaiting settlement</dt><dd className="tnum font-bold">{inr(cashAwaitingSettlement(cash))}</dd></div>
+        </dl>
       </Card>
     </div>
-  );
-}
-
-function SalaryTab() {
-  const db = useDb(); const thisMonth = monthKey(istYmd());
-  const [month, setMonth] = useState(thisMonth); const [pay, setPay] = useState<string | null>(null); const [edit, setEdit] = useState<User | null>(null);
-  const staff = db.users.filter((u) => u.status === "active" && (u.role === "manager" || u.workerType === "permanent"));
-  return (
-    <Card title="Salary and payouts" action={<Select aria-label="Month" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)}>{lastMonths(thisMonth, 6).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</Select>}>
-      <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
-        <thead className="border-b border-line text-left text-xs text-muted"><tr><th className="px-4 py-2 font-semibold">Staff</th><th className="px-2 text-right font-semibold">Salary</th><th className="px-2 text-right font-semibold">Advances</th><th className="px-2 text-right font-semibold">Paid</th><th className="px-2 text-right font-semibold">Balance due</th><th className="px-4" /></tr></thead>
-        <tbody className="divide-y divide-line">{staff.map((u) => { const p = staffPay(db, u, month); return (
-          <tr key={u.id}><td className="px-4 py-2 font-semibold">{u.name}</td><td className="tnum px-2 text-right"><button type="button" className="min-h-11 underline" onClick={() => setEdit(u)}>{inr(p.salary)}</button></td><td className="tnum px-2 text-right">{inr(p.advances)}</td><td className="tnum px-2 text-right">{inr(p.paid)}</td><td className="tnum px-2 text-right font-bold">{inr(p.balance)}</td>
-            <td className="px-4 text-right"><Button variant="secondary" className="whitespace-nowrap" onClick={() => setPay(u.id)}>Record payment</Button></td></tr>
-        ); })}</tbody>
-      </table></div>
-      {pay && <LedgerFormModal staffUserId={pay} categories={["Salary", "Advance"]} onClose={() => setPay(null)} />}
-      {edit && <SalaryModal user={edit} onClose={() => setEdit(null)} />}
-    </Card>
-  );
-}
-function SalaryModal({ user, onClose }: { user: User; onClose: () => void }) {
-  const me = useMe()!; const run = useStore((s) => s.run); const [v, setV] = useState(String((user.monthlySalaryPaise ?? 0) / 100)); const { error, handle } = useAction();
-  return (
-    <Modal title={`Monthly salary: ${user.name}`} onClose={onClose}>
-      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); handle(run((d) => setSalary(d, me, user.id, toPaise(v))), onClose); }}>
-        <Field label="Amount (₹)"><Input type="number" min={0} value={v} onChange={(e) => setV(e.target.value)} /></Field>
-        <ErrorBox>{error}</ErrorBox><div className="flex justify-end"><Button type="submit">Save</Button></div>
-      </form>
-    </Modal>
-  );
-}
-
-function TempsTab() {
-  const db = useDb(); const [pay, setPay] = useState<string | null>(null);
-  const temps = db.users.filter((u) => u.workerType === "temporary" && u.status !== "pending");
-  return (
-    <Card title="Temp payments">
-      <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm">
-        <thead className="border-b border-line text-left text-xs text-muted"><tr><th className="px-4 py-2 font-semibold">Temp</th><th className="px-2 text-right font-semibold">Wages</th><th className="px-2 text-right font-semibold">Advances</th><th className="px-2 text-right font-semibold">Balance</th><th className="px-4" /></tr></thead>
-        <tbody className="divide-y divide-line">{temps.map((u) => { const p = tempPay(db, u.id); return (
-          <tr key={u.id}><td className="px-4 py-2 font-semibold">{u.name}{u.status === "inactive" && <span className="ml-1 text-xs font-normal text-muted">(inactive)</span>}</td><td className="tnum px-2 text-right">{inr(p.wages)}</td><td className="tnum px-2 text-right">{inr(p.advances)}</td><td className="tnum px-2 text-right font-bold">{inr(p.balance)}</td>
-            <td className="px-4 text-right">{u.status === "active" && <Button variant="secondary" className="whitespace-nowrap" onClick={() => setPay(u.id)}>Record payment</Button>}</td></tr>
-        ); })}</tbody>
-      </table></div>
-      <p className="border-t border-line px-4 py-2 text-xs text-muted">Balance = wages recorded − advances given. To confirm with the client: see Prototype notes.</p>
-      {pay && <LedgerFormModal staffUserId={pay} categories={["Temp wage", "Advance"]} onClose={() => setPay(null)} />}
-    </Card>
-  );
-}
-
-function VehiclesTab() {
-  const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run);
-  const [name, setName] = useState(""); const [reg, setReg] = useState(""); const { error, handle } = useAction();
-  return (
-    <Card title="Vehicles">
-      {db.vehicles.length === 0 ? <Empty>No vehicles.</Empty> : (
-        <Rows>{db.vehicles.map((v) => (
-          <li key={v.id} className="flex items-center justify-between gap-2 px-4 py-2"><div className="py-1 text-sm"><span className="font-semibold">{v.regNumber}</span> <span className="text-muted">· {v.name}{v.active ? "" : " · retired"}</span></div>
-            <Button variant="ghost" onClick={() => run((d) => saveVehicle(d, me, { ...v, active: !v.active }))}>{v.active ? "Retire" : "Restore"}</Button></li>
-        ))}</Rows>
-      )}
-      <form className="grid gap-2 border-t border-line p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); handle(run((d) => saveVehicle(d, me, { name, regNumber: reg })), () => { setName(""); setReg(""); }); }}>
-        <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Registration"><Input value={reg} onChange={(e) => setReg(e.target.value)} /></Field>
-        <Button type="submit" variant="secondary">Add vehicle</Button>
-        {error && <div className="sm:col-span-3"><ErrorBox>{error}</ErrorBox></div>}
-      </form>
-    </Card>
   );
 }

@@ -1,24 +1,22 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { AttendanceHistory } from "@/components/AttendanceHistory";
 import { CheckInCard } from "@/components/CheckIn";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Select, StatusBadge, Tabs, Textarea, useAction } from "@/components/ui";
+import { Button, Card, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, StatusBadge, Tabs, Textarea, useAction } from "@/components/ui";
 import { can } from "@/lib/policy";
 import { decideLeave, editAttendance } from "@/lib/services/people";
 import { useDb, useMe, useStore } from "@/lib/store";
-import { fmtDate, fmtDateShort, fmtDateTime, inputToIso, isoToInput, istTime, istYmd } from "@/lib/time";
+import { fmtDate, fmtDateTime, isoToInput } from "@/lib/time";
 import type { Attendance } from "@/lib/types";
 
 function Inner() {
   const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run); const params = useSearchParams();
   const [tab, setTab] = useState<"records" | "leave">(params.get("tab") === "leave" ? "leave" : "records");
-  const [person, setPerson] = useState(""); const [editing, setEditing] = useState<Attendance | null>(null);
+  const [editing, setEditing] = useState<Attendance | null>(null);
   const { error, handle } = useAction();
   if (!can(db, me, "attendance.editAny")) return <NotAllowed />;
-  const today = istYmd();
-  const rows = db.attendance.filter((a) => !person || a.userId === person).sort((a, b) => b.checkInAt.localeCompare(a.checkInAt));
   const leave = [...db.leave].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || a.fromDate.localeCompare(b.fromDate));
-  const people = db.users.filter((u) => u.status !== "pending" && u.role !== "owner");
   return (
     <>
       <PageTitle title="Attendance and leave" sub="Staff check-ins and leave requests." />
@@ -27,24 +25,7 @@ function Inner() {
       <div className="mt-4">
         <ErrorBox>{error}</ErrorBox>
         {tab === "records" ? (
-          <Card title="Records" action={<Select aria-label="Filter by person" className="w-auto" value={person} onChange={(e) => setPerson(e.target.value)}><option value="">Everyone</option>{people.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}>
-            {rows.length === 0 ? <Empty>No attendance records.</Empty> : (
-              <Rows>{rows.map((a) => {
-                const u = db.users.find((x) => x.id === a.userId); const b = db.bookings.find((x) => x.id === a.bookingId);
-                const flagged = !a.checkOutAt && istYmd(a.checkInAt) < today;
-                return (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-                    <div className="min-w-44 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">{u?.name}{flagged && <Badge tone="danger">Open past midnight</Badge>}{!a.checkOutAt && !flagged && <Badge tone="ok">In now</Badge>}{a.editedBy && <Badge>Edited</Badge>}</div>
-                      <div className="text-xs text-muted">{fmtDateShort(a.checkInAt)}, {istTime(a.checkInAt)} – {a.checkOutAt ? istTime(a.checkOutAt) : "not checked out"}{b ? ` · ${b.title}` : ""}</div>
-                      {a.editReason && <div className="text-xs text-muted">Edit reason: {a.editReason}</div>}
-                    </div>
-                    <Button variant="ghost" onClick={() => setEditing(a)}>Edit</Button>
-                  </li>
-                );
-              })}</Rows>
-            )}
-          </Card>
+          <AttendanceHistory onEdit={setEditing} />
         ) : (
           <Card title="Leave requests">
             {leave.length === 0 ? <Empty>No leave requests.</Empty> : (
@@ -70,11 +51,11 @@ function EditModal({ record, onClose }: { record: Attendance; onClose: () => voi
   const { error, handle } = useAction();
   return (
     <Modal title="Edit attendance" onClose={onClose}>
-      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); handle(run((d) => editAttendance(d, me, record.id, inputToIso(inAt), outAt ? inputToIso(outAt) : undefined, reason)), onClose); }}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); handle(run((d) => editAttendance(d, me, record.id, inAt ? `${inAt}:00+05:30` : "", outAt ? `${outAt}:00+05:30` : undefined, reason), { requireStorage: true }), onClose); }}>
         <p className="text-xs text-muted">Originally checked in {fmtDateTime(record.checkInAt)}. This edit is logged.</p>
-        <Field label="Check-in"><Input type="datetime-local" value={inAt} onChange={(e) => setIn(e.target.value)} /></Field>
+        <Field label="Check-in"><Input required type="datetime-local" value={inAt} onChange={(e) => setIn(e.target.value)} /></Field>
         <Field label="Check-out"><Input type="datetime-local" value={outAt} onChange={(e) => setOut(e.target.value)} /></Field>
-        <Field label="Reason"><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+        <Field label="Reason"><Textarea required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         <ErrorBox>{error}</ErrorBox><div className="flex justify-end"><Button type="submit">Save</Button></div>
       </form>
     </Modal>

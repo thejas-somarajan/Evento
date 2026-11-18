@@ -3,16 +3,18 @@ import clsx from "clsx";
 import { Check, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Avatar, Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Field, Input, Modal, PhotoPicker, Rows, Select, ShortageList, StatusBadge, useAction } from "@/components/ui";
+import { ReturnChecklistItem, createReturnDraft, returnLineInput, validReturnCounts, type ReturnDraft } from "@/components/ReturnChecklistItem";
 import { PhotoUpload } from "@/components/PhotoUpload";
+import { TeamTasks } from "@/components/WorkerTasks";
 import { can } from "@/lib/policy";
 import { availability, backToBack, freeUnits, reservationWindow } from "@/lib/services/availability";
 import { assignStaff, removeAllocation, setAllocation, setDispatched, unassignStaff } from "@/lib/services/bookings";
-import { submitChecklist, type ChecklistLineInput } from "@/lib/services/checklist";
+import { submitChecklist } from "@/lib/services/checklist";
 import { addPhotos, deletePhoto } from "@/lib/services/photos";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDateTime } from "@/lib/time";
-import type { Booking, BookingItem } from "@/lib/types";
-import type { WorkerBooking } from "@/lib/serializers";
+import type { Booking } from "@/lib/types";
+import { assignmentItemsForWorker, type WorkerBooking } from "@/lib/serializers";
 
 type AnyBooking = Booking | WorkerBooking;
 
@@ -22,8 +24,9 @@ export function DispatchList({ booking }: { booking: AnyBooking }) {
   const full = db.bookings.find((b) => b.id === booking.id)!;
   const canTick = can(db, me, "dispatch.tick", full) && full.status === "confirmed";
   const canEdit = can(db, me, "stock.allocate") && (full.status === "confirmed" || full.status === "tentative");
-  const lines = db.bookingItems.filter((l) => l.bookingId === booking.id);
+  const lines = assignmentItemsForWorker(db, me, booking.id);
   const { error, handle } = useAction();
+  if (!can(db, me, "stock.viewAssigned", full)) return null;
   if (!lines.length) return <Empty>No items allocated yet.</Empty>;
   return (
     <>
@@ -81,7 +84,7 @@ export function AllocateModal({ booking, onClose }: { booking: Booking; onClose:
         if (!r.ok && r.shortages?.length) useStore.getState().raiseConflict(booking.id, `${booking.title}: short on ${r.shortages.map((s) => s.itemName).join(", ")}`);
         handle(r, onClose);
       }}>
-        <Field label="Item"><Select value={itemId} onChange={(e) => { setItemId(e.target.value); setUnits([]); setQty(""); }}>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select></Field>
+        <Field label="Item"><Select value={itemId} onValueChange={(value) => { setItemId(value); setUnits([]); setQty(""); }}>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select></Field>
         {item?.isSerialised ? (
           <fieldset><legend className="mb-1 text-sm font-semibold">Pick units</legend>
             {free.length === 0 && <p className="text-sm text-danger">No units free for this window.</p>}
@@ -114,7 +117,7 @@ export function StaffPanel({ booking }: { booking: Booking }) {
   const canAssign = can(db, me, "staff.assign") && booking.status !== "completed" && booking.status !== "cancelled";
   const staff = db.bookingStaff.filter((s) => s.bookingId === booking.id).sort((a, b) => Number(b.isLead) - Number(a.isLead));
   return (
-    <Card title="Staff" action={canAssign && <Button variant="secondary" onClick={() => setOpen(true)}>+ Assign</Button>}>
+    <div className="space-y-4"><Card title="Staff" action={canAssign && <Button variant="secondary" onClick={() => setOpen(true)}>+ Assign</Button>}>
       {staff.length === 0 ? <Empty>{booking.type === "rental" ? "Staff are optional on a rental." : "No one assigned yet."}</Empty> : (
         <Rows>
           {staff.map((s) => {
@@ -130,7 +133,7 @@ export function StaffPanel({ booking }: { booking: Booking }) {
         </Rows>
       )}
       {open && <AssignModal booking={booking} onClose={() => setOpen(false)} />}
-    </Card>
+    </Card><TeamTasks bookingId={booking.id} /></div>
   );
 }
 
@@ -145,8 +148,8 @@ function AssignModal({ booking, onClose }: { booking: Booking; onClose: () => vo
   return (
     <Modal title="Assign staff" onClose={onClose}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); handle(run((d) => assignStaff(d, me, booking.id, userId, roleId, lead)), onClose); }}>
-        <Field label="Worker"><Select value={userId} onChange={(e) => { setUserId(e.target.value); setLead(false); }}>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.workerType === "temporary" ? "Temp" : "Permanent"})</option>)}</Select></Field>
-        <Field label="Role"><Select value={roleId} onChange={(e) => setRoleId(e.target.value)}>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+        <Field label="Worker"><Select value={userId} onValueChange={(value) => { setUserId(value); setLead(false); }}>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.workerType === "temporary" ? "Temp" : "Permanent"})</option>)}</Select></Field>
+        <Field label="Role"><Select value={roleId} onValueChange={(value) => setRoleId(value)}>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
         {person?.workerType === "permanent" && (
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-5 accent-[#4338ca]" checked={lead} onChange={(e) => setLead(e.target.checked)} />Make team lead{currentLead ? <span className="font-normal text-muted">(replaces {db.users.find((u) => u.id === currentLead.userId)?.name})</span> : null}</label>
         )}
@@ -157,16 +160,14 @@ function AssignModal({ booking, onClose }: { booking: Booking; onClose: () => vo
   );
 }
 
-type UnitOutcome = "returned" | "damaged" | "missing";
-
 /** ALLOC-06 to 08 */
 export function ChecklistPanel({ booking }: { booking: AnyBooking }) {
   const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run);
   const full = db.bookings.find((b) => b.id === booking.id)!;
   const lines = db.bookingItems.filter((l) => l.bookingId === booking.id);
   const submitted = db.checklists.find((c) => c.bookingId === booking.id);
-  const [state, setState] = useState<Record<string, { returned: string; damaged: string; missing: string; note: string; photos: string[]; units: Record<string, UnitOutcome> }>>(() =>
-    Object.fromEntries(lines.map((l) => [l.id, { returned: String(l.qty), damaged: "0", missing: "0", note: "", photos: [], units: Object.fromEntries(l.unitIds.map((u) => [u, "returned" as UnitOutcome])) }])));
+  const [state, setState] = useState<Record<string, ReturnDraft>>(() =>
+    Object.fromEntries(lines.map((line) => [line.id, createReturnDraft(line)])));
   const [ask, setAsk] = useState(false);
   const [evidenceSrc, setEvidenceSrc] = useState<string | null>(null);
   const { error, handle } = useAction();
@@ -220,63 +221,35 @@ export function ChecklistPanel({ booking }: { booking: AnyBooking }) {
     return <Card title="Return checklist"><Empty>The checklist opens when the booking starts.</Empty></Card>;
   }
 
-  const toInput = (): ChecklistLineInput[] => lines.map((l) => {
-    const s = state[l.id];
-    if (l.unitIds.length) {
-      const by = (o: UnitOutcome) => l.unitIds.filter((u) => s.units[u] === o);
-      return { lineId: l.id, returned: by("returned").length, damaged: by("damaged").length, missing: by("missing").length, note: s.note, photos: s.photos, damagedUnitIds: by("damaged"), missingUnitIds: by("missing") };
-    }
-    return { lineId: l.id, returned: Number(s.returned), damaged: Number(s.damaged), missing: Number(s.missing), note: s.note, photos: s.photos };
-  });
-  const up = (id: string, patch: Partial<(typeof state)[string]>) => setState((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
+  const drafts = lines.map((line) => ({ line, draft: state[line.id] ?? createReturnDraft(line) }));
+  const inputs = drafts.map(({ line, draft }) => returnLineInput(line, draft));
+  const checked = drafts.filter(({ draft }) => draft.checked).length;
+  const ready = drafts.every(({ draft }, index) => draft.checked && !draft.photosBusy && validReturnCounts(inputs[index]) &&
+    (inputs[index].damaged + inputs[index].missing === 0 || draft.photos.length > 0));
 
   return (
     <Card title="Return checklist">
-      <div className="divide-y divide-line">
-        {lines.length === 0 && <Empty>No items on this booking. Submit to complete it.</Empty>}
-        {lines.map((l: BookingItem) => {
-          const item = db.stockItems.find((i) => i.id === l.stockItemId)!; const s = state[l.id];
-          const input = toInput().find((i) => i.lineId === l.id)!;
-          const total = input.returned + input.damaged + input.missing;
-          const needsPhoto = input.damaged + input.missing > 0;
-          return (
-            <div key={l.id} className="space-y-2 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-sm font-bold">{item.name} <span className="tnum font-normal text-muted">· Sent {l.qty}</span></div>
-                <Badge tone={total === l.qty ? "ok" : "danger"}><span className="tnum">{total} of {l.qty}</span></Badge>
-              </div>
-              {l.unitIds.length ? l.unitIds.map((u) => (
-                <Field key={u} label={db.stockUnits.find((x) => x.id === u)?.label ?? u}>
-                  <Select value={s.units[u]} onChange={(e) => up(l.id, { units: { ...s.units, [u]: e.target.value as UnitOutcome } })}><option value="returned">Returned</option><option value="damaged">Damaged (goes to repair)</option><option value="missing">Missing (leaves stock)</option></Select>
-                </Field>
-              )) : (
-                <div className="grid grid-cols-3 gap-2">
-                  <Field label="Returned"><Input type="number" min={0} inputMode="numeric" aria-label={`${item.name} returned`} value={s.returned} onChange={(e) => up(l.id, { returned: e.target.value })} /></Field>
-                  <Field label="Damaged"><Input type="number" min={0} inputMode="numeric" aria-label={`${item.name} damaged`} value={s.damaged} onChange={(e) => up(l.id, { damaged: e.target.value })} /></Field>
-                  <Field label="Missing"><Input type="number" min={0} inputMode="numeric" aria-label={`${item.name} missing`} value={s.missing} onChange={(e) => up(l.id, { missing: e.target.value })} /></Field>
-                </div>
-              )}
-              {needsPhoto && (
-                <div className="space-y-2 rounded-lg bg-paper p-3">
-                  <div className="text-sm font-semibold">Photo required</div>
-                  <PhotoPicker value={s.photos} multiple sampleLabel={`${item.name} damage`} onChange={(photos) => up(l.id, { photos })} />
-                  <Field label="Note (optional)"><Input value={s.note} onChange={(e) => up(l.id, { note: e.target.value })} /></Field>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <p className="border-b border-line px-4 py-3 text-xs text-muted">Tick each item after checking it. Use Damaged or Missing to record exceptions.</p>
+      {lines.length === 0 ? <Empty>No items on this booking. Submit to complete it.</Empty> : (
+        <ul className="divide-y divide-line" aria-label="Items to check on return">
+          {drafts.map(({ line, draft }) => (
+            <ReturnChecklistItem key={line.id} line={line} draft={draft} onChange={(patch) => setState((current) => ({
+              ...current, [line.id]: { ...(current[line.id] ?? createReturnDraft(line)), ...patch },
+            }))} />
+          ))}
+        </ul>
+      )}
       <div className="space-y-2 border-t border-line p-4">
         <ErrorBox>{error}</ErrorBox>
-        <Button className="w-full sm:w-auto" onClick={() => setAsk(true)}>Submit checklist</Button>
+        {lines.length > 0 && <p className="text-xs text-muted" aria-live="polite">{checked} of {lines.length} items checked</p>}
+        <Button className="w-full sm:w-auto" disabled={!ready} onClick={() => setAsk(true)}>Submit checklist</Button>
       </div>
       {ask && (
         <ConfirmModal title="Submit checklist?" confirmLabel="Submit and release stock" onClose={() => setAsk(false)}
           body={full.type === "rental"
             ? "Damaged items go to repair, missing items leave stock, and serviceable items become available."
             : "Damaged items go to repair, missing items leave stock, and serviceable items stay reserved through the event date."}
-          onConfirm={() => { setAsk(false); handle(run((d) => submitChecklist(d, me, booking.id, toInput()), { requireStorage: true })); }} />
+          onConfirm={() => { setAsk(false); handle(run((d) => submitChecklist(d, me, booking.id, inputs), { requireStorage: true })); }} />
       )}
     </Card>
   );

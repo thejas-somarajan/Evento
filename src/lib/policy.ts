@@ -11,6 +11,7 @@ export const MATRIX = {
   "booking.edit":         [Y, Y, N, N, N],
   "booking.delete":       [Y, N, N, N, N],
   "stock.allocate":       [Y, Y, N, N, N],
+  "stock.viewAssigned":   [Y, Y, Y, Y, N],
   "dispatch.tick":        [Y, Y, Y, N, N],
   "staff.assign":         [Y, Y, N, N, N],
   "checklist.submit":     [Y, Y, Y, N, N],
@@ -24,8 +25,12 @@ export const MATRIX = {
   "ledger.field":         [Y, Y, Y, Y, N],
   "pay.temp":             [Y, Y, N, N, N],
   "pay.permanent":        [Y, N, N, N, N],
+  "pay.salary":           [Y, Y, N, N, N],
   "ledger.viewAll":       [Y, N, N, N, N],
   "ledger.viewOwn":       [Y, Y, Y, Y, N],
+  "tempExpense.manage":   [Y, Y, N, N, N],
+  "tempExpense.request":  [N, N, Y, Y, N],
+  "infrastructure.manage":[Y, Y, N, N, N],
   "reports.view":         [Y, N, N, N, N],
   "approvals.decide":     [Y, Y, N, N, N],
   "attendance.self":      [N, Y, Y, Y, Y], // Changed from the FRD: the Owner has no attendance of their own (N12)
@@ -33,6 +38,13 @@ export const MATRIX = {
   "settings.manage":      [Y, N, N, N, N],
 } as const satisfies Record<string, Cols>;
 export type Action = keyof typeof MATRIX;
+
+export const isSalariedStaff = (user: User) => user.role === "manager" ||
+  (user.role === "worker" && user.workerType === "permanent");
+
+export const canViewSalary = (db: Pick<Db, "bookingStaff">, actor: User, target: User) =>
+  can(db, actor, "pay.salary") && target.status !== "pending" && isSalariedStaff(target) &&
+  (actor.role === "owner" || target.role === "worker");
 
 export const isAssigned = (db: Pick<Db, "bookingStaff">, userId: string, bookingId: string) =>
   db.bookingStaff.some((s) => s.userId === userId && s.bookingId === bookingId);
@@ -55,7 +67,7 @@ export function can(db: Pick<Db, "bookingStaff">, user: User | undefined, action
     if (action === "booking.viewAssigned" || action === "booking.logistics") return !booking || isAssigned(db, user.id, booking.id);
     return cols[4];
   }
-  if (action === "booking.viewAssigned" || action === "booking.logistics") return !booking || isAssigned(db, user.id, booking.id);
+  if (action === "booking.viewAssigned" || action === "booking.logistics" || action === "stock.viewAssigned") return !booking || isAssigned(db, user.id, booking.id);
   if (cols[3]) return true;
   return cols[2] && !!booking && isLeadOf(db, user, booking);
 }

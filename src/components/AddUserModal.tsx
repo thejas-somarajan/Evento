@@ -47,7 +47,7 @@ export function AddUserModal({ onClose }: { onClose: () => void }) {
         })), () => setCreated(true));
       }}>
         <Field label="Account type" hint={kind.hint}>
-          <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Kind })}>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</Select>
+          <Select value={f.kind} onValueChange={(value) => setF({ ...f, kind: value as Kind })}>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</Select>
         </Field>
         <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Phone number" hint="They log in with this."><Input inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>

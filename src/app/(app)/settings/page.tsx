@@ -5,10 +5,11 @@ import { useState } from "react";
 import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Field, Input, Modal, NotAllowed, PageTitle, Rows, Select, StatusBadge, Tabs, useAction } from "@/components/ui";
 import { inr, roleLabel } from "@/lib/format";
 import { can } from "@/lib/policy";
+import { salaryRateAt } from "@/lib/services/ledger";
 import { resetPin, setActive } from "@/lib/services/people";
 import { addRole, renameRole, saveSlots, setRoleActive } from "@/lib/services/settings";
 import { useDb, useMe, useStore } from "@/lib/store";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDateTime, istYmd, monthKey } from "@/lib/time";
 import type { Slot, User } from "@/lib/types";
 
 type Tab = "users" | "slots" | "roles" | "audit" | "notes";
@@ -32,11 +33,12 @@ function Users() {
   const db = useDb(); const me = useMe()!; const run = useStore((s) => s.run);
   const [adding, setAdding] = useState(false); const [reset, setReset] = useState<User | null>(null);
   const users = db.users.filter((u) => u.status !== "pending");
+  const month = monthKey(istYmd());
   return (
     <Card title="Users" action={<Button variant="secondary" onClick={() => setAdding(true)}>+ Add user</Button>}>
       <Rows>{users.map((u) => (
         <li key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-          <div className="min-w-44 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted">{u.phone} · {roleLabel(u)}{u.monthlySalaryPaise ? ` · ${inr(u.monthlySalaryPaise)}/month` : ""}</div></div>
+          <div className="min-w-44 flex-1"><div className="text-sm font-semibold">{u.name}</div><div className="text-xs text-muted">{u.phone} · {roleLabel(u)}{salaryRateAt(u, month) ? ` · ${inr(salaryRateAt(u, month))}/month` : ""}</div></div>
           <StatusBadge status={u.status} />
           <Button variant="ghost" onClick={() => setReset(u)}>Reset password</Button>
           {u.role !== "owner" && <Button variant="ghost" onClick={() => run((d) => setActive(d, me, u.id, u.status !== "active"))}>{u.status === "active" ? "Deactivate" : "Reactivate"}</Button>}

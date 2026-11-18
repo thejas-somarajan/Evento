@@ -23,11 +23,11 @@ export function CheckInCard() {
       </p>
       {!open && today.length > 1 && (
         <Field label="Which job are you checking in for?">
-          <Select value={choice} onChange={(e) => setChoice(e.target.value)}><option value="">Choose…</option>{today.map((b) => <option key={b.id} value={b.id}>{istTime(b.startAt)}: {b.title}</option>)}</Select>
+          <Select value={choice} onValueChange={(value) => setChoice(value)}><option value="">Choose…</option>{today.map((b) => <option key={b.id} value={b.id}>{istTime(b.startAt)}: {b.title}</option>)}</Select>
         </Field>
       )}
       <ErrorBox>{error}</ErrorBox>
-      <button type="button" onClick={() => handle(run((d) => open ? checkOut(d, me) : checkIn(d, me, choice || undefined)))}
+      <button type="button" onClick={() => handle(run((d) => open ? checkOut(d, me) : checkIn(d, me, choice || undefined), { requireStorage: true }))}
         className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-xl text-lg font-bold text-white shadow-sm transition-colors ${open ? "bg-ink hover:bg-black" : "bg-brand hover:bg-brand-dark"}`}>
         {open ? <LogOut size={27} /> : <LogIn size={27} />}{open ? "Check out" : "Check in"}
       </button>

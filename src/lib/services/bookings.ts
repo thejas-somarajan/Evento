@@ -1,8 +1,10 @@
 import { uid } from "../format";
 import { can } from "../policy";
-import type { Booking, Db, Result, Shortage, User } from "../types";
+import { rentalCategories } from "../rentalCategories";
+import type { Booking, Db, RentalCategory, Result, Shortage, User } from "../types";
 import { allocationShortage, reservationWindow, shortagesFor } from "./availability";
 import { audit, denied, fail } from "./util";
+import { closeUnpaidTempRequests } from "./tempExpenses";
 
 export type BookingInput = Omit<Booking, "id" | "createdAt" | "createdBy">;
 
@@ -14,6 +16,7 @@ const rentalIsDispatched = (db: Db, booking: Booking) => booking.type === "renta
 export function createBooking(db: Db, actor: User, input: BookingInput): Result {
   if (!can(db, actor, "booking.edit")) return denied();
   if (!input.title.trim()) return fail("Enter a party name.");
+  if (input.rentalCategory && (input.type !== "rental" || !rentalCategories.includes(input.rentalCategory))) return fail("Choose a valid rental category.");
   if (+new Date(input.endAt) <= +new Date(input.startAt)) return fail("End time must be after start time.");
   const b: Booking = { ...input, id: uid("bk"), createdAt: new Date().toISOString(), createdBy: actor.id };
   db.bookings.push(b);
@@ -27,16 +30,31 @@ export function updateBooking(db: Db, actor: User, id: string, input: Partial<Bo
   if (!b) return fail("Booking not found.");
   if (!can(db, actor, "booking.edit")) return denied();
   if (b.status === "completed" || b.status === "cancelled") return fail(`A ${b.status} booking can't be edited.`);
+  if (input.status && input.status !== b.status) return fail("Use the booking's status actions to change its status.");
   const startAt = input.startAt ?? b.startAt, endAt = input.endAt ?? b.endAt;
   if (!(Date.parse(startAt) < Date.parse(endAt))) return fail("End time must be after start time.");
   const updated = { ...b, ...input };
+  if (input.rentalCategory && (updated.type !== "rental" || !rentalCategories.includes(input.rentalCategory))) return fail("Choose a valid rental category.");
+  if (updated.type !== b.type && db.tempExpenses.some((record) => record.bookingId === id)) return fail("An event with Temp expense history cannot become a rental.");
+  if (updated.type === "event") updated.rentalCategory = undefined;
   if (b.status === "confirmed" && (startAt !== b.startAt || endAt !== b.endAt || updated.type !== b.type)) {
     const shortages = shortagesFor(db, updated, now);
     if (shortages.length) return fail(`This booking can't be saved. ${shortageMsg(shortages)}`, { shortages });
   }
   const before = { startAt: b.startAt, endAt: b.endAt };
-  Object.assign(b, input);
+  Object.assign(b, updated);
   audit(db, actor, "update", "booking", id, `Edited booking "${b.title}"`, before, { startAt: b.startAt, endAt: b.endAt });
+  return { ok: true, id };
+}
+
+export function setRentalCategory(db: Db, actor: User, id: string, rentalCategory: RentalCategory): Result {
+  if (!can(db, actor, "booking.edit")) return denied();
+  const booking = db.bookings.find((item) => item.id === id && item.type === "rental");
+  if (!booking || booking.status === "cancelled") return fail("Choose an active or returned rental.");
+  if (!rentalCategories.includes(rentalCategory)) return fail("Choose a valid rental category.");
+  const previous = booking.rentalCategory;
+  booking.rentalCategory = rentalCategory;
+  audit(db, actor, "update", "booking", id, "Changed rental category", previous, rentalCategory);
   return { ok: true, id };
 }
 
@@ -62,6 +80,7 @@ export function cancelBooking(db: Db, actor: User, id: string, now = new Date())
   if (b.status === "completed" || b.status === "cancelled") return fail(`This booking is already ${b.status}.`);
   if (rentalIsDispatched(db, b)) return fail("Collect the dispatched rental stock before closing this booking.");
   b.status = "cancelled";
+  closeUnpaidTempRequests(db, actor, id);
   db.bookingItems.forEach((l) => { if (l.bookingId === id && !l.releasedAt) l.releasedAt = now.toISOString(); });
   db.alerts.forEach((a) => { if (a.bookingId === id && !a.resolvedAt) a.resolvedAt = now.toISOString(); });
   audit(db, actor, "cancel", "booking", id, `Cancelled "${b.title}" and released its stock`);
@@ -72,6 +91,8 @@ export function deleteBooking(db: Db, actor: User, id: string): Result {
   const b = db.bookings.find((x) => x.id === id);
   if (!b) return fail("Booking not found.");
   if (!can(db, actor, "booking.delete")) return denied();
+  if (db.tempExpenses.some((record) => record.bookingId === id)) return fail("Bookings with Temp expense history cannot be deleted.");
+  if (db.workerTasks.some((record) => record.bookingId === id)) return fail("Bookings with worker task history cannot be deleted.");
   if (rentalIsDispatched(db, b)) return fail("Collect the dispatched rental stock before deleting this booking.");
   const lines = new Set(db.bookingItems.filter((l) => l.bookingId === id).map((l) => l.id));
   db.bookings = db.bookings.filter((x) => x.id !== id);

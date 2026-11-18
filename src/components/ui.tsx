@@ -2,9 +2,11 @@
 import clsx from "clsx";
 import { CircleCheck, type LucideIcon, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Result, Shortage } from "@/lib/types";
 import { samplePhoto } from "@/lib/seed";
+import { Select, type SelectProps } from "./Select";
+export { Select };
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 const variants: Record<Variant, string> = {
@@ -52,6 +54,17 @@ export const StatusBadge = ({ status }: { status: string }) => {
 export const TypeBadge = ({ type }: { type: string }) => <Badge tone={type === "event" ? "brand" : "rental"}>{type === "event" ? "Event" : "Rental"}</Badge>;
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+  const labelId = useId();
+  const hintId = useId();
+  if (isValidElement<SelectProps>(children) && children.type === Select) {
+    return (
+      <div className={clsx("block", className)}>
+        <label id={labelId} htmlFor={`${labelId}-control`} className="mb-1 block text-sm font-semibold">{label}</label>
+        {cloneElement(children, { id: `${labelId}-control`, "aria-labelledby": labelId, "aria-describedby": hint ? hintId : undefined })}
+        {hint && <span id={hintId} className="mt-1 block text-xs text-muted">{hint}</span>}
+      </div>
+    );
+  }
   return (
     <label className={clsx("block", className)}>
       <span className="mb-1 block text-sm font-semibold">{label}</span>
@@ -62,12 +75,11 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 export const inputCls = "min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-paper";
 export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, p.className)} />;
-export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={clsx(inputCls, p.className)} />;
 export const Textarea = (p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={clsx(inputCls, "py-2", p.className)} />;
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

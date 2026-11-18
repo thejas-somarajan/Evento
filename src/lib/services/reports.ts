@@ -1,30 +1,32 @@
 // REP-02 to REP-04. Owner only; pages check reports.view first.
-import { addMonths, istYmd, monthKey } from "../time";
-import type { Db } from "../types";
+import { addMonths, istIso, istYmd, monthKey, validMonth } from "../time";
+import { rentalCategoryLabel } from "../rentalCategories";
+import type { Db, LedgerEntry, User } from "../types";
+import { can } from "../policy";
 import { inRepair, onHand } from "./availability";
-import { bookingAccounts } from "./ledger";
+import { bookingAccounts, ledgerTotals } from "./ledger";
 
 const live = (db: Db) => db.ledger.filter((e) => !e.voidedAt);
 
-export function monthlyFinance(db: Db, months: string[]) {
+export function financeTrend(entries: LedgerEntry[], months: string[]) {
   return months.map((m) => {
-    const rows = live(db).filter((e) => monthKey(e.entryDate) === m);
-    const income = rows.filter((e) => e.type === "income").reduce((n, e) => n + e.amountPaise, 0);
-    const expense = rows.filter((e) => e.type === "expense").reduce((n, e) => n + e.amountPaise, 0);
-    return { month: m, income, expense, profit: income - expense };
+    const { income, expense, net } = ledgerTotals(entries.filter((e) => monthKey(e.entryDate) === m));
+    return { month: m, income, expense, profit: net };
   });
 }
+export const monthlyFinance = (db: Db, months: string[]) => financeTrend(db.ledger, months);
 
 export const lastMonths = (ym: string, n: number) => Array.from({ length: n }, (_, i) => addMonths(ym, i - n + 1));
 
-export function byCategory(db: Db, ym: string) {
-  const map = new Map<string, { category: string; type: string; total: number }>();
-  live(db).filter((e) => monthKey(e.entryDate) === ym).forEach((e) => {
+export function ledgerByCategory(entries: LedgerEntry[], ym: string) {
+  const map = new Map<LedgerEntry["category"], { category: LedgerEntry["category"]; type: LedgerEntry["type"]; total: number }>();
+  entries.filter((e) => !e.voidedAt && monthKey(e.entryDate) === ym).forEach((e) => {
     const r = map.get(e.category) ?? { category: e.category, type: e.type, total: 0 };
     r.total += e.amountPaise; map.set(e.category, r);
   });
   return [...map.values()].sort((a, b) => a.type.localeCompare(b.type) * -1 || b.total - a.total);
 }
+export const byCategory = (db: Db, ym: string) => ledgerByCategory(db.ledger, ym);
 
 export function bookingProfit(db: Db) {
   return db.bookings.flatMap((b) => {
@@ -32,6 +34,39 @@ export function bookingProfit(db: Db) {
     if (!hasEntries) return [];
     return [{ booking: b, income, expense, profit: net }];
   }).sort((a, b) => b.booking.startAt.localeCompare(a.booking.startAt));
+}
+
+export function bookingAnalytics(db: Db, actor: User, month: string) {
+  const events: ReturnType<typeof bookingFinanceRows> = [];
+  const rentals = new Map<string, ReturnType<typeof bookingFinanceRows>>();
+  if (!can(db, actor, "ledger.expense") || (month && !validMonth(month))) return { events, rentals };
+  for (const row of bookingFinanceRows(db, month)) {
+    if (row.booking.type === "event") events.push(row);
+    else {
+      const category = rentalCategoryLabel(row.booking);
+      const group = rentals.get(category) ?? [];
+      group.push(row);
+      rentals.set(category, group);
+    }
+  }
+  return { events, rentals };
+}
+
+function bookingFinanceRows(db: Db, month: string) {
+  const start = month ? Date.parse(istIso(`${month}-01`, "00:00")) : -Infinity;
+  const end = month ? Date.parse(istIso(`${addMonths(month, 1)}-01`, "00:00")) : Infinity;
+  const byBooking = new Map<string, LedgerEntry[]>();
+  for (const entry of db.ledger) {
+    if (!entry.bookingId || entry.voidedAt || (month && monthKey(entry.entryDate) !== month)) continue;
+    const rows = byBooking.get(entry.bookingId) ?? [];
+    rows.push(entry);
+    byBooking.set(entry.bookingId, rows);
+  }
+  return [...db.bookings].sort((a, b) => b.startAt.localeCompare(a.startAt)).flatMap((booking) => {
+    const rows = byBooking.get(booking.id);
+    const overlaps = Date.parse(booking.startAt) < end && Date.parse(booking.endAt) > start;
+    return rows || overlaps ? [{ booking, ...ledgerTotals(rows ?? []) }] : [];
+  });
 }
 
 /** Share of on-hand stock out on an average day across the last 30 days. */

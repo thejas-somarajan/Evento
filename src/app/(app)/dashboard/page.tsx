@@ -1,8 +1,9 @@
 "use client";
-import { BarChart3, Boxes, CalendarCheck, CalendarDays, ChevronRight, ClipboardList, Package, Plus, Receipt, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { Boxes, CalendarCheck, CalendarDays, ChevronRight, Plus, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useMemo } from "react";
 import { CalendarView } from "@/components/CalendarView";
+import { CheckInCard } from "@/components/CheckIn";
 import { AlertList } from "@/components/Shell";
 import { Card, Empty, LinkButton, NotAllowed, Rows, Stat, StatusBadge, TypeBadge } from "@/components/ui";
 import { SLOT_LABEL } from "@/lib/format";
@@ -11,14 +12,6 @@ import { alertsFor } from "@/lib/services/alerts";
 import { stockOut } from "@/lib/services/availability";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDate, fmtRange, istYmd } from "@/lib/time";
-
-const Quick = ({ href, icon: Icon, title, body }: { href: string; icon: LucideIcon; title: string; body: string }) => (
-  <Link href={href} className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-card transition-shadow hover:shadow-md">
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon size={24} /></span>
-    <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{title}</span><span className="block text-xs text-muted">{body}</span></span>
-    <ChevronRight size={20} className="hidden shrink-0 text-faint sm:block" />
-  </Link>
-);
 
 export default function DashboardPage() {
   const db = useDb(); const me = useMe()!; const dismiss = useStore((s) => s.dismissAlert);
@@ -44,22 +37,17 @@ export default function DashboardPage() {
           <LinkButton href="/bookings/new" variant="secondary" className="border-0"><Plus size={20} />New booking</LinkButton>
         </div>
       </section>
-      <div className={`mb-4 grid grid-cols-1 gap-2.5 ${owner ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
-        <Quick href="/attendance" icon={ClipboardList} title="Attendance" body={owner ? "Staff records and leave" : "Check-ins and leave"} />
-        <Quick href="/accounts" icon={Receipt} title={owner ? "Ledger" : "Entries"} body={owner ? "Income and expenses" : "Yours and temp pay"} />
-        <Quick href="/stock" icon={Package} title="Stock" body="Free and out now" />
-        {owner && <Quick href="/reports" icon={BarChart3} title="Reports" body="Income, expenses and stock history" />}
-      </div>
+      {can(db, me, "attendance.self") && <section aria-label="Your attendance" className="mb-4"><CheckInCard /></section>}
       {owner && (
-        <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <section aria-label="Summary" className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <Stat icon={CalendarDays} label="Bookings today" value={todays.length} href="/calendar" />
           <Stat icon={Users} label="Checked in now" value={checkedIn.length} href="/attendance" />
           <Stat icon={Boxes} label="Stock lines out" value={out.length} sub={`${out.reduce((n, o) => n + o.line.qty, 0)} items`} href="/stock" />
           <Stat icon={TriangleAlert} label="Open alerts" value={alerts.length} tone={alerts.length ? "danger" : undefined} />
-        </div>
+        </section>
       )}
-      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <Card icon={TriangleAlert} title="What needs attention" hint="Tap one to deal with it."><AlertList alerts={alerts} onDismiss={dismiss} /></Card>
+      <div className={`mb-4 grid grid-cols-1 gap-4 ${owner ? "" : "lg:grid-cols-2"} [&>*]:min-w-0`}>
+        <Card icon={TriangleAlert} title={owner ? "Needs attention" : "What needs attention"} hint="Tap one to deal with it."><AlertList alerts={alerts} onDismiss={dismiss} /></Card>
         <Card icon={CalendarCheck} title="Today's bookings">
           {todays.length === 0 ? <Empty icon={CalendarDays}>Nothing booked today.</Empty> : (
             <Rows>{todays.map((b) => (

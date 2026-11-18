@@ -8,20 +8,22 @@ import { EventPhotos } from "@/components/EventPhotos";
 import { GalleryLinkControls } from "@/components/GalleryLinkControls";
 import { LedgerEntryActions, LedgerFormModal } from "@/components/LedgerForm";
 import { LedgerList } from "@/components/LedgerList";
+import { TempExpenses } from "@/components/TempExpenses";
 import { AllocateModal, ChecklistPanel, DispatchList, InternalPhotosPanel, StaffPanel } from "@/components/panels";
-import { Button, Card, ConfirmModal, LinkButton, Modal, NotAllowed, ShortageList, StatusBadge, Steps, Tabs, TypeBadge, useAction } from "@/components/ui";
+import { Badge, Button, Card, ConfirmModal, ErrorBox, Field, LinkButton, Modal, NotAllowed, Select, ShortageList, StatusBadge, Steps, Tabs, TypeBadge, useAction } from "@/components/ui";
 import { inr, SLOT_LABEL } from "@/lib/format";
 import { can, isAssigned } from "@/lib/policy";
+import { rentalCategories, rentalCategoryLabel } from "@/lib/rentalCategories";
 import { ledgerForUser } from "@/lib/serializers";
 import { shortagesFor } from "@/lib/services/availability";
-import { cancelBooking, confirmBooking, deleteBooking } from "@/lib/services/bookings";
+import { cancelBooking, confirmBooking, deleteBooking, setRentalCategory } from "@/lib/services/bookings";
 import { rentalHasDamage } from "@/lib/services/checklist";
 import { nextStepFor } from "@/lib/services/guidance";
 import { bookingAccounts } from "@/lib/services/ledger";
 import { collectionPhotos } from "@/lib/services/photos";
 import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDate, fmtRange } from "@/lib/time";
-import type { LedgerType } from "@/lib/types";
+import type { Booking, LedgerType, RentalCategory } from "@/lib/types";
 
 type Tab = "details" | "stock" | "staff" | "money" | "checklist" | "photos";
 
@@ -33,6 +35,7 @@ function Inner({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) ?? "details");
   const [editing, setEditing] = useState(false); const [allocating, setAllocating] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [changingCategory, setChangingCategory] = useState(false);
   const [ask, setAsk] = useState<"cancel" | "delete" | null>(null);
   const [addMoney, setAddMoney] = useState<LedgerType | "advance" | "damage" | null>(null);
   const { error, shortages, handle, clear } = useAction();
@@ -61,7 +64,7 @@ function Inner({ id }: { id: string }) {
     { id: "details", label: "Details", icon: Info },
     { id: "stock", label: "Stock", icon: Package, count: db.bookingItems.filter((l) => l.bookingId === id).length },
     { id: "staff", label: "Staff", icon: Users, count: db.bookingStaff.filter((s) => s.bookingId === id).length },
-    { id: "money", label: "Expenses & income", icon: Wallet, count: visible.length },
+    { id: "money", label: "Accounts", icon: Wallet, count: visible.length },
     { id: "checklist", label: "Checklist", icon: ClipboardCheck },
     { id: "photos", label: "Photos", icon: ImageIcon, count: db.photos.filter((p) => p.bookingId === id && p.kind !== "bill").length },
   ];
@@ -79,7 +82,10 @@ function Inner({ id }: { id: string }) {
       <section className="mb-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5"><TypeBadge type={booking.type} /><StatusBadge status={booking.status} /></div>
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+              <TypeBadge type={booking.type} /><StatusBadge status={booking.status} />
+              {rental && <Badge tone="rental">{rentalCategoryLabel(booking)}</Badge>}
+            </div>
             <h1 className="text-2xl font-extrabold tracking-tight">{booking.title}</h1>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><CalendarClock size={19} className="shrink-0" />{fmtDate(booking.startAt)} · {SLOT_LABEL[booking.slot]} · {fmtRange(booking.startAt, booking.endAt)}</p>
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><MapPin size={19} className="shrink-0" />{booking.venueName}</p>
@@ -89,6 +95,7 @@ function Inner({ id }: { id: string }) {
             {canShare && !hasGalleryPhotos && tab !== "photos" && <Button variant="secondary" onClick={() => setTab("photos")}>Add photos</Button>}
             {canRecordAdvance && <Button variant="secondary" onClick={() => setAddMoney("advance")}><Wallet size={18} />Record event advance</Button>}
             {open && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
+            {rental && booking.status === "completed" && can(db, me, "booking.edit") && <Button variant="secondary" onClick={() => setChangingCategory(true)}>Change rental category</Button>}
             {open && <Button variant="secondary" onClick={() => setAsk("cancel")}>Cancel booking</Button>}
             {can(db, me, "booking.delete") && <Button variant="danger" onClick={() => setAsk("delete")}>Delete</Button>}
           </div>
@@ -139,14 +146,19 @@ function Inner({ id }: { id: string }) {
         {tab === "staff" && <StaffPanel booking={booking} />}
         {tab === "money" && (
           <div className="space-y-4">
-            {rental ? <RentalAccounts accounts={accounts} recordDamage={recordDamage} /> : can(db, me, "reports.view") && (
-              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-card sm:grid-cols-3 sm:text-center">
-                <div><div className="text-xs text-muted">Income</div><div className="tnum font-bold">{inr(accounts.income)}</div></div>
-                <div><div className="text-xs text-muted">Expenses</div><div className="tnum font-bold">{inr(accounts.expense)}</div></div>
-                <div><div className="text-xs text-muted">Profit</div><div className="tnum font-bold">{inr(accounts.net)}</div></div>
-              </div>
+            {rental ? <RentalAccounts accounts={accounts} recordDamage={recordDamage} /> : (
+              <>
+                <Card title="Event totals" hint="All entries linked to this event">
+                  <dl className="grid grid-cols-1 gap-2 p-4 text-sm sm:grid-cols-3">
+                    <div><dt className="text-xs text-muted">Income</dt><dd className="tnum font-bold">{inr(accounts.income)}</dd></div>
+                    <div><dt className="text-xs text-muted">Expenses</dt><dd className="tnum font-bold">{inr(accounts.expense)}</dd></div>
+                    <div><dt className="text-xs text-muted">Net</dt><dd className="tnum font-bold">{inr(accounts.net)}</dd></div>
+                  </dl>
+                </Card>
+                <TempExpenses bookingId={id} />
+              </>
             )}
-            <Card icon={Wallet} title="Entries" action={<LedgerEntryActions onAdd={setAddMoney} />}>
+            <Card icon={Wallet} title="Entries" action={booking.status !== "cancelled" && <LedgerEntryActions onAdd={setAddMoney} />}>
               {me.role === "manager" && <p className="border-b border-line px-4 py-2 text-xs text-muted">Showing the entries you created.</p>}
               <LedgerList entries={visible} showBooking={false} />
             </Card>
@@ -164,6 +176,7 @@ function Inner({ id }: { id: string }) {
         </div>}
       </div>
       {editing && <Modal wide title="Edit booking" onClose={() => setEditing(false)}><BookingForm booking={booking} onDone={() => setEditing(false)} /></Modal>}
+      {changingCategory && <RentalCategoryModal booking={booking} onClose={() => setChangingCategory(false)} />}
       {allocating && <AllocateModal booking={booking} onClose={() => setAllocating(false)} />}
       {addMoney && <LedgerFormModal bookingId={id}
         categories={addMoney === "advance" ? ["Event advance"] : addMoney === "damage" ? ["Damage payment"] : undefined}
@@ -172,12 +185,39 @@ function Inner({ id }: { id: string }) {
         <GalleryLinkControls bookingId={id} allowPublishAll />
         <LinkButton className="mt-3" variant="ghost" href={`/galleries/${id}`}>Manage photos</LinkButton>
       </Modal>}
-      {ask === "cancel" && <ConfirmModal title="Cancel this booking?" danger confirmLabel="Cancel booking" body="All its stock allocations will be released." onClose={() => setAsk(null)} onConfirm={() => { handle(run((d) => cancelBooking(d, me, id))); setAsk(null); }} />}
+      {ask === "cancel" && <ConfirmModal title="Cancel this booking?" danger confirmLabel="Cancel booking" body={rental
+        ? "All its stock allocations will be released."
+        : "Stock allocations will be released and unpaid Temp expense requests will close. Cash already issued can still be settled."}
+        onClose={() => setAsk(null)} onConfirm={() => { handle(run((d) => cancelBooking(d, me, id), { requireStorage: true })); setAsk(null); }} />}
       {ask === "delete" && <ConfirmModal title="Delete this booking?" danger confirmLabel="Delete booking" body="This removes the booking and its allocations and staff. Linked ledger entries stay, without the booking. This can't be undone." onClose={() => setAsk(null)} onConfirm={() => {
         setAsk(null);
         handle(run((d) => deleteBooking(d, me, id)), () => router.replace(backHref));
       }} />}
     </>
+  );
+}
+
+function RentalCategoryModal({ booking, onClose }: { booking: Booking; onClose: () => void }) {
+  const me = useMe()!;
+  const run = useStore((state) => state.run);
+  const [category, setCategory] = useState<RentalCategory | "">(booking.rentalCategory ?? "");
+  const { error, handle } = useAction();
+  return (
+    <Modal title="Change rental category" onClose={onClose}>
+      <form className="space-y-3" onSubmit={(event) => {
+        event.preventDefault();
+        if (category) handle(run((draft) => setRentalCategory(draft, me, booking.id, category), { requireStorage: true }), onClose);
+      }}>
+        <Field label="Rental category">
+          <Select required value={category} onValueChange={(value) => setCategory(value as RentalCategory | "")}>
+            <option value="">Choose a category</option>
+            {rentalCategories.map((value) => <option key={value}>{value}</option>)}
+          </Select>
+        </Field>
+        <ErrorBox>{error}</ErrorBox>
+        <div className="flex justify-end"><Button type="submit">Save category</Button></div>
+      </form>
+    </Modal>
   );
 }
 

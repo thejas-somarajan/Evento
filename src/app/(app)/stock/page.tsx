@@ -93,7 +93,7 @@ function AddItem({ onClose }: { onClose: () => void }) {
           <Field label="Category"><Input value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} /></Field>
           <Field label="Unit"><Input value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} /></Field>
           <Field label="Low-stock threshold"><Input type="number" min={0} value={f.threshold} onChange={(e) => setF({ ...f, threshold: e.target.value })} /></Field>
-          <Field label="Tracking"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="quantity">By quantity</option><option value="serialised">Serialised units</option></Select></Field>
+          <Field label="Tracking"><Select value={f.kind} onValueChange={(value) => setF({ ...f, kind: value })}><option value="quantity">By quantity</option><option value="serialised">Serialised units</option></Select></Field>
         </div>
         {f.kind === "quantity" ? <Field label="Opening quantity"><Input type="number" min={0} value={f.opening} onChange={(e) => setF({ ...f, opening: e.target.value })} /></Field> : <p className="text-sm text-muted">Add the units on the item&apos;s page after saving.</p>}
         <div className="space-y-1">
