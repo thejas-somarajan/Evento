@@ -1,0 +1,1526 @@
+{
+  "/dashboard": {
+    "data": {
+      "date": "2026-11-20",
+      "bookings": [
+        {
+          "id": "fixture-12",
+          "type": "event",
+          "status": "confirmed",
+          "title": "Integration 8d66c7 Event",
+          "slot": "dinner",
+          "startAt": "2026-11-20T10:30:00.000Z",
+          "endAt": "2026-11-20T17:30:00.000Z",
+          "venueName": "Integration Venue"
+        }
+      ],
+      "checkedInCount": 0,
+      "stockOutLineCount": 0,
+      "stockOutUnitCount": 0,
+      "openAlertCount": 0
+    }
+  },
+  "/calendar?from=2026-11-01&to=2026-11-30": {
+    "data": {
+      "bookings": [],
+      "approvedLeave": []
+    }
+  },
+  "/rentals": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/galleries": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/me/today": {
+    "data": {
+      "date": "2026-11-20",
+      "assignments": [
+        {
+          "booking": {
+            "id": "fixture-12",
+            "type": "event",
+            "status": "confirmed",
+            "slot": "dinner",
+            "title": "Event at Integration Venue",
+            "startAt": "2026-11-20T10:30:00.000Z",
+            "endAt": "2026-11-20T17:30:00.000Z",
+            "venueName": "Integration Venue",
+            "venueAddress": "Integration test address",
+            "mapUrl": ""
+          },
+          "assignmentRoleName": "Integration 8d66c7 Crew",
+          "leadName": "Integration 8d66c7 permanent",
+          "isLead": true,
+          "items": [
+            {
+              "stockItemId": "fixture-9",
+              "name": "Integration 8d66c7 Chairs",
+              "qty": 2,
+              "unitLabels": [],
+              "dispatchStatus": "pending"
+            }
+          ],
+          "taskProgress": {
+            "completedCount": 0,
+            "totalCount": 1
+          },
+          "capabilities": {
+            "canEdit": false,
+            "canAllocate": false,
+            "canViewStock": true,
+            "canDispatch": true,
+            "canSubmitReturn": false,
+            "canUploadGallery": true,
+            "canManageGallery": false,
+            "canViewMyTasks": false,
+            "canViewTeamTasks": true,
+            "canManageTasks": true,
+            "canCompleteOwnTasks": false,
+            "canRequestTempExpense": false
+          }
+        }
+      ],
+      "openAttendance": null,
+      "checkInChoices": [
+        {
+          "id": "fixture-12",
+          "type": "event",
+          "status": "confirmed",
+          "title": "Event at Integration Venue",
+          "slot": "dinner",
+          "startAt": "2026-11-20T10:30:00.000Z",
+          "endAt": "2026-11-20T17:30:00.000Z",
+          "venueName": "Integration Venue"
+        }
+      ],
+      "canCheckIn": true
+    }
+  },
+  "/me/assignments": {
+    "data": [
+      {
+        "booking": {
+          "id": "fixture-12",
+          "type": "event",
+          "status": "confirmed",
+          "slot": "dinner",
+          "title": "Event at Integration Venue",
+          "startAt": "2026-11-20T10:30:00.000Z",
+          "endAt": "2026-11-20T17:30:00.000Z",
+          "venueName": "Integration Venue",
+          "venueAddress": "Integration test address",
+          "mapUrl": ""
+        },
+        "assignmentRoleName": "Integration 8d66c7 Crew",
+        "leadName": "Integration 8d66c7 permanent",
+        "isLead": true,
+        "items": [
+          {
+            "stockItemId": "fixture-9",
+            "name": "Integration 8d66c7 Chairs",
+            "qty": 2,
+            "unitLabels": [],
+            "dispatchStatus": "pending"
+          }
+        ],
+        "taskProgress": {
+          "completedCount": 0,
+          "totalCount": 1
+        },
+        "capabilities": {
+          "canEdit": false,
+          "canAllocate": false,
+          "canViewStock": true,
+          "canDispatch": true,
+          "canSubmitReturn": false,
+          "canUploadGallery": true,
+          "canManageGallery": false,
+          "canViewMyTasks": false,
+          "canViewTeamTasks": true,
+          "canManageTasks": true,
+          "canCompleteOwnTasks": false,
+          "canRequestTempExpense": false
+        }
+      }
+    ],
+    "nextCursor": null
+  },
+  "/alerts": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/reports/finance?month=2026-11": {
+    "data": {
+      "month": "2026-11",
+      "totals": {
+        "incomePaise": 0,
+        "expensePaise": 0,
+        "netPaise": 0
+      },
+      "trend": [
+        {
+          "month": "2026-06",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-07",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-08",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-09",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-10",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-11",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        }
+      ],
+      "categories": []
+    }
+  },
+  "/reports/bookings": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/reports/stock?view=utilisation": {
+    "data": [
+      {
+        "stockItemId": "fixture-9",
+        "name": "Integration 8d66c7 Chairs",
+        "totalStock": 10,
+        "inRepair": 0,
+        "utilisationPct": 1
+      }
+    ],
+    "nextCursor": null
+  },
+  "/reports/stock?view=damage": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/reports/stock?view=repair": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/reports/attendance?month=2026-11": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/reports/vehicle-fuel?month=2026-11": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/bookings": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/stock/items": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/staff": {
+    "data": [
+      {
+        "id": "fixture-35",
+        "name": "Evento Owner",
+        "phone": "+919999999999",
+        "role": "owner",
+        "workerType": null,
+        "status": "active",
+        "createdAt": "2026-11-17T18:20:12.916Z"
+      }
+    ],
+    "nextCursor": null
+  },
+  "/assignment-roles": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/settings": {
+    "data": {
+      "timeZone": "Asia/Kolkata",
+      "slots": {
+        "breakfast": {
+          "start": "06:00",
+          "end": "11:00"
+        },
+        "lunch": {
+          "start": "11:00",
+          "end": "16:00"
+        },
+        "dinner": {
+          "start": "16:00",
+          "end": "23:00"
+        }
+      },
+      "notReturnedHours": 24
+    }
+  },
+  "/accounts/dashboard?month=2026-11": {
+    "data": {
+      "month": "2026-11",
+      "ledgerScope": "company",
+      "bookingScope": "company_booking",
+      "payrollScope": "all_salaried",
+      "totals": {
+        "incomePaise": 0,
+        "expensePaise": 0,
+        "netPaise": 0
+      },
+      "trend": [
+        {
+          "month": "2026-06",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-07",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-08",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-09",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-10",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-11",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        }
+      ],
+      "categories": [],
+      "events": {
+        "incomePaise": 0,
+        "expensePaise": 0,
+        "netPaise": 0
+      },
+      "rentals": {
+        "incomePaise": 0,
+        "expensePaise": 0,
+        "netPaise": 0
+      },
+      "salaries": {
+        "salaryPaise": 0,
+        "paidPaise": 0,
+        "advancesPaise": 0,
+        "outstandingPaise": 0,
+        "overpaidPaise": 0
+      },
+      "tempPayments": {
+        "wagesPaise": 0,
+        "advancesPaise": 0,
+        "balancePaise": 0
+      },
+      "tempExpenses": {
+        "scope": "all_months",
+        "pendingCount": 0,
+        "reviewCount": 0,
+        "awaitingSettlementPaise": 0
+      }
+    }
+  },
+  "/temp-expenses": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/payroll/permanent?month=2026-11": {
+    "data": [],
+    "nextCursor": null
+  },
+  "/calendar?from=2026-11-01&to=2026-11-28": {
+    "data": {
+      "bookings": [
+        {
+          "id": "fixture-12",
+          "type": "event",
+          "status": "confirmed",
+          "title": "Integration 8d66c7 Event",
+          "slot": "dinner",
+          "startAt": "2026-11-20T10:30:00.000Z",
+          "endAt": "2026-11-20T17:30:00.000Z",
+          "venueName": "Integration Venue"
+        }
+      ],
+      "approvedLeave": []
+    }
+  },
+  "/bookings/fixture-12": {
+    "data": {
+      "booking": {
+        "id": "fixture-12",
+        "type": "event",
+        "status": "confirmed",
+        "title": "Integration 8d66c7 Event",
+        "slot": "dinner",
+        "startAt": "2026-11-20T10:30:00.000Z",
+        "endAt": "2026-11-20T17:30:00.000Z",
+        "venueName": "Integration Venue",
+        "venueAddress": "Integration test address",
+        "headcount": 0,
+        "createdAt": "2026-11-19T21:54:15.856Z",
+        "createdBy": "fixture-35"
+      },
+      "allocations": [
+        {
+          "id": "fixture-20",
+          "bookingId": "fixture-12",
+          "stockItemId": "fixture-9",
+          "itemName": "Integration 8d66c7 Chairs",
+          "qty": 2,
+          "unitIds": [],
+          "dispatchStatus": "pending"
+        }
+      ],
+      "assignments": [
+        {
+          "id": "fixture-2",
+          "bookingId": "fixture-12",
+          "userId": "fixture-8",
+          "name": "Integration 8d66c7 permanent",
+          "assignmentRoleId": "fixture-31",
+          "roleName": "Integration 8d66c7 Crew",
+          "isLead": true
+        }
+      ],
+      "capabilities": {
+        "canEdit": true,
+        "canAllocate": true,
+        "canViewStock": true,
+        "canDispatch": true,
+        "canSubmitReturn": false,
+        "canUploadGallery": true,
+        "canManageGallery": false,
+        "canViewMyTasks": false,
+        "canViewTeamTasks": true,
+        "canManageTasks": true,
+        "canCompleteOwnTasks": false,
+        "canRequestTempExpense": false
+      }
+    }
+  },
+  "/bookings/fixture-12/return-checklist": {
+    "data": {
+      "state": "not_started",
+      "allocations": [
+        {
+          "id": "fixture-20",
+          "bookingId": "fixture-12",
+          "stockItemId": "fixture-9",
+          "itemName": "Integration 8d66c7 Chairs",
+          "qty": 2,
+          "unitIds": [],
+          "dispatchStatus": "pending"
+        }
+      ],
+      "checklist": null
+    }
+  },
+  "PUT /bookings/fixture-4/items/fixture-9/dispatch": {
+    "data": {
+      "id": "fixture-18",
+      "bookingId": "fixture-4",
+      "stockItemId": "fixture-9",
+      "itemName": "Integration 8d66c7 Chairs",
+      "qty": 2,
+      "unitIds": [],
+      "dispatchStatus": "dispatched",
+      "dispatchedAt": "2026-11-19T22:02:54.786Z",
+      "dispatchedBy": "fixture-35"
+    }
+  },
+  "PATCH /bookings/fixture-4": {
+    "data": {
+      "id": "fixture-4",
+      "type": "event",
+      "status": "confirmed",
+      "title": "Integration 8d66c7 Gallery test",
+      "slot": "dinner",
+      "startAt": "2026-11-18T10:30:00.000Z",
+      "endAt": "2026-11-18T17:30:00.000Z",
+      "venueName": "Integration Venue",
+      "venueAddress": "Integration test address",
+      "headcount": 0,
+      "createdAt": "2026-11-19T21:58:34.033Z",
+      "createdBy": "fixture-35"
+    }
+  },
+  "GET /bookings/fixture-4/return-checklist": {
+    "data": {
+      "state": "submitted",
+      "allocations": [
+        {
+          "id": "fixture-18",
+          "bookingId": "fixture-4",
+          "stockItemId": "fixture-9",
+          "itemName": "Integration 8d66c7 Chairs",
+          "qty": 2,
+          "unitIds": [],
+          "dispatchStatus": "returned",
+          "dispatchedAt": "2026-11-19T22:02:54.786Z",
+          "dispatchedBy": "fixture-35",
+          "releasedAt": "2026-11-19T22:02:57.994Z"
+        }
+      ],
+      "checklist": {
+        "id": "fixture-34",
+        "bookingId": "fixture-4",
+        "submittedAt": "2026-11-19T22:02:57.994Z",
+        "submittedBy": "fixture-35",
+        "lines": [
+          {
+            "id": "fixture-10",
+            "allocationId": "fixture-18",
+            "stockItemId": "fixture-9",
+            "itemName": "Integration 8d66c7 Chairs",
+            "returnedQty": 2,
+            "damagedQty": 0,
+            "missingQty": 0,
+            "evidencePhotoIds": [],
+            "evidence": []
+          }
+        ]
+      }
+    }
+  },
+  "POST /bookings/fixture-4/return-checklist": {
+    "data": {
+      "booking": {
+        "id": "fixture-4",
+        "type": "event",
+        "status": "completed",
+        "title": "Integration 8d66c7 Gallery test",
+        "slot": "dinner",
+        "startAt": "2026-11-18T10:30:00.000Z",
+        "endAt": "2026-11-18T17:30:00.000Z",
+        "venueName": "Integration Venue"
+      },
+      "checklist": {
+        "id": "fixture-34",
+        "bookingId": "fixture-4",
+        "submittedAt": "2026-11-19T22:02:57.994Z",
+        "submittedBy": "fixture-35",
+        "lines": [
+          {
+            "id": "fixture-10",
+            "allocationId": "fixture-18",
+            "stockItemId": "fixture-9",
+            "itemName": "Integration 8d66c7 Chairs",
+            "returnedQty": 2,
+            "damagedQty": 0,
+            "missingQty": 0,
+            "evidencePhotoIds": [],
+            "evidence": []
+          }
+        ]
+      }
+    }
+  },
+  "GET /bookings/fixture-4/gallery": {
+    "data": {
+      "bookingId": "fixture-4",
+      "title": "Integration 8d66c7 Gallery test",
+      "date": "2026-11-18",
+      "photos": [
+        {
+          "id": "fixture-19",
+          "kind": "gallery",
+          "contentUrl": "/api/v1/photos/fixture-19/content",
+          "width": 192,
+          "height": 192,
+          "createdAt": "2026-11-19T21:58:39.729Z",
+          "selected": false
+        }
+      ],
+      "publication": null
+    }
+  },
+  "PUT /bookings/fixture-4/gallery/selection": {
+    "data": {
+      "selectedPhotoIds": [
+        "fixture-19"
+      ],
+      "publication": null
+    }
+  },
+  "POST /bookings/fixture-4/gallery/publication": {
+    "data": {
+      "status": "published",
+      "shareUrl": "https://stage.evento.pages.dev/g/fixture-token",
+      "publishedAt": "2026-11-19T22:03:02.846Z"
+    }
+  },
+  "GET /galleries": {
+    "data": [
+      {
+        "bookingId": "fixture-4",
+        "title": "Integration 8d66c7 Gallery test",
+        "date": "2026-11-18",
+        "photoCount": 1,
+        "selectedCount": 1,
+        "publicationStatus": "published"
+      }
+    ],
+    "nextCursor": null
+  },
+  "GET /rentals": {
+    "data": [],
+    "nextCursor": null
+  },
+  "GET /reports/bookings": {
+    "data": [
+      {
+        "booking": {
+          "id": "fixture-12",
+          "type": "event",
+          "status": "confirmed",
+          "title": "Integration 8d66c7 Event",
+          "slot": "dinner",
+          "startAt": "2026-11-20T10:30:00.000Z",
+          "endAt": "2026-11-20T17:30:00.000Z",
+          "venueName": "Integration Venue"
+        },
+        "incomePaise": 0,
+        "expensePaise": 7000,
+        "netPaise": -7000,
+        "eventAdvancePaise": 0,
+        "damagePaymentPaise": 0
+      },
+      {
+        "booking": {
+          "id": "fixture-4",
+          "type": "event",
+          "status": "completed",
+          "title": "Integration 8d66c7 Gallery test",
+          "slot": "dinner",
+          "startAt": "2026-11-18T10:30:00.000Z",
+          "endAt": "2026-11-18T17:30:00.000Z",
+          "venueName": "Integration Venue"
+        },
+        "incomePaise": 25000,
+        "expensePaise": 0,
+        "netPaise": 25000,
+        "eventAdvancePaise": 25000,
+        "damagePaymentPaise": 0
+      }
+    ],
+    "nextCursor": null
+  },
+  "GET /reports/attendance?month=2026-11": {
+    "data": [
+      {
+        "userId": "fixture-28",
+        "name": "Integration 8d66c7 temporary",
+        "days": 1,
+        "workedMinutes": 0,
+        "openCount": 0
+      }
+    ],
+    "nextCursor": null
+  },
+  "PUT /bookings/fixture-12/staff/fixture-28": {
+    "data": {
+      "id": "fixture-7",
+      "bookingId": "fixture-12",
+      "userId": "fixture-28",
+      "name": "Integration 8d66c7 temporary",
+      "assignmentRoleId": "fixture-31",
+      "roleName": "Integration 8d66c7 Crew",
+      "isLead": false
+    }
+  },
+  "POST /bookings/fixture-12/tasks": {
+    "data": {
+      "id": "fixture-11",
+      "bookingId": "fixture-12",
+      "workerId": "fixture-28",
+      "workerName": "Integration 8d66c7 temporary",
+      "workerType": "temporary",
+      "text": "Integration: confirm the delivery",
+      "createdBy": "fixture-35",
+      "createdAt": "2026-11-19T22:13:39.269Z",
+      "updatedAt": "2026-11-19T22:13:39.269Z",
+      "completedBy": null,
+      "completedAt": null,
+      "removedBy": null,
+      "removedAt": null
+    }
+  },
+  "PUT /bookings/fixture-12/tasks/fixture-11/completion": {
+    "data": {
+      "id": "fixture-11",
+      "bookingId": "fixture-12",
+      "workerId": "fixture-28",
+      "text": "Integration: confirm the delivery",
+      "createdBy": "fixture-35",
+      "createdAt": "2026-11-19T22:13:39.269Z",
+      "updatedAt": "2026-11-19T22:13:41.175Z",
+      "completedBy": null,
+      "completedAt": null,
+      "removedBy": null,
+      "removedAt": null
+    }
+  },
+  "POST /attendance/check-in": {
+    "data": {
+      "id": "fixture-16",
+      "userId": "fixture-28",
+      "name": "Integration 8d66c7 temporary",
+      "bookingId": "fixture-12",
+      "checkInAt": "2026-11-19T22:13:42.005Z",
+      "checkOutAt": null
+    }
+  },
+  "POST /attendance/check-out": {
+    "data": {
+      "id": "fixture-16",
+      "userId": "fixture-28",
+      "name": "Integration 8d66c7 temporary",
+      "bookingId": "fixture-12",
+      "checkInAt": "2026-11-19T22:13:42.005Z",
+      "checkOutAt": "2026-11-19T22:13:44.367Z"
+    }
+  },
+  "POST /temp-expenses/requests": {
+    "data": {
+      "id": "fixture-36",
+      "bookingId": "fixture-12",
+      "bookingTitle": "Integration 8d66c7 Event",
+      "workerId": "fixture-8",
+      "workerName": "Integration 8d66c7 permanent",
+      "amountPaise": 10000,
+      "reason": "Integration cash request",
+      "status": "pending",
+      "createdBy": "fixture-8",
+      "createdAt": "2026-11-19T22:13:45.684Z",
+      "capabilities": {
+        "canPay": false,
+        "canReject": false,
+        "canSubmitSettlement": false,
+        "canApproveSettlement": false,
+        "canReopenSettlement": false
+      }
+    }
+  },
+  "POST /temp-expenses/fixture-36/payment": {
+    "data": {
+      "id": "fixture-36",
+      "bookingId": "fixture-12",
+      "bookingTitle": "Integration 8d66c7 Event",
+      "workerId": "fixture-8",
+      "workerName": "Integration 8d66c7 permanent",
+      "amountPaise": 10000,
+      "reason": "Integration cash request",
+      "status": "issued",
+      "createdBy": "fixture-8",
+      "createdAt": "2026-11-19T22:13:45.684Z",
+      "issuedBy": "fixture-35",
+      "issuedAt": "2026-11-19T22:13:47.626Z",
+      "issuedOn": "2026-11-20",
+      "capabilities": {
+        "canPay": false,
+        "canReject": false,
+        "canSubmitSettlement": false,
+        "canApproveSettlement": false,
+        "canReopenSettlement": false
+      }
+    }
+  },
+  "POST /uploads": {
+    "data": {
+      "uploadId": "fixture-24",
+      "method": "PUT",
+      "uploadUrl": "/api/v1/uploads/fixture-24/binary",
+      "headers": {
+        "Content-Type": "image/png"
+      },
+      "expiresAt": "2026-11-19T22:38:11.239Z"
+    }
+  },
+  "POST /uploads/fixture-29/complete": {
+    "data": {
+      "photoId": "fixture-29",
+      "purpose": "bill",
+      "state": "ready"
+    }
+  },
+  "POST /temp-expenses/fixture-36/settlement": {
+    "data": {
+      "id": "fixture-36",
+      "bookingId": "fixture-12",
+      "bookingTitle": "Integration 8d66c7 Event",
+      "workerId": "fixture-8",
+      "workerName": "Integration 8d66c7 permanent",
+      "amountPaise": 10000,
+      "reason": "Integration cash request",
+      "status": "review",
+      "createdBy": "fixture-8",
+      "createdAt": "2026-11-19T22:13:45.684Z",
+      "issuedBy": "fixture-35",
+      "issuedAt": "2026-11-19T22:13:47.626Z",
+      "issuedOn": "2026-11-20",
+      "settlement": {
+        "revision": 2,
+        "spentPaise": 7000,
+        "returnedPaise": 3000,
+        "spentOn": "2026-11-20",
+        "receiptPhotoIds": [
+          "fixture-29"
+        ],
+        "receipts": [
+          {
+            "id": "fixture-29",
+            "url": "/api/v1/photos/fixture-29/content"
+          }
+        ],
+        "submittedBy": "fixture-8",
+        "submittedAt": "2026-11-19T22:13:58.020Z"
+      },
+      "capabilities": {
+        "canPay": false,
+        "canReject": false,
+        "canSubmitSettlement": false,
+        "canApproveSettlement": false,
+        "canReopenSettlement": false
+      }
+    }
+  },
+  "POST /temp-expenses/fixture-36/settlement/approval": {
+    "data": {
+      "cash": {
+        "id": "fixture-36",
+        "bookingId": "fixture-12",
+        "bookingTitle": "Integration 8d66c7 Event",
+        "workerId": "fixture-8",
+        "workerName": "Integration 8d66c7 permanent",
+        "amountPaise": 10000,
+        "reason": "Integration cash request",
+        "status": "settled",
+        "createdBy": "fixture-8",
+        "createdAt": "2026-11-19T22:13:45.684Z",
+        "issuedBy": "fixture-35",
+        "issuedAt": "2026-11-19T22:13:47.626Z",
+        "issuedOn": "2026-11-20",
+        "settlement": {
+          "revision": 2,
+          "spentPaise": 7000,
+          "returnedPaise": 3000,
+          "spentOn": "2026-11-20",
+          "receiptPhotoIds": [
+            "fixture-29"
+          ],
+          "receipts": [
+            {
+              "id": "fixture-29",
+              "url": "/api/v1/photos/fixture-29/content"
+            }
+          ],
+          "submittedBy": "fixture-8",
+          "submittedAt": "2026-11-19T22:13:58.020Z",
+          "approvedBy": "fixture-35",
+          "approvedAt": "2026-11-19T22:13:59.970Z",
+          "ledgerEntryId": "fixture-14"
+        },
+        "capabilities": {
+          "canPay": false,
+          "canReject": false,
+          "canSubmitSettlement": false,
+          "canApproveSettlement": false,
+          "canReopenSettlement": true
+        }
+      },
+      "entry": {
+        "id": "fixture-14",
+        "type": "expense",
+        "category": "temp_expense",
+        "amountPaise": 7000,
+        "entryDate": "2026-11-20",
+        "bookingId": "fixture-12",
+        "staffUserId": "fixture-8",
+        "tempExpenseId": "fixture-36",
+        "note": "Cash settlement for Integration cash request",
+        "createdAt": "2026-11-19T22:13:59.970Z",
+        "createdBy": "fixture-35"
+      }
+    }
+  },
+  "POST /temp-expenses/fixture-36/settlement/reopen": {
+    "data": {
+      "id": "fixture-36",
+      "bookingId": "fixture-12",
+      "bookingTitle": "Integration 8d66c7 Event",
+      "workerId": "fixture-8",
+      "workerName": "Integration 8d66c7 permanent",
+      "amountPaise": 10000,
+      "reason": "Integration cash request",
+      "status": "issued",
+      "createdBy": "fixture-8",
+      "createdAt": "2026-11-19T22:13:45.684Z",
+      "issuedBy": "fixture-35",
+      "issuedAt": "2026-11-19T22:13:47.626Z",
+      "issuedOn": "2026-11-20",
+      "settlement": {
+        "revision": 1,
+        "spentPaise": 7000,
+        "returnedPaise": 3000,
+        "spentOn": "2026-11-20",
+        "note": "Integration settlement",
+        "receiptPhotoIds": [
+          "fixture-29"
+        ],
+        "receipts": [
+          {
+            "id": "fixture-29",
+            "url": "/api/v1/photos/fixture-29/content"
+          }
+        ],
+        "submittedBy": "fixture-8",
+        "submittedAt": "2026-11-19T22:13:53.508Z"
+      },
+      "capabilities": {
+        "canPay": false,
+        "canReject": false,
+        "canSubmitSettlement": false,
+        "canApproveSettlement": false,
+        "canReopenSettlement": false
+      }
+    }
+  },
+  "POST /ledger/entries": {
+    "data": {
+      "id": "fixture-5",
+      "type": "expense",
+      "category": "purchase",
+      "amountPaise": 1000,
+      "entryDate": "2026-11-20",
+      "note": "Integration purchase/void test",
+      "purchaseLines": [
+        {
+          "id": "fixture-21",
+          "stockItemId": "fixture-9",
+          "qty": 1,
+          "ratePaise": 1000
+        }
+      ],
+      "createdAt": "2026-11-19T22:23:22.821Z",
+      "createdBy": "fixture-35"
+    }
+  },
+  "POST /infrastructure/assets": {
+    "data": {
+      "id": "fixture-3",
+      "name": "Integration 8d66c7 Asset",
+      "category": "Integration",
+      "identifier": "Integration 8d66c7",
+      "location": "Test warehouse",
+      "active": true
+    }
+  },
+  "PATCH /infrastructure/assets/fixture-3": {
+    "data": {
+      "id": "fixture-3",
+      "name": "Integration 8d66c7 Asset",
+      "category": "Integration",
+      "identifier": "Integration 8d66c7",
+      "location": "Test warehouse",
+      "active": true
+    }
+  },
+  "GET /temp-expenses/fixture-36": {
+    "data": {
+      "id": "fixture-36",
+      "bookingId": "fixture-12",
+      "bookingTitle": "Integration 8d66c7 Event",
+      "workerId": "fixture-8",
+      "workerName": "Integration 8d66c7 permanent",
+      "amountPaise": 10000,
+      "reason": "Integration cash request",
+      "status": "settled",
+      "createdBy": "fixture-8",
+      "createdAt": "2026-11-19T22:13:45.684Z",
+      "issuedBy": "fixture-35",
+      "issuedAt": "2026-11-19T22:13:47.626Z",
+      "issuedOn": "2026-11-20",
+      "settlement": {
+        "revision": 2,
+        "spentPaise": 7000,
+        "returnedPaise": 3000,
+        "spentOn": "2026-11-20",
+        "receiptPhotoIds": [
+          "fixture-29"
+        ],
+        "receipts": [
+          {
+            "id": "fixture-29",
+            "url": "/api/v1/photos/fixture-29/content"
+          }
+        ],
+        "submittedBy": "fixture-8",
+        "submittedAt": "2026-11-19T22:13:58.020Z",
+        "approvedBy": "fixture-35",
+        "approvedAt": "2026-11-19T22:13:59.970Z",
+        "ledgerEntryId": "fixture-14"
+      },
+      "capabilities": {
+        "canPay": false,
+        "canReject": false,
+        "canSubmitSettlement": false,
+        "canApproveSettlement": false,
+        "canReopenSettlement": true
+      }
+    }
+  },
+  "GET /payroll/staff/fixture-8?month=2026-11": {
+    "data": {
+      "staff": {
+        "id": "fixture-8",
+        "name": "Integration 8d66c7 permanent",
+        "role": "worker",
+        "workerType": "permanent",
+        "status": "active"
+      },
+      "summary": {
+        "userId": "fixture-8",
+        "name": "Integration 8d66c7 permanent",
+        "month": "2026-11",
+        "salaryPaise": 2000000,
+        "paidPaise": 20000,
+        "advancesPaise": 0,
+        "balancePaise": 1980000,
+        "overpaidPaise": 0
+      },
+      "canPaySalary": true,
+      "canPayWages": false,
+      "canPayAdvance": true,
+      "canSetRate": true
+    }
+  },
+  "GET /accounts/dashboard?month=2026-11": {
+    "data": {
+      "month": "2026-11",
+      "ledgerScope": "company",
+      "bookingScope": "company_booking",
+      "payrollScope": "all_salaried",
+      "totals": {
+        "incomePaise": 25000,
+        "expensePaise": 27000,
+        "netPaise": -2000
+      },
+      "trend": [
+        {
+          "month": "2026-06",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-07",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-08",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-09",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-10",
+          "incomePaise": 0,
+          "expensePaise": 0,
+          "netPaise": 0
+        },
+        {
+          "month": "2026-11",
+          "incomePaise": 25000,
+          "expensePaise": 27000,
+          "netPaise": -2000
+        }
+      ],
+      "categories": [
+        {
+          "type": "expense",
+          "category": "temp_expense",
+          "totalPaise": 7000
+        },
+        {
+          "type": "income",
+          "category": "event_advance",
+          "totalPaise": 25000
+        },
+        {
+          "type": "expense",
+          "category": "salary",
+          "totalPaise": 20000
+        }
+      ],
+      "events": {
+        "incomePaise": 25000,
+        "expensePaise": 7000,
+        "netPaise": 18000
+      },
+      "rentals": {
+        "incomePaise": 0,
+        "expensePaise": 0,
+        "netPaise": 0
+      },
+      "salaries": {
+        "salaryPaise": 4000000,
+        "paidPaise": 20000,
+        "advancesPaise": 0,
+        "outstandingPaise": 3980000,
+        "overpaidPaise": 0
+      },
+      "tempPayments": {
+        "wagesPaise": 0,
+        "advancesPaise": 0,
+        "balancePaise": 0
+      },
+      "tempExpenses": {
+        "scope": "all_months",
+        "pendingCount": 0,
+        "reviewCount": 0,
+        "awaitingSettlementPaise": 0
+      }
+    }
+  },
+  "POST /stock/items": {
+    "data": {
+      "id": "fixture-32",
+      "name": "Integration 8d66c7 Speaker",
+      "category": "Audio",
+      "unit": "unit",
+      "isSerialised": true,
+      "lowStockThreshold": 0,
+      "active": true,
+      "photos": [],
+      "totalStock": 0,
+      "inRepair": 0
+    }
+  },
+  "POST /stock/items/fixture-32/units": {
+    "data": {
+      "id": "fixture-27",
+      "stockItemId": "fixture-32",
+      "code": "QA-a6c705",
+      "label": "Integration speaker",
+      "status": "available"
+    }
+  },
+  "POST /bookings": {
+    "data": {
+      "id": "fixture-30",
+      "type": "event",
+      "status": "tentative",
+      "title": "Integration 8d66c7 Conflict test",
+      "slot": "lunch",
+      "startAt": "2026-12-01T05:30:00.000Z",
+      "endAt": "2026-12-01T10:30:00.000Z",
+      "headcount": 0,
+      "createdAt": "2026-11-19T22:23:29.349Z",
+      "createdBy": "fixture-35"
+    }
+  },
+  "PUT /bookings/fixture-15/items/fixture-9": {
+    "data": {
+      "id": "fixture-37",
+      "bookingId": "fixture-15",
+      "stockItemId": "fixture-9",
+      "itemName": "Integration 8d66c7 Chairs",
+      "qty": 2,
+      "unitIds": [],
+      "dispatchStatus": "pending"
+    }
+  },
+  "PUT /bookings/fixture-15/items/fixture-9/dispatch": {
+    "data": {
+      "id": "fixture-37",
+      "bookingId": "fixture-15",
+      "stockItemId": "fixture-9",
+      "itemName": "Integration 8d66c7 Chairs",
+      "qty": 2,
+      "unitIds": [],
+      "dispatchStatus": "dispatched",
+      "dispatchedAt": "2026-11-19T22:23:03.478Z",
+      "dispatchedBy": "fixture-35"
+    }
+  },
+  "PUT /bookings/fixture-15/items/fixture-32": {
+    "data": {
+      "id": "fixture-6",
+      "bookingId": "fixture-15",
+      "stockItemId": "fixture-32",
+      "itemName": "Integration 8d66c7 Speaker",
+      "qty": 1,
+      "unitIds": [
+        "fixture-27"
+      ],
+      "dispatchStatus": "pending"
+    }
+  },
+  "PUT /bookings/fixture-15/items/fixture-32/dispatch": {
+    "data": {
+      "id": "fixture-6",
+      "bookingId": "fixture-15",
+      "stockItemId": "fixture-32",
+      "itemName": "Integration 8d66c7 Speaker",
+      "qty": 1,
+      "unitIds": [
+        "fixture-27"
+      ],
+      "dispatchStatus": "dispatched",
+      "dispatchedAt": "2026-11-19T22:23:06.169Z",
+      "dispatchedBy": "fixture-35"
+    }
+  },
+  "POST /uploads/fixture-22/complete": {
+    "data": {
+      "photoId": "fixture-22",
+      "purpose": "damage",
+      "state": "ready"
+    }
+  },
+  "POST /uploads/fixture-24/complete": {
+    "data": {
+      "photoId": "fixture-24",
+      "purpose": "damage",
+      "state": "ready"
+    }
+  },
+  "POST /bookings/fixture-15/return-checklist": {
+    "data": {
+      "booking": {
+        "id": "fixture-15",
+        "type": "rental",
+        "status": "completed",
+        "title": "Integration 8d66c7 Rental return",
+        "slot": "lunch",
+        "startAt": "2026-11-16T05:30:00.000Z",
+        "endAt": "2026-11-16T10:30:00.000Z",
+        "venueName": "Integration rental venue"
+      },
+      "checklist": {
+        "id": "fixture-25",
+        "bookingId": "fixture-15",
+        "submittedAt": "2026-11-19T22:23:16.885Z",
+        "submittedBy": "fixture-35",
+        "lines": [
+          {
+            "id": "fixture-26",
+            "allocationId": "fixture-37",
+            "stockItemId": "fixture-9",
+            "itemName": "Integration 8d66c7 Chairs",
+            "returnedQty": 1,
+            "damagedQty": 1,
+            "missingQty": 0,
+            "evidencePhotoIds": [
+              "fixture-22"
+            ],
+            "evidence": [
+              {
+                "id": "fixture-22",
+                "kind": "damage",
+                "contentUrl": "/api/v1/photos/fixture-22/content",
+                "width": 192,
+                "height": 192,
+                "createdAt": "2026-11-19T22:23:07.099Z"
+              }
+            ]
+          },
+          {
+            "id": "fixture-1",
+            "allocationId": "fixture-6",
+            "stockItemId": "fixture-32",
+            "itemName": "Integration 8d66c7 Speaker",
+            "returnedQty": 0,
+            "damagedQty": 0,
+            "missingQty": 1,
+            "damagedUnitIds": [],
+            "missingUnitIds": [
+              "fixture-27"
+            ],
+            "evidencePhotoIds": [
+              "fixture-24"
+            ],
+            "evidence": [
+              {
+                "id": "fixture-24",
+                "kind": "damage",
+                "contentUrl": "/api/v1/photos/fixture-24/content",
+                "width": 192,
+                "height": 192,
+                "createdAt": "2026-11-19T22:23:11.239Z"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "GET /rentals?view=returned": {
+    "data": [
+      {
+        "booking": {
+          "id": "fixture-15",
+          "type": "rental",
+          "status": "completed",
+          "title": "Integration 8d66c7 Rental return",
+          "slot": "lunch",
+          "startAt": "2026-11-16T05:30:00.000Z",
+          "endAt": "2026-11-16T10:30:00.000Z",
+          "venueName": "Integration rental venue",
+          "rentalCategory": "audio"
+        },
+        "customerName": "",
+        "dueAt": "2026-11-16T10:30:00.000Z",
+        "returnedAt": "2026-11-19T22:23:16.885Z",
+        "overdue": false,
+        "dispatchState": "pending",
+        "lines": [
+          {
+            "allocationId": "fixture-37",
+            "stockItemId": "fixture-9",
+            "name": "Integration 8d66c7 Chairs",
+            "qty": 2,
+            "dispatchStatus": "returned",
+            "damagedQty": 1,
+            "missingQty": 0
+          },
+          {
+            "allocationId": "fixture-6",
+            "stockItemId": "fixture-32",
+            "name": "Integration 8d66c7 Speaker",
+            "qty": 1,
+            "dispatchStatus": "returned",
+            "damagedQty": 0,
+            "missingQty": 1
+          }
+        ]
+      }
+    ],
+    "nextCursor": null
+  },
+  "GET /reports/stock?view=damage": {
+    "data": [
+      {
+        "bookingId": "fixture-15",
+        "title": "Integration 8d66c7 Rental return",
+        "stockItemId": "fixture-9",
+        "name": "Integration 8d66c7 Chairs",
+        "damagedQty": 1,
+        "missingQty": 0,
+        "submittedAt": "2026-11-19T22:23:16.885Z"
+      },
+      {
+        "bookingId": "fixture-15",
+        "title": "Integration 8d66c7 Rental return",
+        "stockItemId": "fixture-32",
+        "name": "Integration 8d66c7 Speaker",
+        "damagedQty": 0,
+        "missingQty": 1,
+        "submittedAt": "2026-11-19T22:23:16.885Z"
+      }
+    ],
+    "nextCursor": null
+  },
+  "GET /reports/stock?view=repair": {
+    "data": [
+      {
+        "stockItemId": "fixture-9",
+        "name": "Integration 8d66c7 Chairs",
+        "inRepair": 1
+      }
+    ],
+    "nextCursor": null
+  },
+  "GET /reports/stock?view=utilisation": {
+    "data": [
+      {
+        "stockItemId": "fixture-9",
+        "name": "Integration 8d66c7 Chairs",
+        "totalStock": 10,
+        "inRepair": 1,
+        "utilisationPct": 1
+      },
+      {
+        "stockItemId": "fixture-32",
+        "name": "Integration 8d66c7 Speaker",
+        "totalStock": 0,
+        "inRepair": 0,
+        "utilisationPct": 0
+      }
+    ],
+    "nextCursor": null
+  },
+  "POST /stock/items/fixture-9/movements": {
+    "data": {
+      "id": "fixture-17",
+      "stockItemId": "fixture-9",
+      "reason": "repaired",
+      "qtyDelta": -1,
+      "fromRepair": true,
+      "createdAt": "2026-11-19T22:23:21.682Z",
+      "createdBy": "fixture-35"
+    }
+  },
+  "POST /ledger/entries/fixture-5/void": {
+    "data": {
+      "id": "fixture-5",
+      "type": "expense",
+      "category": "purchase",
+      "amountPaise": 1000,
+      "entryDate": "2026-11-20",
+      "note": "Integration purchase/void test",
+      "purchaseLines": [
+        {
+          "id": "fixture-21",
+          "stockItemId": "fixture-9",
+          "qty": 1,
+          "ratePaise": 1000
+        }
+      ],
+      "createdAt": "2026-11-19T22:23:22.821Z",
+      "createdBy": "fixture-35",
+      "voidedAt": "2026-11-19T22:23:24.284Z",
+      "voidReason": "Integration reversal verification"
+    }
+  },
+  "PATCH /stock/items/fixture-9": {
+    "data": {
+      "id": "fixture-9",
+      "name": "Integration 8d66c7 Chairs",
+      "category": "Integration",
+      "unit": "pcs",
+      "isSerialised": false,
+      "lowStockThreshold": 1,
+      "active": true,
+      "photos": [
+        {
+          "id": "fixture-13",
+          "kind": "stock",
+          "contentUrl": "/api/v1/photos/fixture-13/content",
+          "width": 192,
+          "height": 192,
+          "createdAt": "2026-11-19T22:19:12.115Z"
+        }
+      ],
+      "totalStock": 10,
+      "inRepair": 0
+    }
+  },
+  "GET /alerts": {
+    "data": [
+      {
+        "id": "low_stock:fixture-32",
+        "kind": "low_stock",
+        "level": "warn",
+        "message": "Integration 8d66c7 Speaker is low on usable stock (0 unit).",
+        "target": {
+          "type": "stock_item",
+          "id": "fixture-32"
+        },
+        "dismissible": false,
+        "createdAt": "2026-11-19T22:23:16.885Z"
+      },
+      {
+        "id": "pending_signups:all",
+        "kind": "pending_signups",
+        "level": "info",
+        "message": "1 temporary worker signup waiting for approval.",
+        "target": {
+          "type": "signup_review"
+        },
+        "dismissible": false,
+        "createdAt": "2026-11-19T22:25:24.726Z"
+      }
+    ],
+    "nextCursor": null
+  },
+  "PUT /bookings/fixture-30/items/fixture-9": {
+    "data": {
+      "id": "fixture-23",
+      "bookingId": "fixture-30",
+      "stockItemId": "fixture-9",
+      "itemName": "Integration 8d66c7 Chairs",
+      "qty": 999,
+      "unitIds": [],
+      "dispatchStatus": "pending"
+    }
+  },
+  "DELETE /bookings/fixture-30": null,
+  "GET /reports/vehicle-fuel?month=2026-11": {
+    "data": [
+      {
+        "vehicleId": "fixture-33",
+        "name": "Integration 8d66c7 Van",
+        "regNumber": "QADB89DE",
+        "totalPaise": 5000
+      }
+    ],
+    "nextCursor": null
+  },
+  "GET /calendar?from=2026-12-01&to=2026-12-10": {
+    "data": {
+      "bookings": [],
+      "approvedLeave": [
+        {
+          "userId": "fixture-8",
+          "name": "Integration 8d66c7 permanent",
+          "fromDate": "2026-12-05",
+          "toDate": "2026-12-06"
+        }
+      ]
+    }
+  },
+  "POST /auth/temp-signups": {
+    "data": {
+      "status": "pending"
+    }
+  }
+}

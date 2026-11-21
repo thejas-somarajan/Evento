@@ -1,196 +1,262 @@
 "use client";
 import clsx from "clsx";
-import { BarChart3, Bell, BookCheck, Building2, CalendarClock, CalendarDays, ChevronRight, ClipboardList, Clock, Home, Images, LogOut, Menu, Package, PackageX, Receipt, Settings, TriangleAlert, Truck, User as UserIcon, UserCheck, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Brand } from "@/components/Brand";
-import { Avatar } from "@/components/ui";
+import { useEffect, useRef, useState } from "react";
+import {
+  BarChart3,
+  Bell,
+  BookCheck,
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  ClipboardList,
+  Home,
+  Images,
+  Menu,
+  Package,
+  Receipt,
+  Settings,
+  Truck,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { Brand } from "./Brand";
+import { Avatar } from "./ui";
+import { useApi, usePages, useSession } from "@/lib/api/hooks";
+import type { Alert, BookingDetail } from "@/lib/api/types";
 import { roleLabel } from "@/lib/format";
-import { isMorePath } from "@/lib/ownerNavigation";
-import { alertsFor, type AlertView } from "@/lib/services/alerts";
-import { useDb, useMe, useStore } from "@/lib/store";
 import { fmtDate, istYmd } from "@/lib/time";
-import type { User } from "@/lib/types";
-import { useHydrated } from "@/lib/useHydrated";
-
+import { isMorePath } from "@/lib/ownerNavigation";
+import { destination, Logout } from "./live/auth";
+import { Failure, Loading } from "./live/common";
+import { Alerts } from "./live/operations";
 type NavItem = { href: string; label: string; icon: LucideIcon };
-
-function navFor(u: User): NavItem[] {
-  // Section 5.2. Owner and Manager also land on the dashboards in the 5.1 screen flow.
-  if (u.role === "owner") return [
-    { href: "/dashboard", label: "Home", icon: Home }, { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/stock", label: "Stock", icon: Package }, { href: "/rentals", label: "Rentals", icon: Truck },
-    { href: "/staff", label: "Staff", icon: Users },
-    { href: "/accounts", label: "Accounts", icon: Wallet }, { href: "/reports", label: "Reports", icon: BarChart3 },
-  ];
-  if (u.role === "manager") return [
-    { href: "/dashboard", label: "Home", icon: Home }, { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/stock", label: "Stock", icon: Package }, { href: "/rentals", label: "Rentals", icon: Truck },
-    { href: "/staff", label: "Staff", icon: Users },
-    { href: "/accounts", label: "Accounts", icon: Wallet },
-  ];
-  if (u.workerType === "permanent") return [
-    { href: "/today", label: "Today", icon: BookCheck }, { href: "/schedule", label: "Schedule", icon: CalendarClock },
-    { href: "/expenses", label: "Expenses", icon: Receipt }, { href: "/me", label: "Me", icon: UserIcon },
-  ];
-  return [
-    { href: "/today", label: "Today", icon: BookCheck }, { href: "/schedule", label: "Schedule", icon: CalendarClock },
-    { href: "/me", label: "Me", icon: UserIcon },
-  ];
-}
-
-/** Extra sidebar links. Owner and manager phone navigation also exposes these through More. */
-function moreFor(u: User): NavItem[] {
-  if (u.role === "worker") return [];
-  return [
-    { href: "/galleries", label: "Galleries", icon: Images },
-    { href: "/attendance", label: "Attendance", icon: ClipboardList },
-    { href: "/infrastructure", label: "Infrastructure", icon: Building2 },
-    ...(u.role === "owner" ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
-  ];
-}
-
+const office: NavItem[] = [
+  { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/stock", label: "Stock", icon: Package },
+  { href: "/rentals", label: "Rentals", icon: Truck },
+  { href: "/staff", label: "Staff", icon: Users },
+  { href: "/accounts", label: "Accounts", icon: Wallet },
+];
 export function Shell({ children }: { children: React.ReactNode }) {
-  const ready = useHydrated();
-  const me = useMe();
-  const sessionId = useStore((s) => s.sessionUserId);
-  const setSession = useStore((s) => s.setSession);
+  const session = useSession();
+  const me = session.data?.user;
   const router = useRouter();
   const path = usePathname();
-  const bookingId = path.match(/^\/bookings\/([^/]+)$/)?.[1];
-  const rentalBooking = useStore((state) => state.db.bookings.some((booking) => booking.id === bookingId && booking.type === "rental"));
-
+  const matchedBooking = path.match(/^\/bookings\/([^/]+)$/)?.[1];
+  const bookingId = matchedBooking === "new" ? undefined : matchedBooking;
+  const booking = useApi<BookingDetail>(
+    `/bookings/${bookingId}`,
+    {},
+    !!bookingId && !!me && me.role !== "worker",
+  );
   useEffect(() => {
-    if (!ready) return;
-    if (!me) { if (sessionId) setSession(null); router.replace("/login"); return; }
-    if (me.status === "inactive") { setSession(null); router.replace("/login"); } // AUTH-06: sessions end at once
-  }, [ready, me, sessionId, router, setSession]);
-
-  if (!ready || !me || me.status === "inactive") return <div className="p-8 text-center text-sm text-muted">Loading…</div>;
-  const logout = () => { setSession(null); router.replace("/login"); };
-  if (me.status === "pending") return <Pending name={me.name} onLogout={logout} />;
-
-  const nav = navFor(me), more = moreFor(me);
-  const mobileNav: NavItem[] = me.role !== "worker" ? [
-    ...nav.filter((item) => ["/dashboard", "/calendar", "/rentals", "/accounts"].includes(item.href)),
-    { href: "/more", label: "More", icon: Menu },
-  ] : nav.filter((item) => item.href !== "/reports");
-  const active = (href: string) => path === href || path.startsWith(`${href}/`) ||
-    (href === "/more" && me.role !== "worker" && isMorePath(path, me.role)) ||
-    (path.startsWith("/bookings/") && href === (rentalBooking ? "/rentals" : "/calendar")) ||
-    (href === "/today" && path.startsWith("/assignment"));
-  const SideLink = ({ n }: { n: NavItem }) => (
-    <Link href={n.href} className={clsx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors", active(n.href) ? "bg-white text-night shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white")}>
-      <n.icon size={23} />{n.label}
+    if (
+      session.isSuccess &&
+      (!me || me.status !== "active" || me.mustChangePassword)
+    )
+      router.replace(destination(session.data));
+  }, [session.isSuccess, session.data, me, router]);
+  if (session.isError)
+    return <Failure error={session.error} retry={() => session.refetch()} />;
+  if (!me || me.status !== "active" || me.mustChangePassword)
+    return <Loading />;
+  const nav: NavItem[] =
+    me.role === "worker"
+      ? [
+          { href: "/today", label: "Today", icon: BookCheck },
+          { href: "/schedule", label: "Schedule", icon: CalendarClock },
+          ...(me.workerType === "permanent"
+            ? [{ href: "/expenses", label: "Expenses", icon: Receipt }]
+            : []),
+          { href: "/me", label: "Me", icon: UserRound },
+        ]
+      : [
+          ...office,
+          ...(me.role === "owner"
+            ? [{ href: "/reports", label: "Reports", icon: BarChart3 }]
+            : []),
+        ];
+  const more: NavItem[] =
+    me.role === "worker"
+      ? []
+      : [
+          { href: "/galleries", label: "Galleries", icon: Images },
+          { href: "/attendance", label: "Attendance", icon: ClipboardList },
+          { href: "/infrastructure", label: "Infrastructure", icon: Building2 },
+          ...(me.role === "owner"
+            ? [{ href: "/settings", label: "Settings", icon: Settings }]
+            : []),
+        ];
+  const mobileNav: NavItem[] =
+    me.role === "worker"
+      ? nav
+      : [
+          ...nav.filter((n) =>
+            ["/dashboard", "/calendar", "/rentals", "/accounts"].includes(
+              n.href,
+            ),
+          ),
+          { href: "/more", label: "More", icon: Menu },
+        ];
+  const active = (href: string) =>
+    path === href ||
+    path.startsWith(`${href}/`) ||
+    (href === "/more" && isMorePath(path, me.role)) ||
+    (path.startsWith("/bookings/") &&
+      href ===
+        (booking.data?.booking?.type === "rental"
+          ? "/rentals"
+          : "/calendar")) ||
+    (href === "/today" && path.startsWith("/assignment/"));
+  const sideLink = (n: NavItem) => (
+    <Link
+      key={n.href}
+      href={n.href}
+      aria-current={active(n.href) ? "page" : undefined}
+      className={clsx(
+        "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+        active(n.href)
+          ? "bg-white text-night shadow-sm"
+          : "text-white/70 hover:bg-white/10 hover:text-white",
+      )}
+    >
+      <n.icon size={23} />
+      {n.label}
     </Link>
   );
   return (
     <div className="min-h-dvh pb-20 lg:pb-0 lg:pl-60">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-night lg:flex">
-        <Link href="/" className="px-5 py-5"><Brand dark tag /></Link>
-        <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3">
-          {nav.map((n) => <SideLink key={n.href} n={n} />)}
+        <Link href="/" className="px-5 py-5">
+          <Brand dark tag />
+        </Link>
+        <nav
+          aria-label="Main"
+          className="flex-1 space-y-1 overflow-y-auto px-3"
+        >
+          {nav.map(sideLink)}
           {more.length > 0 && <div className="my-3 border-t border-white/10" />}
-          {more.map((n) => <SideLink key={n.href} n={n} />)}
+          {more.map(sideLink)}
         </nav>
         <div className="m-3 rounded-xl bg-white/10 p-3">
           <Link href="/me" className="flex items-center gap-2.5">
             <Avatar name={me.name} size="sm" />
-            <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-semibold text-white">{me.name}</span><span className="block truncate text-xs text-white/60">{roleLabel(me)}</span></span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-semibold text-white">
+                {me.name}
+              </span>
+              <span className="block truncate text-xs text-white/60">
+                {roleLabel(me)}
+              </span>
+            </span>
           </Link>
-          <button type="button" onClick={logout} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white"><LogOut size={19} />Log out</button>
+          <Logout className="mt-2 w-full text-white/80 hover:bg-white/10 hover:text-white" />
         </div>
       </aside>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur max-[360px]:gap-1 max-[360px]:px-2">
-        <Link href="/" aria-label="Evento home" className="flex min-h-11 items-center max-[360px]:[&_img]:hidden lg:hidden"><Brand /></Link>
-        <p className="hidden text-sm font-semibold text-muted lg:block">{fmtDate(istYmd())}</p>
+        <Link
+          href="/"
+          aria-label="Evento home"
+          className="flex min-h-11 items-center max-[360px]:[&_img]:hidden lg:hidden"
+        >
+          <Brand />
+        </Link>
+        <p className="hidden text-sm font-semibold text-muted lg:block">
+          {fmtDate(istYmd())}
+        </p>
         <div className="flex items-center gap-0.5">
-          <AlertBell user={me} />
-          <button type="button" aria-label="Log out" title="Log out" onClick={logout} className="flex size-11 items-center justify-center rounded-xl hover:bg-black/5 lg:hidden"><LogOut size={23} /></button>
+          <AlertBell />
+          <span className="lg:hidden">
+            <Logout iconOnly className="size-11 px-0" />
+          </span>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-6 lg:py-6">{children}</main>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 lg:px-6 lg:py-6">
+        {children}
+      </main>
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
         {mobileNav.map((n) => (
-          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={clsx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight max-[360px]:text-[11px]", active(n.href) ? "text-brand" : "text-muted")}>
-            <span className={clsx("flex h-8 w-12 items-center justify-center rounded-full", active(n.href) && "bg-brand-soft")}><n.icon size={24} /></span><span>{n.label}</span>
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={active(n.href) ? "page" : undefined}
+            className={clsx(
+              "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight max-[360px]:text-[11px]",
+              active(n.href) ? "text-brand" : "text-muted",
+            )}
+          >
+            <span
+              className={clsx(
+                "flex h-8 w-12 items-center justify-center rounded-full",
+                active(n.href) && "bg-brand-soft",
+              )}
+            >
+              <n.icon size={24} />
+            </span>
+            <span>{n.label}</span>
           </Link>
         ))}
       </nav>
-      <StorageWarning />
     </div>
   );
 }
-
-function AlertBell({ user }: { user: User }) {
-  const db = useDb();
-  const alerts = useMemo(() => alertsFor(db, user), [db, user]);
+function AlertBell() {
+  const q = usePages<Alert>("/alerts");
   const [open, setOpen] = useState(false);
-  const dismiss = useStore((s) => s.dismissAlert);
+  const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const count = q.data?.pages.reduce((n, p) => n + p.data.length, 0) ?? 0;
   return (
-    <div className="relative">
-      <button type="button" aria-label={`Alerts: ${alerts.length}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative flex size-11 items-center justify-center rounded-xl hover:bg-black/5">
+    <div ref={ref} className="relative">
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={`Alerts: ${count}${q.hasNextPage ? "+" : ""}`}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="relative flex size-11 items-center justify-center rounded-xl hover:bg-black/5"
+      >
         <Bell size={24} />
-        {alerts.length > 0 && <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[13px] font-bold text-white">{alerts.length}</span>}
+        {count > 0 && (
+          <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[13px] font-bold text-white">
+            {count}
+            {q.hasNextPage ? "+" : ""}
+          </span>
+        )}
       </button>
       {open && (
         <div className="fixed inset-x-3 top-14 z-40 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
-          <div className="border-b border-line px-4 py-3 text-sm font-bold">What needs attention</div>
-          <AlertList alerts={alerts} onDismiss={dismiss} />
+          <Alerts title="What needs attention" />
         </div>
       )}
     </div>
   );
-}
-
-const ALERT_ICON: Record<string, LucideIcon> = { "Not returned": TriangleAlert, "Stock conflict": TriangleAlert, "Low stock": PackageX, "Open check-in": Clock, Approval: UserCheck };
-
-export function AlertList({ alerts, onDismiss }: { alerts: AlertView[]; onDismiss?: (id: string) => void }) {
-  if (!alerts.length) return <p className="px-4 py-8 text-center text-sm text-muted">All clear. Nothing needs attention.</p>;
-  return (
-    <ul className="divide-y divide-line">
-      {alerts.map((a) => {
-        const Icon = ALERT_ICON[a.kind] ?? Bell;
-        return (
-          <li key={a.id} className="flex items-center gap-1 pr-2">
-            <Link href={a.href} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-paper">
-              <span className={clsx("flex size-9 shrink-0 items-center justify-center rounded-xl", a.level === "warn" ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}><Icon size={22} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{a.message}</span>
-                <span className="mt-0.5 flex items-center gap-0.5 text-xs font-semibold text-brand">{a.action}<ChevronRight size={16} /></span>
-              </span>
-            </Link>
-            {a.dismissable && onDismiss && <button type="button" onClick={() => onDismiss(a.id)} className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted underline">Dismiss</button>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function Pending({ name, onLogout }: { name: string; onLogout: () => void }) {
-  return (
-    <div className="flex min-h-dvh items-center justify-center p-6">
-      <div className="max-w-sm rounded-2xl border border-line bg-white p-6 text-center shadow-card">
-        <div className="mb-4 flex justify-center"><Brand /></div>
-        <h1 className="text-lg font-bold">Approval pending</h1>
-        <p className="mt-2 text-sm text-muted">Thanks, {name}. The Owner or Manager needs to approve your sign-up. You can use the app as soon as they do.</p>
-        <button type="button" onClick={onLogout} className="mt-4 min-h-11 text-sm font-semibold text-brand underline">Log out</button>
-      </div>
-    </div>
-  );
-}
-
-function StorageWarning() {
-  const [full, setFull] = useState(false);
-  useEffect(() => {
-    const on = () => setFull(true);
-    window.addEventListener("evento:storage-full", on);
-    return () => window.removeEventListener("evento:storage-full", on);
-  }, []);
-  if (!full) return null;
-  return <div role="alert" className="fixed inset-x-3 bottom-20 z-50 rounded-xl bg-ink px-4 py-3 text-sm text-white lg:left-64">This browser&apos;s demo storage is full, so recent changes won&apos;t survive a reload. Use Reset demo in Settings, or upload fewer photos.</div>;
 }

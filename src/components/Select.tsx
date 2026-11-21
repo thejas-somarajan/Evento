@@ -2,241 +2,505 @@
 
 import clsx from "clsx";
 import { Check, ChevronDown } from "lucide-react";
-import { Children, isValidElement, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
 import { createPortal } from "react-dom";
-
-export interface SelectProps {
-  value: string;
-  onValueChange: (value: string) => void;
-  children: ReactNode;
-  className?: string;
-  disabled?: boolean;
-  required?: boolean;
-  id?: string;
-  "aria-label"?: string;
-  "aria-labelledby"?: string;
-  "aria-describedby"?: string;
-}
+import { FieldContext } from "./FieldContext";
 
 type Option = { value: string; label: string; disabled: boolean };
-type Group = { label?: string; options: Option[] };
-type OptionProps = { value?: string; children?: ReactNode; disabled?: boolean; label?: string };
+type SelectProps = Omit<
+  SelectHTMLAttributes<HTMLSelectElement>,
+  "multiple" | "size" | "value" | "defaultValue"
+> & {
+  value?: string | number;
+  defaultValue?: string | number;
+};
 
-function optionText(children: ReactNode): string {
-  return Children.toArray(children).map((child) =>
-    typeof child === "string" || typeof child === "number" ? String(child) : ""
-  ).join("");
+function text(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number")
+        return String(child);
+      return isValidElement<{ children?: ReactNode }>(child)
+        ? text(child.props.children)
+        : "";
+    })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-function readOptions(children: ReactNode) {
-  const groups: Group[] = [];
-  const addOption = (props: OptionProps, group: Group, disabled = false) => {
-    const text = optionText(props.children);
-    group.options.push({ value: props.value ?? text, label: props.label ?? text, disabled: disabled || !!props.disabled });
-  };
+function readOptions(children: ReactNode, inheritedDisabled = false): Option[] {
+  const options: Option[] = [];
   Children.forEach(children, (child) => {
-    if (!isValidElement<OptionProps>(child)) return;
+    if (
+      !isValidElement<{
+        children?: ReactNode;
+        value?: string | number;
+        label?: string;
+        disabled?: boolean;
+      }>(child)
+    )
+      return;
     if (child.type === "option") {
-      let group = groups.at(-1);
-      if (!group || group.label !== undefined) {
-        group = { options: [] };
-        groups.push(group);
-      }
-      addOption(child.props, group);
-    }
-    if (child.type === "optgroup") {
-      const group: Group = { label: child.props.label, options: [] };
-      Children.forEach(child.props.children, (option) => {
-        if (isValidElement<OptionProps>(option) && option.type === "option") addOption(option.props, group, child.props.disabled);
+      const label = child.props.label ?? text(child.props.children);
+      options.push({
+        value: String(child.props.value ?? label),
+        label,
+        disabled: inheritedDisabled || !!child.props.disabled,
       });
-      groups.push(group);
+    } else if (child.type === Fragment || child.type === "optgroup") {
+      options.push(
+        ...readOptions(
+          child.props.children,
+          inheritedDisabled || !!child.props.disabled,
+        ),
+      );
     }
   });
-  return groups;
+  return options;
 }
 
+/** The visible control is custom; a hidden select preserves browser form semantics. */
 export function Select({
-  value, onValueChange, children, className, disabled, required, id: triggerId,
-  "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy,
+  children,
+  value,
+  defaultValue,
+  onChange,
+  onInvalid,
+  disabled,
+  required,
+  className,
+  id,
+  autoFocus,
+  style,
+  ...props
 }: SelectProps) {
-  const id = useId();
-  const listId = `${id}-list`;
-  const errorId = `${id}-error`;
-  const trigger = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const search = useRef({ text: "", time: 0 });
-  const [popupHost, setPopupHost] = useState<HTMLElement | null>(null);
-  const [active, setActive] = useState<string>();
+  const field = useContext(FieldContext);
+  const uid = useId();
+  const triggerId = id || `${uid}-select`;
+  const listId = `${uid}-options`;
+  const errorId = `${uid}-error`;
+  const options = useMemo(() => readOptions(children), [children]);
+  const [internal, setInternal] = useState(() =>
+    String(
+      defaultValue ??
+        options.find((option) => !option.disabled)?.value ??
+        options[0]?.value ??
+        "",
+    ),
+  );
+  const selectedValue = value === undefined ? internal : String(value);
+  const selectedIndex = options.findIndex(
+    (option) => option.value === selectedValue,
+  );
+  const selected = options[selectedIndex];
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const [invalid, setInvalid] = useState(false);
-  const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 0, above: false });
-  const groups = useMemo(() => readOptions(children), [children]);
-  const options = useMemo(() => groups.flatMap((group) => group.options), [groups]);
-  const enabled = options.filter((option) => !option.disabled && (!required || option.value !== ""));
-  const selected = options.find((option) => option.value === value);
-  const invalidSelection = invalid && required && !selected?.value;
-  const focused = enabled.find((option) => option.value === active);
-  const optionId = (option: Option) => `${id}-option-${options.indexOf(option)}`;
-  const open = !!popupHost && !disabled;
+  const [position, setPosition] = useState<CSSProperties | null>(null);
+  const placed = position !== null;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const native = useRef<HTMLSelectElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLSpanElement>(null);
+  const search = useRef("");
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const enabled = options.flatMap((option, index) =>
+    option.disabled ? [] : [index],
+  );
+  const labelId =
+    props["aria-labelledby"] ||
+    (!props["aria-label"] ? field?.labelId : undefined);
 
-  function place() {
-    const rect = trigger.current?.getBoundingClientRect();
-    if (!rect) return;
-    const margin = 8;
-    const gap = 5;
-    const viewportHeight = document.documentElement.clientHeight;
-    const viewportWidth = document.documentElement.clientWidth;
-    const roomBelow = viewportHeight - rect.bottom - margin - gap;
-    const roomAbove = rect.top - margin - gap;
-    const above = roomBelow < 240 && roomAbove > roomBelow;
-    setPosition({
-      left: Math.max(margin, Math.min(rect.left, viewportWidth - margin - rect.width)),
-      top: above ? rect.top - gap : rect.bottom + gap,
-      width: Math.min(rect.width, viewportWidth - margin * 2),
-      maxHeight: Math.max(0, Math.min(310, above ? roomAbove : roomBelow)),
-      above,
-    });
-  }
+  useLayoutEffect(() => {
+    if (
+      value === undefined &&
+      native.current &&
+      native.current.value !== internal
+    )
+      setInternal(native.current.value);
+    if (native.current?.validity.valid) setInvalid(false);
+  }, [children, value, internal]);
 
-  function reveal(next = enabled.find((option) => option.value === value) ?? enabled[0]) {
-    if (!trigger.current || disabled) return;
-    trigger.current.focus({ preventScroll: true });
-    search.current = { text: "", time: 0 };
+  useEffect(() => {
+    const select = native.current;
+    const form = select?.form;
+    if (!select || !form) return;
+    const reset = () =>
+      queueMicrotask(() => {
+        if (value === undefined) setInternal(select.value);
+        else select.value = String(value);
+        setInvalid(false);
+        setOpen(false);
+      });
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [value]);
+
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const button = trigger.current;
+      if (!button || button.matches(":disabled")) {
+        setOpen(false);
+        return;
+      }
+      const rect = button.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop || 0;
+      const viewportLeft = viewport?.offsetLeft || 0;
+      const height = viewport?.height || window.innerHeight;
+      const width = viewport?.width || window.innerWidth;
+      if (rect.bottom < viewportTop || rect.top > viewportTop + height) {
+        setOpen(false);
+        return;
+      }
+      const below = viewportTop + height - rect.bottom - 18;
+      const above = rect.top - viewportTop - 18;
+      const down =
+        below >= Math.min(options.length * 44 + 12, 180) || below >= above;
+      const menuWidth = Math.min(Math.max(rect.width, 180), width - 24);
+      setPosition({
+        position: "fixed",
+        left: Math.max(
+          viewportLeft + 12,
+          Math.min(rect.left, viewportLeft + width - menuWidth - 12),
+        ),
+        width: menuWidth,
+        maxHeight: Math.max(44, Math.min(320, down ? below : above)),
+        ...(down
+          ? { top: rect.bottom + 6 }
+          : { bottom: window.innerHeight - rect.top + 6 }),
+      });
+    };
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        !container.current?.contains(target) &&
+        !menu.current?.contains(target)
+      )
+        setOpen(false);
+    };
+    const close = () => setOpen(false);
     place();
-    setActive(next?.value);
-    setPopupHost(trigger.current.closest<HTMLElement>('[role="dialog"]') ?? document.body);
-  }
-
-  function choose(option: Option) {
-    if (option.disabled || (required && !option.value)) return;
-    setPopupHost(null);
-    setInvalid(false);
-    onValueChange(option.value);
-    trigger.current?.focus({ preventScroll: true });
-  }
+    document.addEventListener("pointerdown", outside, true);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    window.addEventListener("blur", close);
+    window.visualViewport?.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("scroll", place);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("blur", close);
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
+    };
+  }, [open, options.length]);
 
   useEffect(() => {
     if (!open) return;
-    const handlePointer = (event: PointerEvent) => {
-      if (event.target instanceof Node && !trigger.current?.contains(event.target) && !list.current?.contains(event.target)) {
-        setPopupHost(null);
-      }
-    };
-    const handleScroll = (event: Event) => {
-      if (!(event.target instanceof Node) || !list.current?.contains(event.target)) place();
-    };
-    document.addEventListener("pointerdown", handlePointer);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", handleScroll, true);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointer);
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", handleScroll, true);
-    };
-  }, [open]);
+    if (!options[active] || options[active].disabled) {
+      const current = options.findIndex(
+        (option) => option.value === selectedValue && !option.disabled,
+      );
+      setActive(current >= 0 ? current : (enabled[0] ?? -1));
+      return;
+    }
+    document
+      .getElementById(`${listId}-${active}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [open, active, options, selectedValue, listId, placed]);
 
-  useEffect(() => {
-    const option = open && list.current?.querySelector<HTMLElement>('[data-active="true"]');
-    if (!option || !list.current) return;
-    const container = list.current.getBoundingClientRect();
-    const rect = option.getBoundingClientRect();
-    if (rect.top < container.top) list.current.scrollTop -= container.top - rect.top;
-    if (rect.bottom > container.bottom) list.current.scrollTop += rect.bottom - container.bottom;
-  }, [active, open]);
+  function show(index?: number) {
+    if (trigger.current?.matches(":disabled")) return;
+    const current = options.findIndex(
+      (option) => option.value === selectedValue && !option.disabled,
+    );
+    setActive(index ?? (current >= 0 ? current : (enabled[0] ?? -1)));
+    setOpen(true);
+  }
 
-  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === "Escape" && open) {
+  function choose(index: number, focus = true) {
+    const option = options[index];
+    const select = native.current;
+    if (!option || option.disabled || !select || select.matches(":disabled"))
+      return;
+    if (option.value !== selectedValue) {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    setOpen(false);
+    setInvalid(false);
+    search.current = "";
+    if (focus) trigger.current?.focus({ preventScroll: true });
+  }
+
+  function keyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const key = event.key;
+    if (key === "Escape" && open) {
       event.preventDefault();
       event.stopPropagation();
-      setPopupHost(null);
-      trigger.current?.focus({ preventScroll: true });
+      setOpen(false);
+      search.current = "";
       return;
     }
-    if (event.key === "Tab") {
-      setPopupHost(null);
+    if (key === "Tab") {
+      if (open) {
+        if (active >= 0) choose(active, false);
+        setOpen(false);
+      }
       return;
     }
-    if (event.key === "Enter" || event.key === " ") {
+    if (
+      ["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"].includes(
+        key,
+      )
+    ) {
       event.preventDefault();
-      if (!open) reveal();
-      else if (focused) choose(focused);
+      if (event.altKey && key === "ArrowUp" && open) {
+        choose(active);
+        return;
+      }
+      if (key === "Home") show(enabled[0]);
+      else if (key === "End") show(enabled.at(-1));
+      else if (!open) show();
+      else {
+        const step =
+          key === "PageDown"
+            ? 10
+            : key === "PageUp"
+              ? -10
+              : key === "ArrowDown"
+                ? 1
+                : -1;
+        const next = Math.min(
+          enabled.length - 1,
+          Math.max(0, enabled.indexOf(active) + step),
+        );
+        setActive(enabled[next] ?? -1);
+      }
       return;
     }
-    const current = focused ? enabled.indexOf(focused) : -1;
-    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    if (key === "Enter" || key === " ") {
       event.preventDefault();
-      const last = enabled.length - 1;
-      const index = event.key === "Home" ? 0 : event.key === "End" ? last
-        : event.key === "ArrowDown" ? Math.min(last, current + 1) : Math.max(0, current - 1);
-      if (open) setActive(enabled[index]?.value);
-      else if (event.key === "Home" || event.key === "End") reveal(enabled[index]);
-      else reveal();
+      if (open) choose(active);
+      else show();
       return;
     }
-    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
-    const char = event.key.toLocaleLowerCase();
-    const now = Date.now();
-    const previous = now - search.current.time < 650 ? search.current.text : "";
-    const prefix = previous === char ? char : previous + char;
-    const start = previous && previous !== char ? Math.max(0, current) : current + 1;
-    const ordered = [...enabled.slice(start), ...enabled.slice(0, start)];
-    const match = ordered.find((option) => option.label.toLocaleLowerCase().startsWith(prefix));
-    if (!open) reveal(match);
-    search.current = { text: prefix, time: now };
-    if (open && match) setActive(match.value);
-    event.preventDefault();
+    if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      clearTimeout(searchTimer.current);
+      search.current += key.toLocaleLowerCase();
+      const letters = Array.from(search.current);
+      const query = letters.every((letter) => letter === letters[0])
+        ? letters[0]
+        : search.current;
+      const start = query.length === 1 ? active + 1 : 0;
+      const ordered = [
+        ...options.map((_, index) => index).slice(start),
+        ...options.map((_, index) => index).slice(0, start),
+      ];
+      const match = ordered.find(
+        (index) =>
+          !options[index].disabled &&
+          options[index].label.toLocaleLowerCase().startsWith(query),
+      );
+      if (match !== undefined) show(match);
+      searchTimer.current = setTimeout(() => {
+        search.current = "";
+      }, 700);
+    }
   }
 
   return (
-    <span className={clsx("relative block min-w-0", className?.includes("w-auto") ? "w-auto" : "w-full", className)}>
-      <button ref={trigger} id={triggerId} type="button" role="combobox" disabled={disabled}
-        aria-label={ariaLabel} aria-labelledby={labelledBy} aria-describedby={[describedBy, invalidSelection && errorId].filter(Boolean).join(" ") || undefined}
-        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
-        aria-activedescendant={open && focused ? optionId(focused) : undefined}
-        aria-required={required} aria-invalid={invalidSelection || undefined}
-        className={clsx("flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border bg-card px-3 py-1.5 text-left text-base transition-colors hover:border-brand/40 disabled:cursor-not-allowed disabled:bg-paper disabled:text-faint",
-          invalidSelection ? "border-danger" : open ? "border-brand ring-2 ring-brand/20" : "border-line")}
-        onClick={() => open ? setPopupHost(null) : reveal()} onKeyDown={onKeyDown}
-        onBlur={(event) => { if (event.relatedTarget) setPopupHost(null); }}>
-        <span className="min-w-0 truncate">{selected?.label || "Choose an option"}</span>
-        <ChevronDown size={17} aria-hidden="true" className={clsx("shrink-0 text-brand transition-transform", open && "rotate-180")} />
+    <span ref={container} className="block min-w-0">
+      <button
+        ref={trigger}
+        id={triggerId}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={
+          open && active >= 0 ? `${listId}-${active}` : undefined
+        }
+        aria-label={props["aria-label"]}
+        aria-labelledby={labelId}
+        aria-describedby={
+          [
+            props["aria-describedby"] || field?.hintId,
+            invalid ? errorId : undefined,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+        aria-required={required || undefined}
+        aria-invalid={invalid || props["aria-invalid"] || undefined}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        title={selected?.label}
+        style={style}
+        onKeyDown={keyDown}
+        onClick={(event) => {
+          event.preventDefault();
+          if (open) setOpen(false);
+          else show();
+        }}
+        className={clsx(
+          "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2 text-left text-base text-ink outline-none transition-colors hover:border-brand/40 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:bg-paper disabled:text-faint",
+          invalid
+            ? "border-danger"
+            : open
+              ? "border-brand ring-2 ring-brand/15"
+              : "border-line",
+          className,
+        )}
+      >
+        <span
+          className={clsx(
+            "min-w-0 truncate",
+            !selected || selected.disabled ? "text-muted" : "",
+          )}
+        >
+          {selected?.label || "Choose…"}
+        </span>
+        <ChevronDown
+          size={18}
+          aria-hidden="true"
+          className={clsx(
+            "shrink-0 text-muted transition-transform motion-reduce:transition-none",
+            open && "rotate-180 text-brand",
+          )}
+        />
       </button>
-      <select hidden aria-hidden="true" tabIndex={-1} value={selected?.value ?? ""} required={required} disabled={disabled}
-        onChange={(event) => onValueChange(event.currentTarget.value)} onInvalid={(event) => {
+      <select
+        {...props}
+        ref={native}
+        id={`${triggerId}-native`}
+        hidden
+        aria-hidden="true"
+        aria-label={undefined}
+        aria-labelledby={undefined}
+        aria-describedby={undefined}
+        tabIndex={-1}
+        disabled={disabled}
+        required={required}
+        value={value}
+        defaultValue={value === undefined ? defaultValue : undefined}
+        onChange={(event) => {
+          if (value === undefined) setInternal(event.currentTarget.value);
+          setInvalid(false);
+          onChange?.(event);
+        }}
+        onInvalid={(event) => {
           event.preventDefault();
           setInvalid(true);
-          const firstInvalid = event.currentTarget.form?.querySelector("input:invalid, select:invalid, textarea:invalid");
-          if (firstInvalid === event.currentTarget) trigger.current?.focus();
-        }}>
-        {!options.some((option) => option.value === "") && <option value="" />}
+          setOpen(false);
+          if (
+            event.currentTarget.form?.querySelector(
+              "input:invalid, select:invalid, textarea:invalid",
+            ) === event.currentTarget
+          )
+            queueMicrotask(() => trigger.current?.focus());
+          onInvalid?.(event);
+        }}
+      >
         {children}
       </select>
-      {invalidSelection && <span id={errorId} className="mt-1 block text-xs text-danger" role="alert">Choose an option.</span>}
-      {open && createPortal(
-        <div ref={list} id={listId} role="listbox" aria-label={ariaLabel} aria-labelledby={labelledBy}
-          className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-line bg-card p-1 shadow-lg"
-          style={{ left: position.left, top: position.top, width: position.width, maxHeight: position.maxHeight,
-            transform: position.above ? "translateY(-100%)" : undefined }}>
-          {groups.map((group, index) => (
-            <div key={index} role={group.label ? "group" : undefined} aria-label={group.label}>
-              {group.label && <div aria-hidden="true" className="px-3 pb-1 pt-2 text-xs font-bold text-muted">{group.label}</div>}
-              {group.options.map((option) => {
-                const unavailable = option.disabled || (required && !option.value);
-                return (
-                  <div key={option.value} id={optionId(option)} role="option" aria-selected={value === option.value}
-                    aria-disabled={unavailable || undefined} data-active={focused === option}
-                    className={clsx("flex min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-sm",
-                      unavailable ? "cursor-default text-faint" : "cursor-pointer hover:bg-paper",
-                      focused === option && "bg-brand-soft font-semibold text-brand")}
-                    onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option)}>
-                    <span className="min-w-0 flex-1 break-words">{option.label}</span>
-                    {value === option.value && <Check size={17} aria-hidden="true" className="shrink-0 text-brand" />}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>, popupHost,
+      {invalid && (
+        <span id={errorId} className="mt-1 block text-xs text-danger">
+          Choose an option to continue.
+        </span>
       )}
+      {open &&
+        position &&
+        createPortal(
+          <div
+            ref={menu}
+            id={listId}
+            role="listbox"
+            aria-label={
+              props["aria-label"] ? `${props["aria-label"]} options` : undefined
+            }
+            aria-labelledby={
+              props["aria-label"] ? undefined : labelId || triggerId
+            }
+            style={position}
+            className="z-[80] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-1.5 shadow-xl"
+          >
+            {options.map((option, index) => (
+              <div
+                key={`${option.value}-${index}`}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === selectedIndex}
+                aria-disabled={option.disabled || undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onPointerMove={(event) => {
+                  if (event.pointerType !== "touch" && !option.disabled)
+                    setActive(index);
+                }}
+                onClick={(event) => {
+                  event.preventDefault();
+                  choose(index);
+                }}
+                className={clsx(
+                  "flex min-h-11 select-none items-center gap-2 rounded-lg px-3 py-2.5 text-sm",
+                  option.disabled
+                    ? "cursor-not-allowed text-faint"
+                    : index === selectedIndex
+                      ? "cursor-pointer bg-brand-soft font-semibold text-brand"
+                      : "cursor-pointer text-ink",
+                  active === index &&
+                    !option.disabled &&
+                    "bg-brand-soft/70 ring-1 ring-inset ring-brand/20",
+                )}
+              >
+                <span className="min-w-0 flex-1 break-words">
+                  {option.label}
+                </span>
+                {index === selectedIndex && !option.disabled && (
+                  <Check
+                    size={17}
+                    className="shrink-0 text-brand"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+            ))}
+            {!enabled.length && (
+              <p className="px-3 py-3 text-sm text-muted">
+                No options available.
+              </p>
+            )}
+          </div>,
+          document.body,
+        )}
     </span>
   );
 }

@@ -1,0 +1,81 @@
+{
+  "title": "Hidden features register",
+  "recordedOn": "2026-11-21",
+  "displayDate": "21 November 2026",
+  "version": 2,
+  "entries": [
+    {
+      "id": "HF-001",
+      "kind": "paused",
+      "name": "Individual stock tracking",
+      "status": "Temporarily hidden in the frontend",
+      "reason": "Simplify stock setup, booking inputs and returns. Users enter quantities without choosing tracking modes, assigning item codes or selecting individual units.",
+      "switch": "src/lib/features.ts: individualStockTracking = false",
+      "hiddenControls": [
+        "Stock creation: individual-tracking checkbox. New items always send isSerialised: false with openingQty.",
+        "Stock details: individual unit list, unit codes/labels, add-unit form and per-unit repair/write-off actions.",
+        "Booking stock: individual-item choices in the allocation picker, unit selection checkboxes and serialized-unit badges.",
+        "Returns: per-unit returned/damaged/missing selectors and individual identifiers. Quantity-based returns remain available."
+      ],
+      "simplifiedFlow": "Create stock with a name, category, counting unit and Starting quantity. For 50 chairs: Counted in = pcs; Starting quantity = 50. Numeric-only counting units are rejected with a helpful message.",
+      "existingRecords": "Existing individually tracked items remain visible. Metadata, photos and retire/restore actions remain available, but quantity adjustment and new allocations of these items are unavailable. Existing allocations retain dispatch/removal actions. Full undamaged returns can still be submitted; damaged/missing outcomes for those older allocations are unavailable in the simplified screen.",
+      "dataImpact": "Frontend-only change. No existing stock, units, allocations or history were converted, deleted or replaced. Backend endpoints and generated API schemas remain intact. The current API has no tracking-mode conversion operation.",
+      "restore": [
+        "Set individualStockTracking to true in src/lib/features.ts, then rebuild the frontend.",
+        "Verify quantity and individual stock creation, unit codes/labels, available-unit allocation, dispatch and per-unit repair actions.",
+        "Verify full returns and damaged/missing returns with correct unit identities, balanced counts and photo evidence. Update tests that intentionally assert the simplified view.",
+        "Mark this entry restored, record the date and reason, regenerate the PDF, and complete deployment checks. Any conversion of existing stock needs separate backend support."
+      ],
+      "verification": "Regression scenarios cover a 50-item opening quantity, hidden legacy controls without unit requests, quantity-only booking allocation, and full legacy returns without showing individual identifiers."
+    },
+    {
+      "id": "HF-002",
+      "kind": "unsupported",
+      "name": "Profile-photo upload during signup",
+      "status": "Previously omitted - awaiting backend support",
+      "reason": "The checked-in v1.2 contract has no profile upload purpose or profile-photo attachment operation. The signup photo control was removed during API integration.",
+      "restore": "Add a supported upload purpose and attachment endpoint, refresh the contract/types, then restore the signup photo control and verify account/photo permissions. This is not controlled by HF-001's switch."
+    },
+    {
+      "id": "HF-003",
+      "kind": "unsupported",
+      "name": "Audit-history viewer",
+      "status": "Previously omitted - awaiting backend support",
+      "reason": "The checked-in v1.2 contract has no audit-log reader endpoint. The prototype viewer was removed during API integration.",
+      "restore": "Provide an authorized audit-history API with response schemas and pagination, then rebuild and test the viewer. This is not controlled by HF-001's switch."
+    },
+    {
+      "id": "HF-004",
+      "kind": "paused",
+      "recordedOn": "2026-11-21",
+      "name": "Duplicate booking Date shortcut",
+      "status": "Hidden in event and rental forms",
+      "reason": "Avoid asking for the same date twice. The standalone Date field duplicates the calendar date already included in Start date and time.",
+      "switch": "src/lib/features.ts: standaloneBookingDate = false",
+      "hiddenControls": [
+        "The separate Date-only input in new event and rental bookings.",
+        "The same Date-only shortcut in event and rental edit dialogs. Start date and time, End date and time and Slot remain available."
+      ],
+      "simplifiedFlow": "Choose Start date and time and End date and time. Calendar-selected dates still prefill Start. Slot presets use the current Start date and preserve a multi-day End date. Moving the Start day shifts the End day by the same amount, retaining the end time and day span.",
+      "existingRecords": "Existing bookings keep their saved start and end timestamps. Opening an edit form does not change those values. Both event and rental booking forms use the same simplified controls.",
+      "dataImpact": "Frontend-only simplification. The Date shortcut has no separate API field. Requests still send startAt and endAt as UTC timestamps, with the same slot and booking payload. No records or backend schemas are migrated.",
+      "restore": [
+        "Set standaloneBookingDate to true in src/lib/features.ts and rebuild.",
+        "Verify the restored Date shortcut mirrors the date in Start rather than storing a second independent date.",
+        "Verify event and rental creation/editing, calendar prefills, slot defaults, multi-day ranges and UTC payloads. Retain this entry as history when restoring."
+      ],
+      "verification": "Desktop and mobile checks cover event/rental creation and editing without the extra Date field, start-day changes, multi-day End preservation, slot presets and UTC request bodies.",
+      "sectionTitle": "Booking form simplification",
+      "summary": "A single start date replaces the duplicate Date shortcut."
+    }
+  ],
+  "scope": "This register records the current stock simplification, the hidden duplicate booking Date shortcut, and two previously omitted controls. HF-002 and HF-003 await backend support. Owner bootstrap remains an infrastructure operation by design.",
+  "maintenance": "Add a dated entry whenever another feature is hidden. Record the affected screens, reason, data impact, dependencies and restoration checks. Update status and kind (paused, unsupported or restored) when restored, retain the entry as history, and regenerate this PDF.",
+  "sources": [
+    "Docs/hidden-features.json (editable register)",
+    "src/lib/features.ts (temporary UI switch)",
+    "src/components/live/stock.tsx and bookings.tsx (gated screens)",
+    "src/components/BookingForm.tsx (shared event/rental date controls)",
+    "Docs/integration-v1.2.md and Docs/openapi-v1.2.json (contract context)"
+  ]
+}

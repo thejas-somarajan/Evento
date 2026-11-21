@@ -5,3 +5,9 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 .claude
+
+.env*
+!.env.example
+playwright-report/
+test-results/
+tmp/pdfs/
