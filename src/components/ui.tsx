@@ -25,7 +25,7 @@ import {
 type Variant =
   "primary" | "secondary" | "soft" | "ghost" | "danger" | "success";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white shadow-sm hover:bg-brand-dark",
+  primary: "bg-night text-white shadow-sm hover:bg-black",
   success: "bg-ok text-white shadow-sm hover:bg-emerald-800",
   secondary: "bg-white text-ink border border-line hover:bg-paper",
   soft: "border border-brand/15 bg-brand-soft text-brand hover:border-brand/30 hover:bg-brand/15",

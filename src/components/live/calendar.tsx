@@ -148,9 +148,12 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                     title: `${b.type === "rental" ? "RENTAL" : "EVENT"} · ${b.title}`,
                     start: isoToInput(b.startAt),
                     end: isoToInput(b.endAt),
-                    classNames: [`st-${b.status}`],
+                    classNames: [`st-${b.status}`, `kind-${b.type}`],
                     extendedProps: { kind: "booking" },
-                    backgroundColor: b.type === "event" ? "#4338ca" : "#0f766e",
+                    backgroundColor:
+                      b.type === "event"
+                        ? "var(--color-brand)"
+                        : "var(--color-rental)",
                   })),
                   ...(q.data?.approvedLeave || []).map((l) => ({
                     id: `${l.userId}-${l.fromDate}-${l.toDate}`,

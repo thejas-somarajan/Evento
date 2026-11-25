@@ -6,8 +6,8 @@ import { inr } from "@/lib/format";
 import type { Schema } from "@/lib/api/types";
 import { monthLabel } from "@/lib/time";
 
-const INCOME = "#5b4fe8",
-  EXPENSE = "#ee8a3c";
+const INCOME = "var(--color-chart-primary)",
+  EXPENSE = "var(--color-chart-secondary)";
 const compact = (paise: number) =>
   paise < 10000
     ? inr(paise)

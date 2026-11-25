@@ -157,8 +157,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       className={clsx(
         "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
         active(n.href)
-          ? "bg-white text-night shadow-sm"
-          : "text-white/70 hover:bg-white/10 hover:text-white",
+          ? "bg-brand-soft text-brand shadow-sm"
+          : "text-muted hover:bg-brand-soft hover:text-brand",
       )}
     >
       <n.icon size={23} />
@@ -167,31 +167,31 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
   return (
     <div className="min-h-dvh pb-20 lg:pb-0 lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-night lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-card shadow-card lg:flex">
         <Link href="/" className="px-5 py-5">
-          <Brand dark tag />
+          <Brand tag />
         </Link>
         <nav
           aria-label="Main"
           className="flex-1 space-y-1 overflow-y-auto px-3"
         >
           {nav.map(sideLink)}
-          {more.length > 0 && <div className="my-3 border-t border-white/10" />}
+          {more.length > 0 && <div className="my-3 border-t border-line" />}
           {more.map(sideLink)}
         </nav>
-        <div className="m-3 rounded-xl bg-white/10 p-3">
+        <div className="m-3 rounded-xl bg-paper p-3">
           <Link href="/me" className="flex items-center gap-2.5">
             <Avatar name={me.name} size="sm" />
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-semibold text-white">
+              <span className="block truncate text-sm font-semibold text-ink">
                 {me.name}
               </span>
-              <span className="block truncate text-xs text-white/60">
+              <span className="block truncate text-xs text-muted">
                 {roleLabel(me)}
               </span>
             </span>
           </Link>
-          <Logout className="mt-2 w-full text-white/80 hover:bg-white/10 hover:text-white" />
+          <Logout className="mt-2 w-full text-muted hover:bg-brand-soft hover:text-brand" />
         </div>
       </aside>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur max-[360px]:gap-1 max-[360px]:px-2">

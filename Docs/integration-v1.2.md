@@ -22,6 +22,10 @@ Generated types come from `openapi-v1.2.json`, refreshed from staging on 2026-11
 
 The visual reference is commit `54aa57d` (18 November 2026), including its inherited shared theme and earlier screens. The API-connected checkout was based on `19c70b2`; replacing its prototype routes lost the later layouts. The restoration adapts the reference components to current response schemas and server capabilities. It does not restore the prototype store, demo records, client-side permission calculations or operational calculations.
 
+The main UI palette was updated on 25 November 2026 to the user's gold-and-white reference: white surfaces, warm gold accents and focus states, charcoal text and primary actions, and gold/silver chart series. Shared tokens live in `src/app/globals.css`; calendars, galleries, stock legends and app icons use the same palette. Logo paths and icon dimensions are retained. This update changes presentation colours and shadows while preserving the page structure, typography, spacing, navigation, responsive breakpoints and workflows. Semantic success/error colours remain available for operational feedback.
+
+Theme validation passed 74 unit tests, all 152 production desktop/mobile browser checks, type checking, formatting, production build and whitespace checks. Global/gallery CSS layout declarations and logo geometry were compared with the prior version. Core text/background combinations meet a 4.5:1 contrast ratio. Desktop/mobile screenshots were reviewed for the dashboard, worker home, accounts and sign-in screens.
+
 | Reference area | Restored live implementation |
 | --- | --- |
 | Shared theme, authentication, branding, cards, fields and tabs | Existing colour tokens, local font, split login layout, sidebar, rounded controls and typography retained; async buttons, friendly errors and custom select preserved |

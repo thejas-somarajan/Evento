@@ -142,11 +142,11 @@ export function StockPage() {
             action={
               <span className="flex gap-3 text-xs text-muted">
                 <span className="flex items-center gap-1.5">
-                  <i className="size-2.5 rounded-sm bg-[#5b4fe8]" />
+                  <i className="size-2.5 rounded-sm bg-chart-primary" />
                   Free
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <i className="size-2.5 rounded-sm bg-[#ee8a3c]" />
+                  <i className="size-2.5 rounded-sm bg-chart-secondary" />
                   Held
                 </span>
               </span>
@@ -211,13 +211,13 @@ export function StockPage() {
                           >
                             {ready && free > 0 && (
                               <div
-                                className="rounded-full bg-[#5b4fe8]"
+                                className="rounded-full bg-chart-primary"
                                 style={{ width: `${(free / total) * 100}%` }}
                               />
                             )}
                             {ready && held > 0 && (
                               <div
-                                className="rounded-full bg-[#ee8a3c]"
+                                className="rounded-full bg-chart-secondary"
                                 style={{ width: `${(held / total) * 100}%` }}
                               />
                             )}

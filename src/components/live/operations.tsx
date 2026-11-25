@@ -130,18 +130,18 @@ export function DashboardPage() {
   if (me?.role === "worker") return <NotAllowed />;
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl bg-night p-5 text-white shadow-card sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl bg-card p-5 text-ink shadow-card sm:p-6">
         <div
           aria-hidden
-          className="absolute -right-16 -top-20 size-64 rounded-full bg-brand/70 blur-3xl"
+          className="absolute -right-16 -top-20 size-64 rounded-full bg-spark/20 blur-3xl"
         />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-sm text-white/70">{fmtDate(istYmd())}</p>
+            <p className="text-sm text-muted">{fmtDate(istYmd())}</p>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
               Hello, {me?.name.split(" ")[0]}
             </h1>
-            <p className="mt-1 text-sm text-white/80">
+            <p className="mt-1 text-sm text-muted">
               {q.data
                 ? `${q.data.bookings.length} bookings today. ${q.data.openAlertCount ? `${q.data.openAlertCount} things need your attention.` : "Nothing needs your attention right now."}`
                 : "Your day at a glance."}

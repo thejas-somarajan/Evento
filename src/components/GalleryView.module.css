@@ -1,8 +1,8 @@
 .page {
   min-height: 100dvh;
   padding: 28px;
-  background: #f2f2f2;
-  color: #101010;
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 .canvas {
@@ -31,7 +31,7 @@
   text-decoration: none;
 }
 
-.headerDate { color: #444; }
+.headerDate { color: var(--color-muted); }
 .navigation { display: flex; align-items: center; gap: 26px; }
 .navigation a { text-decoration: none; }
 .navigation a:hover, .footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -46,7 +46,7 @@
   list-style: none;
 }
 .menuTrigger::-webkit-details-marker { display: none; }
-.menuTrigger:hover, .menu[open] .menuTrigger { background: #f2f2f2; }
+.menuTrigger:hover, .menu[open] .menuTrigger { background: var(--color-paper); }
 .menuLinks {
   position: absolute;
   z-index: 10;
@@ -54,20 +54,20 @@
   right: 0;
   width: 180px;
   padding: 8px;
-  border: 1px solid #eaeaea;
+  border: 1px solid var(--color-line);
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 12px 30px rgb(0 0 0 / 9%);
 }
 .menuLinks a { display: block; padding: 12px; border-radius: 8px; }
-.menuLinks a:hover { background: #f5f5f5; text-decoration: none; }
+.menuLinks a:hover { background: var(--color-brand-soft); text-decoration: none; }
 
 .intro { padding-block: 88px 42px; }
 .eyebrow {
   display: inline-flex;
   padding: 5px 10px;
   border-radius: 99px;
-  background: #f5f5f5;
+  background: var(--color-brand-soft);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -111,7 +111,7 @@
   padding: 0;
   border: 0;
   border-radius: 14px;
-  background: #f0efec;
+  background: var(--color-line);
   cursor: zoom-in;
 }
 .photo img {
@@ -122,8 +122,8 @@
   transition: transform 400ms ease;
 }
 .photo:hover img { transform: scale(1.025); }
-.page :is(a, button, summary):focus-visible { outline: 2px solid #101010; outline-offset: 4px; }
-.empty { padding: 80px 20px; border-radius: 14px; background: #f7f7f7; font-size: 14px; text-align: center; }
+.page :is(a, button, summary):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; }
+.empty { padding: 80px 20px; border-radius: 14px; background: var(--color-paper); font-size: 14px; text-align: center; }
 .footer {
   display: flex;
   align-items: flex-end;
@@ -133,7 +133,7 @@
   scroll-margin-top: 24px;
 }
 .footerTitle { margin: 0 0 6px; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
-.footerDetails, .sampleNote { margin: 0; color: #666; font-size: 11px; line-height: 1.8; }
+.footerDetails, .sampleNote { margin: 0; color: var(--color-muted); font-size: 11px; line-height: 1.8; }
 .sampleNote { margin-top: 8px; }
 .footer a { flex-shrink: 0; font-size: 12px; text-decoration: none; }
 
@@ -147,15 +147,15 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: #111;
+  background: var(--color-night);
   color: #fff;
 }
-.viewer::backdrop { background: #111; }
+.viewer::backdrop { background: var(--color-night); }
 .viewerContent { display: flex; height: 100%; flex-direction: column; }
 .viewerHeader { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; font-size: 13px; }
 .viewerHeader p { margin: 0; }
 .viewerButton { display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
-.viewerButton:hover { background: #333; }
+.viewerButton:hover { background: var(--color-muted); }
 .viewer :is(button):focus-visible { outline-color: #fff; }
 .viewerImage { position: relative; display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; padding: 0 64px 24px; }
 .viewerImage img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
