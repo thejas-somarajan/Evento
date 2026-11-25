@@ -200,7 +200,7 @@ export function AttendanceHistory({
                   className={clsx(
                     "tnum flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-2 text-xs sm:min-h-20 sm:rounded-xl",
                     day === date
-                      ? "bg-brand text-white"
+                      ? "bg-gold text-ink"
                       : day === today
                         ? "bg-brand-soft text-brand ring-1 ring-inset ring-brand/30"
                         : day.slice(0, 7) === month

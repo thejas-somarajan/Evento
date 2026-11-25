@@ -1991,6 +1991,170 @@ test("accounts redesign keeps chart, categories, summaries and month-aware drill
   ).toContainText("Oct 2026");
 });
 
+test("booking calendar counts every selected-day booking across IST boundaries", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-25T06:00:00Z") });
+  const bookings = [
+    {
+      ...booking,
+      id: "lunch",
+      title: "Wedding lunch",
+      startAt: "2026-11-25T06:00:00Z",
+      endAt: "2026-11-25T12:00:00Z",
+    },
+    {
+      ...booking,
+      id: "rental",
+      type: "rental",
+      title: "Chair rental",
+      startAt: "2026-11-25T12:00:00Z",
+      endAt: "2026-11-26T12:00:00Z",
+    },
+    {
+      ...booking,
+      id: "overnight",
+      title: "Overnight setup",
+      startAt: "2026-11-24T18:00:00Z",
+      endAt: "2026-11-25T18:30:00Z",
+    },
+    {
+      ...booking,
+      id: "cancelled",
+      status: "cancelled",
+      title: "Cancelled party",
+      startAt: "2026-11-25T06:00:00Z",
+      endAt: "2026-11-25T12:00:00Z",
+    },
+  ];
+  await mockApi(page, {
+    respond: (path) =>
+      path === "/calendar"
+        ? {
+            data: {
+              bookings,
+              approvedLeave: [
+                {
+                  userId: "crew",
+                  name: "Crew leave",
+                  fromDate: "2026-11-25",
+                  toDate: "2026-11-26",
+                },
+              ],
+            },
+          }
+        : undefined,
+  });
+  await page.goto("/calendar");
+  const dates = page.getByRole("group", { name: "Booking dates for Nov 2026" });
+  await expect(dates.getByRole("button")).toHaveCount(35);
+  const selected = dates.getByRole("button", {
+    name: "Wed 25 Nov 2026, 3 bookings, approved leave",
+    exact: true,
+  });
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(selected).toContainText("3");
+  const list = page.getByRole("list", { name: "Bookings on selected date" });
+  await expect(list.getByRole("link")).toHaveCount(3);
+  await expect(list.getByRole("link").first()).toContainText("Overnight setup");
+  await expect(page.getByText("Cancelled party")).toHaveCount(0);
+  await expect(page.getByText("Crew leave", { exact: true })).toBeVisible();
+  await captureDesign(page, "calendar");
+  // The midnight end belongs only to the preceding IST day, even without milliseconds.
+  await dates
+    .getByRole("button", {
+      name: "Thu 26 Nov 2026, 1 booking, approved leave",
+      exact: true,
+    })
+    .press("Enter");
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(list.getByRole("link")).toHaveCount(1);
+  await expect(list.getByRole("link")).toHaveAttribute(
+    "href",
+    "/bookings/rental?calendarDate=2026-11-26",
+  );
+  await expect(
+    page.getByRole("link", { name: "Add booking", exact: true }),
+  ).toHaveAttribute("href", "/bookings/new?date=2026-11-26");
+  await dates
+    .getByRole("button", { name: "Fri 27 Nov 2026, 0 bookings", exact: true })
+    .click();
+  await expect(list).toHaveCount(0);
+  await expect(
+    page.getByText("No bookings or approved leave.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Crew leave", { exact: true })).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("booking month navigation requests the entire visible grid and selects dates without creating", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-25T06:00:00Z") });
+  const ranges: URLSearchParams[] = [];
+  page.on("request", (req) => {
+    if (req.url().startsWith(API + "/calendar?"))
+      ranges.push(new URL(req.url()).searchParams);
+  });
+  await mockApi(page);
+  await page.goto("/calendar");
+  await expect(
+    page.getByRole("group", { name: "Booking dates for Nov 2026" }),
+  ).toBeVisible();
+  expect(
+    ranges.some(
+      (r) => r.get("from") === "2026-11-01" && r.get("to") === "2026-12-05",
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "Next month", exact: true }).click();
+  await expect(
+    page.getByRole("group", { name: "Booking dates for Dec 2026" }),
+  ).toBeVisible();
+  expect(
+    ranges.some(
+      (r) => r.get("from") === "2026-11-29" && r.get("to") === "2027-01-02",
+    ),
+  ).toBe(true);
+  await expect(
+    page.getByRole("button", {
+      name: "Tue 1 Dec 2026, 0 bookings",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Sat 2 Jan 2027, 0 bookings", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(
+    page.getByRole("group", { name: "Booking dates for Jan 2027" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "+ New booking", exact: true }),
+  ).toHaveAttribute("href", "/bookings/new?date=2027-01-02");
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(
+    page.getByRole("button", {
+      name: "Wed 25 Nov 2026, 0 bookings",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Jump to date", { exact: true }).fill("2028-02-29");
+  const leapDates = page.getByRole("group", {
+    name: "Booking dates for Feb 2028",
+  });
+  await expect(leapDates.getByRole("button")).toHaveCount(35);
+  await expect(
+    leapDates.getByRole("button", {
+      name: "Tue 29 Feb 2028, 0 bookings",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
 test("attendance redesign preserves overnight shifts, date navigation and correction actions", async ({
   page,
 }) => {

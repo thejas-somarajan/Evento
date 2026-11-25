@@ -26,11 +26,19 @@ The main UI palette was updated on 25 November 2026 to the user's gold-and-white
 
 Theme validation passed 74 unit tests, all 152 production desktop/mobile browser checks, type checking, formatting, production build and whitespace checks. Global/gallery CSS layout declarations and logo geometry were compared with the prior version. Core text/background combinations meet a 4.5:1 contrast ratio. Desktop/mobile screenshots were reviewed for the dashboard, worker home, accounts and sign-in screens.
 
+The subsequent theme revision replaces the brown/brass fills with saturated yellow-gold (`#e8ba2b`) on primary actions, active navigation, tabs, calendar selections and card icons. Charcoal labels provide contrast on these brighter fills, while small text and focus indicators use a deeper yellow-gold. Surfaces and borders are more neutral white, and the existing icon artwork uses a brighter gold gradient. Layout, typography and workflows are retained. The user approved this revision for GitHub publication on 25 November 2026.
+
+Secondary action buttons, including the dashboard's New booking action, use a darker gold fill (`#d5a71d`) and a visible gold border to stand out on light surfaces. Soft action links have stronger gold outlines. The dashboard's previous borderless white-button override is removed; button sizes, labels and actions are retained.
+
+The calendar revision uses the owner attendance month-grid pattern on mobile and desktop, including the dashboard's embedded calendar. Every date displays only its numeric non-cancelled booking count, without a booking label; selecting it lists that day's events and rentals in start-time order, with separate approved-leave cards. Bookings spanning multiple IST dates count on every overlapping day, excluding an exact midnight end from the following day. Month navigation, Today and date jumps preserve selection-based browsing; New booking and Add booking prefill the selected date. Workers continue to use only their assignment feed and see a partial-count notice and Load more when further pages remain. No backend write or deployment is required.
+
+Calendar validation passed 74 unit tests, all 156 production desktop/mobile browser checks, TypeScript, formatting and the production build. New browser regressions cover daily counts, multiple booking cards, cancelled bookings, approved leave, IST midnight boundaries, keyboard selection, inclusive visible-grid queries, month/year navigation, date jumps and leap day. Screenshots use mocked calendar data; live staging verification remains with the user.
+
 | Reference area | Restored live implementation |
 | --- | --- |
 | Shared theme, authentication, branding, cards, fields and tabs | Existing colour tokens, local font, split login layout, sidebar, rounded controls and typography retained; async buttons, friendly errors and custom select preserved |
 | Shell and owner navigation | Five mobile destinations (Home, Calendar, Rentals, Accounts, More), role-aware More cards, desktop groups, avatar account card, date header, alert popover, contextual active links; Me remains reachable |
-| Dashboard and calendar | Greeting hero, owner summary with icons, attention panel, compact bookings, manager check-in, embedded calendar; mobile week strip/day agenda and desktop calendar |
+| Dashboard and calendar | Greeting hero, owner summary with icons, attention panel, compact bookings, manager check-in, embedded calendar; attendance-style month grid with daily booking counts and selected-date booking cards on mobile and desktop |
 | Accounts overview | Income/expense/net cards, chart with table alternative, category disclosures, five summary/drill-down cards, income/expense/all ledger tabs and independent ledger month |
 | Accounts details | Events, rentals, salaries, temp payments and temp expenses routes; month-preserving back links, rental category control, searchable lists, payment metrics/dialogs, linked entries and existing cash operations |
 | Search and month controls | Search icon/clear action and themed month menus; earlier/later month expansion supports arbitrary API months; permitted detail pages retain All months |
@@ -63,7 +71,7 @@ Validation after restoration: 55 unit tests and 104 production browser checks pa
 - Gallery reads contain photos and `publication`; publication uses `status`, `shareUrl`, and `publishedAt`. Guest photos use public `url` paths.
 - Stock conflicts declare `error.shortages: ShortageItem[]` with `requestedQuantity`, `availableQuantity`, and `shortageQuantity`. The reader also normalizes previous staging `neededQty`/`availableQty` fields and preserves valid optional holder details. Malformed shortage details do not replace the original API error. Screens show needed, available, and missing quantities without requiring holders.
 - `/attendance` uses an exclusive `to` boundary; the UI converts the chosen final IST date to the following date. Calendar, assignments and booking report date ranges include their final date.
-- `/calendar` accepts IST dates with `from <= to` and a maximum 93-day span. The day/week/month views stay within this limit and convert FullCalendar's exclusive view end to an inclusive final date. `/bookings` range filters require both UTC timestamps, with `to > from`.
+- `/calendar` accepts IST dates with `from <= to` and a maximum 93-day span. The month grid requests inclusive dates covering every visible cell (including adjacent-month dates), at most 42 days. `/bookings` range filters require both UTC timestamps, with `to > from`.
 - Booking bodies omit optional blank strings rejected by minimum-length/URI validation. Status transitions use dedicated operations.
 
 ## Temporary stock simplification

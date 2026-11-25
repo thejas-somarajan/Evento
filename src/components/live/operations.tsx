@@ -151,7 +151,6 @@ export function DashboardPage() {
             permission="bookings.create"
             href="/bookings/new"
             variant="secondary"
-            className="border-0"
           >
             <Plus size={20} />
             New booking

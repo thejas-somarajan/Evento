@@ -157,7 +157,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       className={clsx(
         "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
         active(n.href)
-          ? "bg-brand-soft text-brand shadow-sm"
+          ? "bg-gold text-ink shadow-sm"
           : "text-muted hover:bg-brand-soft hover:text-brand",
       )}
     >
@@ -232,7 +232,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span
               className={clsx(
                 "flex h-8 w-12 items-center justify-center rounded-full",
-                active(n.href) && "bg-brand-soft",
+                active(n.href) && "bg-gold text-ink",
               )}
             >
               <n.icon size={24} />

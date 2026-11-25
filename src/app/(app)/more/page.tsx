@@ -24,7 +24,7 @@ export default function MorePage() {
             href={href}
             className="flex min-h-20 items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-card transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gold text-ink">
               <Icon size={24} />
             </span>
             <span className="min-w-0 flex-1">

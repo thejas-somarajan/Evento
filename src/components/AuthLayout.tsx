@@ -41,7 +41,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           <ul className="mt-8 space-y-5">
             {POINTS.map((p) => (
               <li key={p.title} className="flex gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold text-ink">
                   <p.icon size={24} />
                 </span>
                 <span>

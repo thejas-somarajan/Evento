@@ -4,18 +4,19 @@
   --color-ink: #30352f;
   --color-muted: #62665d;
   --color-faint: #6f7268;
-  --color-line: #e8e3d8;
-  --color-paper: #faf9f6;
+  --color-line: #e8e8e2;
+  --color-paper: #fdfdfb;
   --color-card: #ffffff;
   --color-night: #30352f;
-  /* Deep gold keeps small text and white-on-gold controls readable. */
-  --color-brand: #89640f;
-  --color-brand-dark: #6d4e09;
-  --color-brand-soft: #fbf3de;
-  --color-spark: #e5bb54;
-  --color-gold: #89640f;
-  --color-gold-soft: #fbf3de;
-  --color-chart-primary: #b58a2a;
+  /* Gold fills use charcoal labels; deeper yellow-gold keeps small text readable. */
+  --color-brand: #806600;
+  --color-brand-dark: #695300;
+  --color-brand-soft: #fff8d7;
+  --color-spark: #f7cc46;
+  --color-gold: #e8ba2b;
+  --color-gold-dark: #d5a71d;
+  --color-gold-soft: #fff8d7;
+  --color-chart-primary: #b88e00;
   --color-chart-secondary: #7a8278;
   --color-danger: #c0262d;
   --color-danger-soft: #fdecec;
@@ -35,7 +36,7 @@
   --text-lg: 1.2rem;
   --text-lg--line-height: 1.7rem;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --shadow-card: 0 1px 2px rgb(66 55 30 / 0.04), 0 4px 16px rgb(66 55 30 / 0.04);
+  --shadow-card: 0 1px 2px rgb(48 48 28 / 0.04), 0 4px 16px rgb(48 48 28 / 0.04);
 }
 
 html { font-size: 106.25%; }
@@ -53,24 +54,24 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .fc .fc-button-group > .fc-button:first-child { border-radius: 12px 0 0 12px; }
 .fc .fc-button-group > .fc-button:last-child { border-radius: 0 12px 12px 0; }
 .fc .fc-today-button { border-radius: 12px !important; }
-.fc .fc-button-active { background: var(--color-brand) !important; color: #fff !important; border-color: var(--color-brand) !important; }
+.fc .fc-button-active { background: var(--color-gold) !important; color: var(--color-ink) !important; border-color: var(--color-gold) !important; }
 .fc .fc-scrollgrid { border-radius: 12px; overflow: hidden; }
 .fc .fc-col-header-cell { background: var(--color-paper); }
 .fc .fc-col-header-cell-cushion { color: var(--color-muted); font-weight: 700; text-decoration: none; padding: 8px 6px; }
 .fc .fc-daygrid-day-number { color: var(--color-ink); font-weight: 600; text-decoration: none; padding: 6px 8px; }
-.fc .fc-day-today .fc-daygrid-day-number { background: var(--color-brand); color: #fff; border-radius: 999px; margin: 3px; min-width: 26px; padding: 3px 6px; text-align: center; }
+.fc .fc-day-today .fc-daygrid-day-number { background: var(--color-gold); color: var(--color-ink); border-radius: 999px; margin: 3px; min-width: 26px; padding: 3px 6px; text-align: center; }
 .fc .fc-day-other .fc-daygrid-day-number { color: var(--color-faint); }
 .fc .fc-daygrid-day { cursor: pointer; }
 .fc .fc-daygrid-day:hover { background: var(--color-brand-soft); }
-.fc .fc-event { --ev: var(--color-brand); cursor: pointer; border-radius: 7px; padding: 2px 4px; font-weight: 600; }
-.fc .fc-event.kind-rental { --ev: var(--color-rental); }
-.fc-event.st-tentative { background: #fff !important; border: 1.5px dashed var(--ev) !important; color: var(--ev) !important; }
-.fc-event.st-tentative .fc-event-main, .fc-event.st-tentative .fc-event-title, .fc-event.st-tentative .fc-event-time { color: var(--ev) !important; }
+.fc .fc-event { --ev: var(--color-gold); --ev-outline: var(--color-brand); cursor: pointer; border-radius: 7px; padding: 2px 4px; font-weight: 600; }
+.fc .fc-event.kind-rental { --ev: var(--color-rental); --ev-outline: var(--color-rental); }
+.fc-event.st-tentative { background: #fff !important; border: 1.5px dashed var(--ev-outline) !important; color: var(--ev-outline) !important; }
+.fc-event.st-tentative .fc-event-main, .fc-event.st-tentative .fc-event-title, .fc-event.st-tentative .fc-event-time { color: var(--ev-outline) !important; }
 .fc-event.st-confirmed { background: var(--ev) !important; border: 1px solid var(--ev) !important; }
 .fc-event.st-completed { background: var(--color-line) !important; border: 1px solid var(--color-line) !important; }
 .fc-event.st-completed .fc-event-main, .fc-event.st-completed .fc-event-title, .fc-event.st-completed .fc-event-time { color: var(--color-muted) !important; }
 .fc-event.st-leave { background: var(--color-gold-soft) !important; border: 1px solid var(--color-line) !important; }
-.fc-event.st-leave .fc-event-main, .fc-event.st-leave .fc-event-title { color: var(--color-gold) !important; }
+.fc-event.st-leave .fc-event-main, .fc-event.st-leave .fc-event-title { color: var(--color-brand) !important; }
 .fc .fc-daygrid-event .fc-event-main, .fc .fc-daygrid-event .fc-event-title { white-space: normal; line-height: 1.25; }
 .fc .fc-daygrid-event, .fc .fc-timegrid-event { font-size: 14px; }
 .fc .fc-timegrid-event .fc-event-time { font-size: 13px; }

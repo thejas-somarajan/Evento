@@ -25,10 +25,11 @@ import {
 type Variant =
   "primary" | "secondary" | "soft" | "ghost" | "danger" | "success";
 const variants: Record<Variant, string> = {
-  primary: "bg-night text-white shadow-sm hover:bg-black",
+  primary: "bg-gold text-ink shadow-sm hover:bg-gold-dark",
   success: "bg-ok text-white shadow-sm hover:bg-emerald-800",
-  secondary: "bg-white text-ink border border-line hover:bg-paper",
-  soft: "border border-brand/15 bg-brand-soft text-brand hover:border-brand/30 hover:bg-brand/15",
+  secondary:
+    "bg-gold-dark text-ink border border-brand/40 hover:border-brand/60 hover:bg-gold",
+  soft: "border border-brand/50 bg-brand-soft text-brand hover:border-brand hover:bg-gold/25",
   ghost: "text-ink hover:bg-black/5",
   danger: "bg-white text-danger border border-danger/30 hover:bg-danger-soft",
 };
@@ -161,7 +162,7 @@ export function Card({
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {Icon && (
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gold text-ink">
                 <Icon size={20} />
               </span>
             )}
@@ -180,7 +181,7 @@ export function Card({
 const tones = {
   neutral: "bg-black/5 text-muted",
   brand: "bg-brand-soft text-brand",
-  gold: "bg-gold-soft text-gold",
+  gold: "bg-gold-soft text-brand",
   danger: "bg-danger-soft text-danger",
   ok: "bg-ok-soft text-ok",
   info: "bg-info-soft text-info",
@@ -390,7 +391,7 @@ export function Tabs<T extends string>({
           className={clsx(
             "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors",
             active === t.id
-              ? "bg-brand text-white shadow-sm"
+              ? "bg-gold text-ink shadow-sm"
               : "bg-white text-muted ring-1 ring-line hover:text-ink",
           )}
         >
@@ -622,7 +623,7 @@ export function Steps({ status }: { status: string }) {
               <span
                 className={clsx(
                   "absolute right-1/2 top-3.5 h-1 w-full -translate-y-1/2 rounded",
-                  done ? "bg-brand" : "bg-line",
+                  done ? "bg-gold" : "bg-line",
                 )}
               />
             )}
@@ -630,7 +631,7 @@ export function Steps({ status }: { status: string }) {
               className={clsx(
                 "tnum relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold",
                 done
-                  ? "bg-brand text-white"
+                  ? "bg-gold text-ink"
                   : "bg-paper text-muted ring-1 ring-line",
               )}
             >

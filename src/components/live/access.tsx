@@ -263,7 +263,7 @@ function AccessEditor({
                               endsAt: null,
                             })
                           }
-                          className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${checked && allowed ? "bg-brand" : "bg-line"}`}
+                          className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${checked && allowed ? "bg-gold" : "bg-line"}`}
                         >
                           <span
                             aria-hidden="true"

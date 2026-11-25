@@ -246,7 +246,7 @@ function RowsReport({
                           <div className="flex items-center gap-2">
                             <span className="h-2 min-w-20 flex-1 rounded-full bg-line">
                               <span
-                                className="block h-2 rounded-full bg-brand"
+                                className="block h-2 rounded-full bg-gold"
                                 style={{
                                   width: `${Math.max(0, Math.min(100, row[k]))}%`,
                                 }}
