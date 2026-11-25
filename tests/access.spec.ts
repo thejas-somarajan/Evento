@@ -38,6 +38,41 @@ const stockItem = {
   photos: [],
   createdAt: "2026-11-20T00:00:00Z",
 };
+const assignedJob = (
+  id: string,
+  type: "event" | "rental",
+  status: "confirmed" | "completed" = "confirmed",
+): Schema<"WorkerAssignmentView"> => ({
+  booking: {
+    id,
+    type,
+    status,
+    slot: "lunch",
+    title: id,
+    startAt: "2026-11-25T06:00:00Z",
+    endAt: "2026-11-25T12:00:00Z",
+    venueName: "Assigned venue",
+    venueAddress: "Assigned address",
+    mapUrl: "",
+  },
+  assignmentRoleName: "Team member",
+  isLead: false,
+  taskProgress: { completedCount: 0, totalCount: 0 },
+  capabilities: {
+    canEdit: false,
+    canAllocate: false,
+    canViewStock: false,
+    canDispatch: false,
+    canSubmitReturn: false,
+    canUploadGallery: false,
+    canManageGallery: false,
+    canViewMyTasks: true,
+    canViewTeamTasks: false,
+    canManageTasks: false,
+    canCompleteOwnTasks: true,
+    canRequestTempExpense: false,
+  },
+});
 const permissions = (
   effective: Record<string, boolean>,
   nextChangeAt: string | null = null,
@@ -59,6 +94,7 @@ async function mockAccess(
     catalogUnavailable?: boolean;
     expireOnRefresh?: boolean;
     denyStockRead?: boolean;
+    assignmentPages?: Schema<"WorkerAssignmentView">[][];
   } = {},
 ) {
   const state = {
@@ -76,6 +112,7 @@ async function mockAccess(
     paths: [] as string[],
     sessionReads: 0,
     stockCreates: [] as Record<string, unknown>[],
+    assignmentReads: [] as URLSearchParams[],
   };
   await page.route(API + "/**", async (route) => {
     const req = route.request();
@@ -98,6 +135,7 @@ async function mockAccess(
     let data: unknown = [];
     let status = 200;
     let paginated = false;
+    let nextCursor: string | null = null;
     if (path === "/auth/session") {
       state.sessionReads++;
       const access = options.access
@@ -166,6 +204,19 @@ async function mockAccess(
         openAttendance: null,
         canCheckIn: false,
       };
+    } else if (path === "/me/assignments") {
+      const params = new URL(req.url()).searchParams;
+      state.assignmentReads.push(params);
+      const index = Number(params.get("cursor") || 0);
+      const pages = options.assignmentPages || [[]];
+      data = pages[index] || [];
+      nextCursor = index + 1 < pages.length ? String(index + 1) : null;
+      paginated = true;
+    } else if (
+      (path === "/calendar" || path === "/rentals") &&
+      options.user?.role === "worker"
+    ) {
+      status = 403;
     } else if (path === "/calendar") {
       data = { bookings: [], approvedLeave: [] };
     } else if (path === "/dashboard") {
@@ -198,7 +249,7 @@ async function mockAccess(
                 requestId: "test",
               },
             }
-          : { data, ...(paginated ? { nextCursor: null } : {}) },
+          : { data, ...(paginated ? { nextCursor } : {}) },
       ),
     });
   });
@@ -534,4 +585,113 @@ test("visible app polls and removes revoked permissions within 30 seconds", asyn
     }),
   ).toBeVisible();
   expect(state.sessionReads).toBeGreaterThan(1);
+});
+
+for (const workerType of ["permanent", "temporary"] as const) {
+  test(`${workerType} worker calendar uses paginated assignments without office requests`, async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-11-25T06:00:00Z") });
+    const state = await mockAccess(page, {
+      user: { ...employee, workerType, mustChangePassword: false },
+      access: permissions({ "bookings.view": true }),
+      assignmentPages: [
+        [assignedJob("Assigned event", "event")],
+        [assignedJob("Assigned rental", "rental")],
+      ],
+    });
+    await page.goto("/more");
+    const more = page.getByRole("navigation", { name: "More sections" });
+    await expect(more.getByRole("link", { name: /Rentals/ })).toBeVisible();
+    await more.getByRole("link", { name: /Calendar/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "My calendar" }),
+    ).toBeVisible();
+    await expect(page.getByText(/Assigned event/).first()).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Add booking|New booking/ }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Load more", exact: true }).click();
+    await expect(page.getByText(/Assigned rental/).first()).toBeVisible();
+    expect(state.assignmentReads.some((p) => p.get("cursor") === "1")).toBe(
+      true,
+    );
+    expect(
+      state.assignmentReads.every((p) => p.get("from") && p.get("to")),
+    ).toBe(true);
+    expect(state.paths).not.toContain("GET /calendar");
+    expect(state.paths).not.toContain("GET /rentals");
+    await page
+      .getByRole("navigation", {
+        name:
+          test.info().project.name === "mobile" ? "Mobile navigation" : "Main",
+        exact: true,
+      })
+      .getByRole("link", { name: "Today", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Hello, Anil" }),
+    ).toBeVisible();
+    expect(state.paths).not.toContain("GET /calendar");
+    expect(state.paths).not.toContain("GET /rentals");
+  });
+}
+
+test("worker rentals show only assigned rentals and preserve pagination and history", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-25T06:00:00Z") });
+  const state = await mockAccess(page, {
+    user: { ...employee, workerType: "permanent", mustChangePassword: false },
+    access: permissions({ "bookings.view": true }),
+    assignmentPages: [
+      [
+        assignedJob("Assigned event", "event"),
+        assignedJob("Current rental", "rental"),
+      ],
+      [assignedJob("Completed rental", "rental", "completed")],
+    ],
+  });
+  await page.goto("/rentals");
+  await expect(page.getByRole("heading", { name: "My rentals" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Current rental" }),
+  ).toBeVisible();
+  await expect(page.getByText("Assigned event", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("link", { name: /New rental/ })).toHaveCount(0);
+  await expect(page.locator('main a[href^="/assignment/"]')).toBeVisible();
+  await page.getByRole("button", { name: "Load more", exact: true }).click();
+  await page.getByRole("tab", { name: "Earlier", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Completed rental" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Current rental" }),
+  ).toHaveCount(0);
+  expect(state.assignmentReads.some((p) => p.get("cursor") === "1")).toBe(true);
+  expect(state.paths).not.toContain("GET /calendar");
+  expect(state.paths).not.toContain("GET /rentals");
+});
+
+test("revoked booking access blocks worker calendar and rental assignment reads", async ({
+  page,
+}) => {
+  const state = await mockAccess(page, {
+    user: { ...employee, mustChangePassword: false },
+    access: permissions({}),
+  });
+  for (const path of ["/calendar", "/rentals"]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", {
+        name: "You don't have access to this page",
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
+  expect(state.assignmentReads).toHaveLength(0);
+  expect(state.paths).not.toContain("GET /calendar");
+  expect(state.paths).not.toContain("GET /rentals");
 });

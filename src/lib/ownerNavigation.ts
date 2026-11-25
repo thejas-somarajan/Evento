@@ -2,10 +2,12 @@ import { routeAllowed, supportsAccess, type AccessUser } from "./permissions";
 import {
   BarChart3,
   Building2,
+  CalendarDays,
   ClipboardList,
   Images,
   Package,
   Settings,
+  Truck,
   Users,
   UserRound,
 } from "lucide-react";
@@ -65,7 +67,25 @@ export const ownerMoreItems = [
 export const moreItemsFor = (viewer: Role | AccessUser) => {
   const role = typeof viewer === "string" ? viewer : viewer.role;
   if (typeof viewer !== "string" && supportsAccess(viewer))
-    return ownerMoreItems.filter((item) => routeAllowed(viewer, item.href));
+    return [
+      ...(role === "worker"
+        ? [
+            {
+              href: "/calendar",
+              label: "Calendar",
+              icon: CalendarDays,
+              description: "Your assigned jobs by date",
+            },
+            {
+              href: "/rentals",
+              label: "Rentals",
+              icon: Truck,
+              description: "Your assigned rental jobs",
+            },
+          ]
+        : []),
+      ...ownerMoreItems,
+    ].filter((item) => routeAllowed(viewer, item.href));
   return role === "worker"
     ? []
     : ownerMoreItems.filter(

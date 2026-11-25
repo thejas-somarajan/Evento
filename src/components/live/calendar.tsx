@@ -32,11 +32,12 @@ import {
   StatusBadge,
   TypeBadge,
   Empty,
+  ErrorBox,
   Badge,
   Tabs,
 } from "@/components/ui";
 import { useApi, useMe, usePages } from "@/lib/api/hooks";
-import type { CalendarData, RentalRow } from "@/lib/api/types";
+import type { CalendarData, RentalRow, Schema } from "@/lib/api/types";
 import {
   addDays,
   fmtDate,
@@ -46,12 +47,15 @@ import {
   isoToInput,
   istYmd,
   istIso,
+  validDate,
 } from "@/lib/time";
 import { BookingCards, More, Search, State } from "./common";
 export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
   const me = useMe();
   const router = useRouter();
   const canCreate = usePermission("bookings.create");
+  const worker = me?.role === "worker";
+  const allowed = can(me, "bookings.view", !worker);
   const [day, setDay] = useState(istYmd());
   const [mobile, setMobile] = useState(true);
   const [range, setRange] = useState({
@@ -65,22 +69,37 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
     m.addEventListener("change", change);
     return () => m.removeEventListener("change", change);
   }, []);
-  const q = useApi<CalendarData>(
-    "/calendar",
-    mobile
-      ? {
-          from: addDays(day, -new Date(`${day}T00:00:00Z`).getUTCDay()),
-          to: addDays(day, 6 - new Date(`${day}T00:00:00Z`).getUTCDay()),
-        }
-      : range,
-    can(me, "bookings.view", me?.role !== "worker"),
+  const filters = mobile
+    ? {
+        from: addDays(day, -new Date(`${day}T00:00:00Z`).getUTCDay()),
+        to: addDays(day, 6 - new Date(`${day}T00:00:00Z`).getUTCDay()),
+      }
+    : range;
+  const office = useApi<CalendarData>("/calendar", filters, allowed && !worker);
+  // Worker booking access is served by the sanitized, assignment-scoped feed.
+  const assignments = usePages<Schema<"WorkerAssignmentView">>(
+    "/me/assignments",
+    filters,
+    allowed && worker,
   );
-  if (!can(me, "bookings.view", me?.role !== "worker")) return <NotAllowed />;
+  const q = {
+    ...(worker ? assignments : office),
+    data: worker
+      ? assignments.data && {
+          bookings: assignments.data.pages.flatMap((p) =>
+            p.data.map((a) => a.booking),
+          ),
+          approvedLeave: [],
+        }
+      : office.data,
+  };
+  if (!allowed) return <NotAllowed />;
   return (
     <>
       {!embedded && (
         <PageTitle
-          title="Calendar"
+          title={worker ? "My calendar" : "Calendar"}
+          sub={worker ? "Only the jobs you are assigned to." : undefined}
           action={
             <LinkButton
               permission="bookings.create"
@@ -93,7 +112,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
       )}
       {mobile ? (
         <>
-          <MobileAgenda day={day} setDay={setDay} query={q} />
+          <MobileAgenda day={day} setDay={setDay} query={q} worker={worker} />
         </>
       ) : (
         <>
@@ -145,7 +164,9 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                 ]}
                 eventClick={(info) => {
                   if (info.event.extendedProps.kind === "booking")
-                    router.push(`/bookings/${info.event.id}`);
+                    router.push(
+                      `/${worker ? "assignment" : "bookings"}/${info.event.id}`,
+                    );
                 }}
                 dateClick={(info) =>
                   canCreate &&
@@ -166,6 +187,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
             </div>
           </Card>
         ))}
+      {worker && <More query={assignments} />}
     </>
   );
 }
@@ -173,10 +195,15 @@ function MobileAgenda({
   day,
   setDay,
   query: q,
+  worker,
 }: {
   day: string;
   setDay: (day: string) => void;
-  query: ReturnType<typeof useApi<CalendarData>>;
+  query: Pick<
+    ReturnType<typeof useApi<CalendarData>>,
+    "data" | "isPending" | "isError" | "error" | "accessDenied"
+  > & { refetch: () => unknown };
+  worker: boolean;
 }) {
   const start = addDays(day, -new Date(`${day}T00:00:00Z`).getUTCDay());
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -279,6 +306,7 @@ function MobileAgenda({
       <div className="flex flex-wrap items-center justify-between gap-1 px-1">
         <h2 className="text-sm font-bold">{fmtDate(day)}</h2>
         <LinkButton
+          permission="bookings.create"
           variant="secondary"
           href={`/bookings/new?date=${day}`}
           className="px-2 text-xs"
@@ -290,13 +318,17 @@ function MobileAgenda({
       <State query={q}>
         {!onDay(day).length && !leaves.length && (
           <Card>
-            <Empty icon={CalendarDays}>No bookings or approved leave.</Empty>
+            <Empty icon={CalendarDays}>
+              {worker
+                ? "No assigned bookings on this day."
+                : "No bookings or approved leave."}
+            </Empty>
           </Card>
         )}
         {onDay(day).map((b) => (
           <Link
             key={b.id}
-            href={`/bookings/${b.id}?calendarDate=${day}`}
+            href={`/${worker ? "assignment" : "bookings"}/${b.id}?calendarDate=${day}`}
             className={`block rounded-xl border border-line border-l-4 bg-white px-3 py-3 shadow-card hover:bg-brand-soft ${b.type === "rental" ? "border-l-rental" : "border-l-brand"}`}
           >
             <div className="mb-1.5 flex flex-wrap gap-1.5">
@@ -335,6 +367,81 @@ export const rentalCategories = [
   "other",
 ];
 export function RentalsPage() {
+  const me = useMe();
+  if (!can(me, "bookings.view", me?.role !== "worker")) return <NotAllowed />;
+  return me?.role === "worker" ? <AssignedRentals /> : <OfficeRentals />;
+}
+
+function AssignedRentals() {
+  const [from, setFrom] = useState(addDays(istYmd(), -30));
+  const [to, setTo] = useState(addDays(istYmd(), 60));
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState("upcoming");
+  const valid = validDate(from) && validDate(to) && from <= to;
+  const q = usePages<Schema<"WorkerAssignmentView">>(
+    "/me/assignments",
+    { from, to },
+    valid,
+  );
+  const bookings = (q.data?.pages.flatMap((p) => p.data) || [])
+    .map((a) => a.booking)
+    .filter((b) => {
+      const upcoming =
+        istYmd(b.endAt) >= istYmd() &&
+        !["completed", "cancelled"].includes(b.status);
+      return (
+        b.type === "rental" &&
+        (view === "all" || (view === "upcoming" ? upcoming : !upcoming)) &&
+        `${b.title} ${b.venueName}`.toLowerCase().includes(search.toLowerCase())
+      );
+    });
+  return (
+    <>
+      <PageTitle
+        title="My rentals"
+        sub="Only rental jobs you are assigned to."
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="From">
+          <Input
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+        </Field>
+        <Field label="To">
+          <Input
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </Field>
+      </div>
+      <Tabs
+        tabs={[
+          { id: "upcoming", label: "Current and upcoming" },
+          { id: "earlier", label: "Earlier" },
+          { id: "all", label: "All" },
+        ]}
+        active={view}
+        onChange={setView}
+      />
+      <Search value={search} onChange={setSearch} />
+      {valid ? (
+        <State query={q}>
+          <BookingCards bookings={bookings} worker />
+          <More query={q} />
+        </State>
+      ) : (
+        <ErrorBox>
+          Choose a valid date range with the end on or after the start.
+        </ErrorBox>
+      )}
+    </>
+  );
+}
+
+function OfficeRentals() {
   const me = useMe();
   const [view, setView] = useState("out_now");
   const [category, setCategory] = useState("");
