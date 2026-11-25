@@ -1,5 +1,6 @@
 "use client";
 import clsx from "clsx";
+import { usePermission } from "./AccessContext";
 import { CircleCheck, LoaderCircle, type LucideIcon, X } from "lucide-react";
 import { errorText } from "@/lib/api/client";
 import {
@@ -43,16 +44,20 @@ export function Button({
   loading = false,
   loadingText,
   successText,
+  permission,
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
   loading?: boolean;
   loadingText?: ReactNode;
   successText?: string;
+  permission?: string;
 }) {
   const operation = useOperation();
   const notify = useFeedback();
   const busy = loading || operation.pending;
+  const allowed = usePermission(permission);
+  if (!allowed) return null;
   return (
     <button
       type="button"
@@ -106,11 +111,15 @@ export function LinkButton({
   className,
   children,
   size = "regular",
+  permission,
   ...props
 }: ComponentProps<typeof Link> & {
   variant?: Variant;
   size?: "regular" | "compact";
+  permission?: string;
 }) {
+  const allowed = usePermission(permission);
+  if (!allowed) return null;
   return (
     <Link
       {...props}

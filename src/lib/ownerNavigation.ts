@@ -1,3 +1,4 @@
+import { routeAllowed, supportsAccess, type AccessUser } from "./permissions";
 import {
   BarChart3,
   Building2,
@@ -61,17 +62,20 @@ export const ownerMoreItems = [
   },
 ] as const;
 
-export const moreItemsFor = (role: Role) =>
-  role === "worker"
+export const moreItemsFor = (viewer: Role | AccessUser) => {
+  const role = typeof viewer === "string" ? viewer : viewer.role;
+  if (typeof viewer !== "string" && supportsAccess(viewer))
+    return ownerMoreItems.filter((item) => routeAllowed(viewer, item.href));
+  return role === "worker"
     ? []
     : ownerMoreItems.filter(
         ({ href }) =>
           role === "owner" || (href !== "/reports" && href !== "/settings"),
       );
-
-export const isMorePath = (path: string, role: Role) =>
+};
+export const isMorePath = (path: string, viewer: Role | AccessUser) =>
   path === "/more" ||
   path.startsWith("/more/") ||
-  moreItemsFor(role).some(
+  moreItemsFor(viewer).some(
     ({ href }) => path === href || path.startsWith(`${href}/`),
   );

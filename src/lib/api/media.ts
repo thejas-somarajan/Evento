@@ -1,5 +1,5 @@
 import { UserInputError } from "../errors";
-import { ApiError, request } from "./client";
+import { ApiError, assertRequestAccess, request } from "./client";
 import type { Response, Schema } from "./types";
 export type SelectedImage = {
   file: File;
@@ -33,6 +33,7 @@ export async function uploadImage(
     "purpose" | "bookingId" | "stockItemId" | "tempExpenseId"
   >,
 ): Promise<string> {
+  assertRequestAccess("POST", "/uploads", context);
   const contextKey = JSON.stringify(context);
   if (image.contextKey && image.contextKey !== contextKey) {
     image.intent = undefined;
@@ -77,6 +78,7 @@ export async function uploadImage(
     }
     image.binaryUploaded = true;
   }
+  assertRequestAccess("POST", "/uploads", context);
   image.photoId = (
     await request<Response<Schema<"CompleteUploadResponse">["data"]>>(
       `/uploads/${image.intent.uploadId}/complete`,

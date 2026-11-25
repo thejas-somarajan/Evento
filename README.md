@@ -37,3 +37,7 @@ See [the integration guide](Docs/integration-v1.2.md) for endpoint coverage, res
 The build uses Next's Webpack path. Plus Jakarta Sans and its OFL license are bundled locally, so builds do not need Google Fonts access.
 
 `npm run build` produces a complete Next.js server bundle in `.next/standalone`, including public files and browser assets. Start it with `HOSTNAME=0.0.0.0 PORT=3000 npm start`. Set `NEXT_PUBLIC_API_BASE_URL` **before building**; changing it at runtime does not change the browser bundle. See [deployment instructions](Docs/deployment.md) for hosting, packaging, and the backend origin handoff. No hosted deployment has been performed.
+
+## Employee access controls
+
+Owners can open **Staff → Manage access** for individual feature switches and timed grants. Controls remain unavailable until the API advertises access-control v1 enforcement and returns a matching catalog. The three permission endpoints and published contract were checked on staging on 2026-11-25; authenticated behavior remains for manual live acceptance testing. See [the backend handoff](Docs/employee-access-v1.md) for permission semantics, rollout requirements, validation, and verification limits.

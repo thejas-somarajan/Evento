@@ -1,4 +1,5 @@
 "use client";
+import { can } from "@/lib/permissions";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -146,6 +147,7 @@ export function DashboardPage() {
             </p>
           </div>
           <LinkButton
+            permission="bookings.create"
             href="/bookings/new"
             variant="secondary"
             className="border-0"
@@ -206,14 +208,20 @@ export function DashboardPage() {
                 }
               />
               <Card icon={CalendarCheck} title="Today's bookings">
-                <BookingCards bookings={q.data.bookings} compact />
+                {can(me, "bookings.view", true) && (
+                  <BookingCards bookings={q.data.bookings} compact />
+                )}
               </Card>
             </div>
           </>
         )}
       </State>
-      <h2 className="text-base font-bold">Calendar</h2>
-      <CalendarPage embedded />
+      {can(me, "bookings.view", true) && (
+        <>
+          <h2 className="text-base font-bold">Calendar</h2>
+          <CalendarPage embedded />
+        </>
+      )}
     </>
   );
 }
@@ -229,6 +237,7 @@ export function CheckIn({ today }: { today: Today }) {
               Checked in {fmtDateTime(today.openAttendance.checkInAt)}
             </p>
             <Button
+              permission="attendance.clock"
               loading={a.pending}
               onClick={() =>
                 a.act("POST", "/attendance/check-out", {
@@ -257,6 +266,7 @@ export function CheckIn({ today }: { today: Today }) {
               </Field>
             )}
             <Button
+              permission="attendance.clock"
               disabled={
                 !today.canCheckIn ||
                 (today.checkInChoices.length > 1 && !choice)
@@ -295,27 +305,36 @@ export function TodayPage() {
           <>
             <CheckIn today={q.data} />
             <Alerts />
-            {q.data.assignments.length ? (
-              q.data.assignments.map((view) => (
-                <AssignmentCard key={view.booking.id} view={view} compact />
-              ))
-            ) : (
-              <Card>
-                <Empty icon={CalendarDays}>
-                  You have no assignments today. Check My schedule for upcoming
-                  jobs.
-                </Empty>
-              </Card>
-            )}
+            {can(me, "bookings.view", true) &&
+              (q.data.assignments.length ? (
+                q.data.assignments.map((view) => (
+                  <AssignmentCard key={view.booking.id} view={view} compact />
+                ))
+              ) : (
+                <Card>
+                  <Empty icon={CalendarDays}>
+                    You have no assignments today. Check My schedule for
+                    upcoming jobs.
+                  </Empty>
+                </Card>
+              ))}
           </>
         )}
       </State>
       {me?.workerType === "permanent" && (
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => setLog("petrol")}>
+          <Button
+            permission="finance.create"
+            variant="secondary"
+            onClick={() => setLog("petrol")}
+          >
             Log petrol
           </Button>
-          <Button variant="secondary" onClick={() => setLog("event_expense")}>
+          <Button
+            permission="finance.create"
+            variant="secondary"
+            onClick={() => setLog("event_expense")}
+          >
             Log event expense
           </Button>
         </div>
@@ -415,6 +434,12 @@ function AttendancePageContent() {
   );
   const [edit, setEdit] = useState<Schema<"AttendanceRow"> | null>(null);
   const a = useWrite();
+  const active =
+    tab === "records" && !can(me, "attendance.view", true)
+      ? "leave"
+      : tab === "leave" && !can(me, "leave.view", true)
+        ? "records"
+        : tab;
   return (
     <>
       <PageTitle
@@ -423,14 +448,22 @@ function AttendancePageContent() {
       />
       <Tabs
         tabs={[
-          { id: "records", label: "Attendance" },
-          { id: "leave", label: "Leave requests" },
+          ...(can(me, "attendance.view", true)
+            ? [{ id: "records", label: "Attendance" }]
+            : []),
+          ...(can(me, "leave.view", true)
+            ? [{ id: "leave", label: "Leave requests" }]
+            : []),
         ]}
-        active={tab}
+        active={active}
         onChange={setTab}
       />
-      {tab === "records" ? (
-        <AttendanceHistory onEdit={office ? setEdit : undefined} />
+      {active === "records" ? (
+        <AttendanceHistory
+          onEdit={
+            office && can(me, "attendance.edit", true) ? setEdit : undefined
+          }
+        />
       ) : (
         <LeavePanel />
       )}
@@ -438,6 +471,7 @@ function AttendancePageContent() {
         <Modal title="Correct attendance" onClose={() => setEdit(null)}>
           <div className="p-4">
             <Form
+              permission="attendance.edit"
               onSubmit={async (data) => {
                 await a.write("PATCH", `/attendance/${edit.id}`, {
                   checkInAt: inputToIso(text(data, "checkInAt")),
@@ -488,12 +522,13 @@ export function LeavePanel() {
   const allowed = me?.role !== "worker" || me.workerType === "permanent";
   const q = usePages<Schema<"LeaveRequest">>("/leave-requests", {}, allowed);
   const a = useWrite();
-  if (!allowed) return null;
+  if (!allowed || !can(me, "leave.view", true)) return null;
   return (
     <Card title="Leave requests">
       <div className="space-y-4 p-4">
         {me?.workerType === "permanent" && (
           <Form
+            permission="leave.request"
             submit="Request leave"
             onSubmit={async (data) => {
               await a.write("POST", "/leave-requests", {
@@ -589,7 +624,7 @@ export function MePage() {
           <PasswordForm />
         </div>
       </Card>
-      {me?.role === "worker" && (
+      {me?.role === "worker" && can(me, "attendance.view", true) && (
         <>
           <Card title="My attendance">
             <State query={records}>

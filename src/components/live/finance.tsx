@@ -1,4 +1,6 @@
 "use client";
+import { can, supportsAccess } from "@/lib/permissions";
+import { usePermission } from "@/components/AccessContext";
 import Link from "next/link";
 import { Suspense, use, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -95,8 +97,17 @@ function AccountsDashboard() {
         title="Accounts"
         action={
           <>
-            <Button onClick={() => setAdd("income")}>+ Add income</Button>
-            <Button variant="secondary" onClick={() => setAdd("expense")}>
+            <Button
+              permission="finance.create"
+              onClick={() => setAdd("income")}
+            >
+              + Add income
+            </Button>
+            <Button
+              permission="finance.create"
+              variant="secondary"
+              onClick={() => setAdd("expense")}
+            >
               + Add expense
             </Button>
           </>
@@ -578,15 +589,23 @@ function BookingEntryDetails({
 export function ExpensesPage() {
   const me = useMe();
   const [log, setLog] = useState<"petrol" | "event_expense" | null>(null);
-  if (me?.role !== "worker" || me.workerType !== "permanent")
+  if (
+    !supportsAccess(me) &&
+    (me?.role !== "worker" || me.workerType !== "permanent")
+  )
     return <NotAllowed />;
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageTitle title="My expenses" />
       <CashPanel />
       <div className="grid grid-cols-2 gap-2">
-        <Button onClick={() => setLog("petrol")}>Log petrol</Button>
-        <Button onClick={() => setLog("event_expense")}>
+        <Button permission="finance.create" onClick={() => setLog("petrol")}>
+          Log petrol
+        </Button>
+        <Button
+          permission="finance.create"
+          onClick={() => setLog("event_expense")}
+        >
           Log event expense
         </Button>
       </div>
@@ -594,7 +613,7 @@ export function ExpensesPage() {
         Settle purchases made with issued cash in Event cash. Your other entries
         can be edited for 24 hours.
       </p>
-      <LedgerList />
+      {can(me, "finance.view", true) && <LedgerList />}
       {log && (
         <Modal
           title={log === "petrol" ? "Log petrol" : "Log event expense"}
@@ -627,11 +646,18 @@ export function BookingMoney({ booking }: { booking: Booking }) {
               {inr(q.data.damagePaymentPaise)}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setAdd("income")}>
+              <Button
+                permission="finance.create"
+                onClick={() => setAdd("income")}
+              >
                 Record{" "}
                 {booking.type === "rental" ? "rental income" : "event income"}
               </Button>
-              <Button variant="secondary" onClick={() => setAdd("expense")}>
+              <Button
+                permission="finance.create"
+                variant="secondary"
+                onClick={() => setAdd("expense")}
+              >
                 Add expense
               </Button>
               {q.data.canRecordDamagePayment && (
@@ -658,7 +684,11 @@ function DamagePayment({ bookingId }: { bookingId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="success" onClick={() => setOpen(true)}>
+      <Button
+        permission="finance.create"
+        variant="success"
+        onClick={() => setOpen(true)}
+      >
         Record damage payment
       </Button>
       {open && (
@@ -750,6 +780,7 @@ export function LedgerList({
             .flatMap((p) => p.data)
             .map((entry) => {
               const canEdit =
+                can(me, "finance.edit", true) &&
                 entry.createdBy === me?.id &&
                 !entry.voidedAt &&
                 entry.category !== "purchase" &&
@@ -961,6 +992,7 @@ export function LedgerForm({
   ].includes(category);
   return (
     <Form
+      permission={staffUserId ? "finance.payroll" : "finance.create"}
       onSubmit={async (d) => {
         const billPhotoId = photos.length
           ? (
@@ -1290,17 +1322,24 @@ export function StaffPayroll({
             />
             <div className="flex flex-wrap gap-2">
               {q.data.canPaySalary && (
-                <Button onClick={() => setPayment("salary")}>
+                <Button
+                  permission="finance.payroll"
+                  onClick={() => setPayment("salary")}
+                >
                   Record salary
                 </Button>
               )}
               {q.data.canPayWages && (
-                <Button onClick={() => setPayment("temp_wage")}>
+                <Button
+                  permission="finance.payroll"
+                  onClick={() => setPayment("temp_wage")}
+                >
                   Record wages
                 </Button>
               )}
               {q.data.canPayAdvance && (
                 <Button
+                  permission="finance.payroll"
                   variant="secondary"
                   onClick={() => setPayment("staff_advance")}
                 >
@@ -1368,8 +1407,10 @@ export function StaffPayroll({
   );
 }
 export function Vehicles() {
+  const visible = usePermission("vehicles.view");
   const q = usePages<Schema<"Vehicle">>("/vehicles");
   const [edit, setEdit] = useState<Schema<"Vehicle"> | null>(null);
+  if (!visible) return null;
   return (
     <Card title="Vehicles" icon={Car}>
       <div className="space-y-4 p-4">
@@ -1386,7 +1427,11 @@ export function Vehicles() {
                   {!v.active ? " · Retired" : ""}
                 </span>
                 <div className="flex gap-1">
-                  <Button variant="secondary" onClick={() => setEdit(v)}>
+                  <Button
+                    permission="vehicles.manage"
+                    variant="secondary"
+                    onClick={() => setEdit(v)}
+                  >
                     Edit
                   </Button>
                   <Action

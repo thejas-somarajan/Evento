@@ -1,4 +1,5 @@
 "use client";
+import { usePermission } from "@/components/AccessContext";
 import { UserInputError } from "@/lib/errors";
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
@@ -44,6 +45,7 @@ export function CashPanel({
   detail?: BookingDetail;
 }) {
   const me = useMe();
+  const visible = usePermission("cash.view");
   const allowed = me?.role !== "worker" || me.workerType === "permanent";
   const [status, setStatus] = useState("");
   const [month, setMonth] = useState("");
@@ -60,6 +62,7 @@ export function CashPanel({
     { bookingId },
     allowed,
   );
+  if (!visible) return null;
   if (!allowed) return <NotAllowed />;
   return (
     <div className="space-y-4">
@@ -69,7 +72,10 @@ export function CashPanel({
           (me?.role !== "worker" ||
             !detail ||
             detail.capabilities.canRequestTempExpense) && (
-            <Button onClick={() => setCreate(true)}>
+            <Button
+              permission={me?.role === "worker" ? "cash.request" : "cash.issue"}
+              onClick={() => setCreate(true)}
+            >
               {me?.role === "worker" ? "+ Request cash" : "+ Issue cash"}
             </Button>
           )
@@ -331,17 +337,27 @@ function CashDetails({ id }: { id: string }) {
           )}
           <div className="flex flex-wrap gap-2">
             {q.data.capabilities.canPay && (
-              <Button onClick={() => setAction("payment")}>
+              <Button
+                permission="cash.issue"
+                onClick={() => setAction("payment")}
+              >
                 Record handover
               </Button>
             )}
             {q.data.capabilities.canReject && (
-              <Button variant="danger" onClick={() => setAction("rejection")}>
+              <Button
+                permission="cash.issue"
+                variant="danger"
+                onClick={() => setAction("rejection")}
+              >
                 Reject request
               </Button>
             )}
             {q.data.capabilities.canSubmitSettlement && (
-              <Button onClick={() => setAction("settlement")}>
+              <Button
+                permission="cash.settle"
+                onClick={() => setAction("settlement")}
+              >
                 Submit settlement
               </Button>
             )}
@@ -351,7 +367,11 @@ function CashDetails({ id }: { id: string }) {
               </Action>
             )}
             {q.data.capabilities.canReopenSettlement && (
-              <Button variant="secondary" onClick={() => setAction("reopen")}>
+              <Button
+                permission="cash.approve"
+                variant="secondary"
+                onClick={() => setAction("reopen")}
+              >
                 Reopen settlement
               </Button>
             )}

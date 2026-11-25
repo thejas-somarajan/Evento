@@ -3,12 +3,13 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookingForm } from "@/components/BookingForm";
 import { Card, NotAllowed, PageTitle } from "@/components/ui";
+import { can } from "@/lib/permissions";
 import { useMe } from "@/lib/api/hooks";
 function Inner() {
   const me = useMe();
   const router = useRouter();
   const search = useSearchParams();
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "bookings.create", me?.role !== "worker")) return <NotAllowed />;
   return (
     <>
       <PageTitle title="New booking" />

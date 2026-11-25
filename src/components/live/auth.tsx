@@ -1,4 +1,5 @@
 "use client";
+import { setAccessUser } from "@/lib/permissions";
 import { LogOut, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,6 +60,10 @@ export function Login() {
               const value = await getLogin(body);
               await client.cancelQueries();
               client.clear();
+              setAccessUser({
+                ...value.user,
+                accessControl: value.accessControl,
+              });
               client.setQueryData(["session"], value);
               router.replace(destination(value));
             }}
@@ -212,6 +217,7 @@ export function Logout({
             await request("/auth/logout", { method: "POST" });
             await client.cancelQueries();
             client.clear();
+            setAccessUser(undefined);
             client.setQueryData(["session"], null);
             router.replace("/login");
           } catch (error) {
@@ -269,6 +275,10 @@ export function PasswordForm({ forced = false }: { forced?: boolean }) {
         const session = await getData<Session>("/auth/session");
         await client.cancelQueries();
         client.clear();
+        setAccessUser({
+          ...session.user,
+          accessControl: session.accessControl,
+        });
         client.setQueryData(["session"], session);
         if (forced) router.replace(destination(session));
       }}

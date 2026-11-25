@@ -1,5 +1,7 @@
 "use client";
 import { UserInputError } from "@/lib/errors";
+import { can } from "@/lib/permissions";
+import { usePermission } from "@/components/AccessContext";
 import { features } from "@/lib/features";
 import Link from "next/link";
 import { CalendarSearch, Package } from "lucide-react";
@@ -46,7 +48,9 @@ export function StockPage() {
   const availability = usePages<Schema<"AvailabilityRow">>(
     "/stock/availability",
     valid ? { from: inputToIso(from), to: inputToIso(to) } : {},
-    valid && me?.role !== "worker" && tab === "inventory",
+    valid &&
+      can(me, "stock.view", me?.role !== "worker") &&
+      tab === "inventory",
   );
   const [search, setSearch] = useState("");
   const [active, setActive] = useState("true");
@@ -54,9 +58,9 @@ export function StockPage() {
   const q = usePages<StockItem>(
     "/stock/items",
     { q: search, active },
-    me?.role !== "worker" && tab === "inventory",
+    can(me, "stock.view", me?.role !== "worker") && tab === "inventory",
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "stock.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <>
       <PageTitle
@@ -64,7 +68,9 @@ export function StockPage() {
         sub="See what is free for any date and time."
         action={
           tab === "inventory" && (
-            <Button onClick={() => setAdding(true)}>+ Add item</Button>
+            <Button permission="stock.create" onClick={() => setAdding(true)}>
+              + Add item
+            </Button>
           )
         }
       />
@@ -73,7 +79,9 @@ export function StockPage() {
         onChange={setTab}
         tabs={[
           { id: "inventory", label: "Inventory" },
-          { id: "assets", label: "Company assets" },
+          ...(can(me, "assets.view", true)
+            ? [{ id: "assets", label: "Company assets" }]
+            : []),
         ]}
       />
       {tab === "assets" ? (
@@ -236,6 +244,7 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
   const [files, setFiles] = useState<SelectedImage[]>([]);
   return (
     <Form
+      permission={item ? "stock.edit" : "stock.create"}
       onSubmit={async (data) => {
         const unit = text(data, "unit");
         if (/^[\d\s.,+-]+$/.test(unit))
@@ -340,9 +349,13 @@ export function StockDetailPage({
 }) {
   const { id } = use(params);
   const me = useMe();
-  const q = useApi<StockItem>(`/stock/items/${id}`, {}, me?.role !== "worker");
+  const q = useApi<StockItem>(
+    `/stock/items/${id}`,
+    {},
+    can(me, "stock.view", me?.role !== "worker"),
+  );
   const [edit, setEdit] = useState(false);
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "stock.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <State query={q}>
       {q.data && (
@@ -351,7 +364,11 @@ export function StockDetailPage({
             title={q.data.name}
             sub={`${q.data.category} · ${q.data.unit}`}
             action={
-              <Button variant="secondary" onClick={() => setEdit(true)}>
+              <Button
+                permission="stock.edit"
+                variant="secondary"
+                onClick={() => setEdit(true)}
+              >
                 Edit item
               </Button>
             }
@@ -440,6 +457,7 @@ function StockPhotos({ item }: { item: StockItem }) {
           ))}
         </div>
         <Form
+          permission="stock.photos"
           submit="Add photos"
           onSubmit={async () => {
             if (!files.length)
@@ -604,15 +622,19 @@ export function Assets() {
   const [edit, setEdit] = useState<Schema<"CompanyAsset"> | null | undefined>(
     undefined,
   );
+  const canView = usePermission("assets.view");
   const q = usePages<Schema<"CompanyAsset">>("/infrastructure/assets", {
     q: search,
     active,
     category,
   });
+  if (!canView) return null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setEdit(null)}>+ Add company asset</Button>
+        <Button permission="assets.manage" onClick={() => setEdit(null)}>
+          + Add company asset
+        </Button>
         <Select
           aria-label="Asset status"
           value={active}
@@ -641,7 +663,11 @@ export function Assets() {
                 </p>
                 <p className="text-sm">{asset.notes}</p>
                 <div className="flex gap-2">
-                  <Button variant="secondary" onClick={() => setEdit(asset)}>
+                  <Button
+                    permission="assets.manage"
+                    variant="secondary"
+                    onClick={() => setEdit(asset)}
+                  >
                     Edit
                   </Button>
                   <Action

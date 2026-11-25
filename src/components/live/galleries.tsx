@@ -1,4 +1,5 @@
 "use client";
+import { can } from "@/lib/permissions";
 import { UserInputError } from "@/lib/errors";
 import Link from "next/link";
 import { GalleryView } from "@/components/GalleryView";
@@ -46,9 +47,9 @@ export function GalleriesPage() {
   const q = usePages<GalleryRow>(
     "/galleries",
     { q: search, publicationStatus: status },
-    me?.role !== "worker",
+    can(me, "galleries.view", me?.role !== "worker"),
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "galleries.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <>
       <PageTitle title="Galleries" sub="Event photos and customer galleries." />
@@ -111,15 +112,19 @@ export function GalleryDetailPage({
   const { id } = use(params);
   const me = useMe();
   const [preview, setPreview] = useState(false);
-  const q = useApi<BookingDetail>(`/bookings/${id}`, {}, me?.role !== "worker");
+  const q = useApi<BookingDetail>(
+    `/bookings/${id}`,
+    {},
+    can(me, "galleries.view", me?.role !== "worker"),
+  );
   const gallery = useApi<Gallery>(
     `/bookings/${id}/gallery`,
     {},
-    me?.role !== "worker" &&
+    can(me, "galleries.view", me?.role !== "worker") &&
       q.data?.booking.type === "event" &&
       q.data.booking.status === "completed",
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "galleries.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <>
       <Link
@@ -188,7 +193,7 @@ export function GalleryDetailPage({
 export function BookingPhotos({ detail }: { detail: BookingDetail }) {
   const { booking: b, capabilities: c } = detail;
   const me = useMe();
-  const office = me?.role !== "worker";
+  const office = can(me, "galleries.view", me?.role !== "worker");
   const [kind, setKind] = useState<"gallery" | "work" | "damage">("gallery");
   const q = usePages<Photo>(`/bookings/${b.id}/photos`, { kind });
   const [images, setImages] = useState<SelectedImage[]>([]);
@@ -249,6 +254,9 @@ export function BookingPhotos({ detail }: { detail: BookingDetail }) {
           {((kind === "gallery" && c.canUploadGallery && b.type === "event") ||
             (kind === "work" && (office || c.canDispatch))) && (
             <Form
+              permission={
+                kind === "gallery" ? "galleries.upload" : "galleries.work"
+              }
               submit="Upload photos"
               onSubmit={async () => {
                 if (!images.length)

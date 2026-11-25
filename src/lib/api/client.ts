@@ -1,3 +1,4 @@
+import { canActiveRequest } from "../permissions";
 import { validateScreenData } from "./adapters";
 import type { Page, Response, Schema } from "./types";
 import { friendlyApiError, GENERIC_ERROR, UserInputError } from "../errors";
@@ -86,6 +87,32 @@ export function queryString(values: Record<string, unknown> = {}) {
   });
   return params.size ? `?${params}` : "";
 }
+export function refreshPermissionsOnDenial(status: number, code?: string) {
+  if (
+    status === 403 &&
+    ["PERMISSION_DENIED", "PERMISSION_EXPIRED", "ACCESS_REVOKED"].includes(
+      code || "",
+    )
+  )
+    globalThis.dispatchEvent?.(new Event("evento:permissions-changed"));
+}
+export function assertRequestAccess(
+  method: string,
+  path: string,
+  body?: unknown,
+) {
+  if (!canActiveRequest(method, path, body))
+    throw new ApiError(
+      403,
+      "PERMISSION_DENIED",
+      "Your access to this feature is off or has expired.",
+      {},
+      undefined,
+      undefined,
+      undefined,
+      path,
+    );
+}
 export async function request<T>(
   path: string,
   options: {
@@ -99,6 +126,7 @@ export async function request<T>(
   } = {},
 ): Promise<T> {
   const method = options.method || "GET";
+  if (!options.public) assertRequestAccess(method, path, options.body);
   const headers = new Headers(options.headers);
   if (options.body !== undefined)
     headers.set("Content-Type", "application/json");
@@ -169,6 +197,8 @@ export async function request<T>(
       !path.startsWith("/public/")
     )
       globalThis.dispatchEvent?.(new Event("evento:session-expired"));
+    if (!options.public && !path.startsWith("/public/"))
+      refreshPermissionsOnDenial(response.status, error.code);
     throw error;
   }
   if (typeof value !== "object" || value === null || !("data" in value))

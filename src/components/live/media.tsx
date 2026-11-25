@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button, ErrorBox } from "@/components/ui";
-import { errorText, apiUrl } from "@/lib/api/client";
+import {
+  errorText,
+  apiUrl,
+  refreshPermissionsOnDenial,
+} from "@/lib/api/client";
 import { useMe } from "@/lib/api/hooks";
 import { validateImage, type SelectedImage } from "@/lib/api/media";
 import { useFeedback } from "@/components/Feedback";
@@ -124,8 +128,14 @@ export function PrivateImage({
       signal: controller.signal,
       cache: "no-store",
     })
-      .then((r) => {
-        if (!r.ok) throw new Error("Image unavailable");
+      .then(async (r) => {
+        if (!r.ok) {
+          if (r.status === 403) {
+            const value = await r.json().catch(() => null);
+            refreshPermissionsOnDenial(r.status, value?.error?.code);
+          }
+          throw new Error("Image unavailable");
+        }
         return r.blob();
       })
       .then((blob) => {
@@ -142,7 +152,12 @@ export function PrivateImage({
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [src, user?.id]);
+  }, [
+    src,
+    user?.id,
+    user?.accessControl?.revision,
+    JSON.stringify(user?.accessControl?.effective),
+  ]);
   return url && !failed ? (
     <img
       src={url}

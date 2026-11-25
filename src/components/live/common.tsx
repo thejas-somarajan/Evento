@@ -29,9 +29,12 @@ import {
   Stat,
   Textarea,
   TypeBadge,
+  NotAllowed,
 } from "@/components/ui";
 import { ApiError, errorText } from "@/lib/api/client";
-import { useWrite } from "@/lib/api/hooks";
+import { usePermission } from "@/components/AccessContext";
+import { canRequest } from "@/lib/permissions";
+import { useMe, useWrite } from "@/lib/api/hooks";
 import type {
   BookingSummary,
   CalendarData,
@@ -91,6 +94,7 @@ export function State({
   children,
 }: {
   query: {
+    accessDenied?: boolean;
     isPending: boolean;
     isError: boolean;
     error: unknown;
@@ -98,6 +102,7 @@ export function State({
   };
   children: ReactNode;
 }) {
+  if (query.accessDenied) return <NotAllowed />;
   if (query.isPending) return <Loading />;
   if (query.isError)
     return <Failure error={query.error} retry={() => query.refetch()} />;
@@ -314,14 +319,17 @@ export function Form({
   disabled = false,
   submitDisabled = false,
   confirmation,
+  permission,
 }: {
   children: ReactNode;
   submit?: string;
   onSubmit: (data: FormData) => Promise<unknown>;
   disabled?: boolean;
   submitDisabled?: boolean;
+  permission?: string;
   confirmation?: { title: string; body: string; confirmLabel: string };
 }) {
+  const allowed = usePermission(permission);
   const operation = useOperation();
   const [error, setError] = useState<unknown>(null);
   const [review, setReview] = useState<FormData | null>(null);
@@ -336,6 +344,7 @@ export function Form({
       setError(error);
     }
   }
+  if (!allowed) return null;
   return (
     <>
       <form
@@ -412,6 +421,8 @@ export function WriteForm({
   children?: ReactNode;
 }) {
   const action = useWrite();
+  const me = useMe();
+  if (!canRequest(me, method, path)) return null;
   return (
     <Form
       submit={submit}
@@ -461,6 +472,8 @@ export function Action({
   onDone?: () => void;
 }) {
   const a = useWrite();
+  const me = useMe();
+  if (!canRequest(me, method, path, body)) return null;
   return (
     <span className="inline-block">
       <Button

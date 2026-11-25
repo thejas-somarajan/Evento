@@ -1,4 +1,5 @@
 "use client";
+import { ManageAccess } from "./access";
 import { useState } from "react";
 import { Users, UserCheck } from "lucide-react";
 import { UserInputError } from "@/lib/errors";
@@ -48,6 +49,7 @@ export function StaffPage() {
   );
   const [payments, setPayments] = useState<Person | null>(null);
   const [kind, setKind] = useState("");
+  const [access, setAccess] = useState<Person | null>(null);
   const [reset, setReset] = useState<Person | null>(null);
   const q = usePages<Person>(
     "/staff",
@@ -178,6 +180,7 @@ export function StaffPage() {
                         user.workerType === "permanent") && (
                         <Button
                           variant="secondary"
+                          permission="finance.payroll"
                           onClick={() => setPayments(user)}
                         >
                           {user.workerType === "temporary"
@@ -223,6 +226,14 @@ export function StaffPage() {
                         {me?.role === "owner" && (
                           <Button
                             variant="secondary"
+                            onClick={() => setAccess(user)}
+                          >
+                            Manage access
+                          </Button>
+                        )}
+                        {me?.role === "owner" && (
+                          <Button
+                            variant="secondary"
                             onClick={() => setReset(user)}
                           >
                             Reset password
@@ -240,6 +251,15 @@ export function StaffPage() {
           </State>
         </div>
       </Card>
+      {access && (
+        <Modal
+          wide
+          title={`Manage access · ${access.name}`}
+          onClose={() => setAccess(null)}
+        >
+          <ManageAccess employee={access} />
+        </Modal>
+      )}
       {payments && (
         <Modal
           wide

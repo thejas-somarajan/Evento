@@ -1,4 +1,6 @@
 "use client";
+import { can } from "@/lib/permissions";
+import { usePermission } from "@/components/AccessContext";
 import clsx from "clsx";
 import {
   ChevronLeft,
@@ -49,6 +51,7 @@ import { BookingCards, More, Search, State } from "./common";
 export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
   const me = useMe();
   const router = useRouter();
+  const canCreate = usePermission("bookings.create");
   const [day, setDay] = useState(istYmd());
   const [mobile, setMobile] = useState(true);
   const [range, setRange] = useState({
@@ -70,16 +73,19 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
           to: addDays(day, 6 - new Date(`${day}T00:00:00Z`).getUTCDay()),
         }
       : range,
-    me?.role !== "worker",
+    can(me, "bookings.view", me?.role !== "worker"),
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "bookings.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <>
       {!embedded && (
         <PageTitle
           title="Calendar"
           action={
-            <LinkButton href={`/bookings/new?date=${day}`}>
+            <LinkButton
+              permission="bookings.create"
+              href={`/bookings/new?date=${day}`}
+            >
               + New booking
             </LinkButton>
           }
@@ -142,6 +148,7 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                     router.push(`/bookings/${info.event.id}`);
                 }}
                 dateClick={(info) =>
+                  canCreate &&
                   router.push(`/bookings/new?date=${info.dateStr.slice(0, 10)}`)
                 }
               />
@@ -335,15 +342,20 @@ export function RentalsPage() {
   const q = usePages<RentalRow>(
     "/rentals",
     { view, category, q: search },
-    me?.role !== "worker",
+    can(me, "bookings.view", me?.role !== "worker"),
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!can(me, "bookings.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <>
       <PageTitle
         title="Rentals"
         action={
-          <LinkButton href="/bookings/new?type=rental">+ New rental</LinkButton>
+          <LinkButton
+            permission="bookings.create"
+            href="/bookings/new?type=rental"
+          >
+            + New rental
+          </LinkButton>
         }
       />
       <Tabs

@@ -6,7 +6,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   assertPage,
@@ -16,6 +17,13 @@ import {
   request,
 } from "./client";
 import type { Page, Session } from "./types";
+import { AccessContext } from "@/components/AccessContext";
+import {
+  accessNow,
+  canRequest,
+  setAccessUser,
+  type AccessUser,
+} from "@/lib/permissions";
 import { FeedbackProvider } from "@/components/Feedback";
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -40,6 +48,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       /* No persisted server state. */
     }
     const expire = () => {
+      setAccessUser(undefined);
       client.setQueryData(["session"], null);
       void clearPrivateCache(client);
     };
@@ -48,23 +57,148 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [client]);
   return (
     <QueryClientProvider client={client}>
-      <FeedbackProvider>{children}</FeedbackProvider>
+      <FeedbackProvider>
+        <AccessSession>{children}</AccessSession>
+      </FeedbackProvider>
     </QueryClientProvider>
+  );
+}
+function accessIdentity(session: Session | null | undefined) {
+  return JSON.stringify([
+    session?.user.id,
+    session?.user.status,
+    session?.user.mustChangePassword,
+    session?.accessControl?.revision,
+    session?.accessControl?.effective,
+    session?.accessControl?.nextChangeAt,
+  ]);
+}
+function asAccessUser(
+  session: Session | null | undefined,
+): AccessUser | undefined {
+  return session
+    ? { ...session.user, accessControl: session.accessControl }
+    : undefined;
+}
+function AccessSession({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const personal = !path.startsWith("/g/");
+  const session = useSession(personal);
+  const client = useQueryClient();
+  const [, tick] = useState(0);
+  const access = personal ? session.data?.accessControl : undefined;
+  const lastDeniedRefresh = useRef(-Infinity);
+  useEffect(() => {
+    const refresh = () => {
+      if (personal && document.visibilityState !== "hidden")
+        void client.invalidateQueries({ queryKey: ["session"] });
+    };
+    const denied = () => {
+      if (!personal || Date.now() - lastDeniedRefresh.current < 1000) return;
+      lastDeniedRefresh.current = Date.now();
+      void clearPrivateCache(client);
+      refresh();
+    };
+    window.addEventListener("evento:permissions-changed", denied);
+    document.addEventListener("visibilitychange", refresh);
+    const interval = access ? window.setInterval(refresh, 30_000) : undefined;
+    return () => {
+      window.removeEventListener("evento:permissions-changed", denied);
+      document.removeEventListener("visibilitychange", refresh);
+      if (interval) window.clearInterval(interval);
+    };
+  }, [client, !!access, personal]);
+  useEffect(() => {
+    if (!access?.nextChangeAt) return;
+    const remaining = Date.parse(access.nextChangeAt) - accessNow();
+    const timer = window.setTimeout(
+      () => {
+        tick((value) => value + 1);
+        void clearPrivateCache(client).then(() =>
+          client.invalidateQueries({ queryKey: ["session"] }),
+        );
+      },
+      Math.max(0, Math.min(remaining, 2_147_483_647)),
+    );
+    return () => window.clearTimeout(timer);
+  }, [access, client]);
+  return (
+    <AccessContext.Provider
+      value={personal ? asAccessUser(session.data) : undefined}
+    >
+      {children}
+    </AccessContext.Provider>
   );
 }
 export async function clearPrivateCache(client: QueryClient) {
   await client.cancelQueries({ queryKey: ["api"] });
   client.removeQueries({ queryKey: ["api"] });
 }
-export function useSession() {
+export function useSession(enabled = true) {
   const client = useQueryClient();
   return useQuery({
     queryKey: ["session"],
+    enabled,
     queryFn: async ({ signal }) => {
       try {
-        return await getData<Session>("/auth/session", signal);
+        const next = await getData<Session>("/auth/session", signal);
+        const access = next.accessControl;
+        if (
+          !access &&
+          client.getQueryData<Session>(["session"])?.accessControl
+        ) {
+          await clearPrivateCache(client);
+          throw new ApiError(
+            502,
+            "INVALID_RESPONSE",
+            "Employee access support was removed from this session. Sign in again to refresh your access.",
+          );
+        }
+        if (
+          access &&
+          (access.version !== 1 ||
+            access.enforced !== true ||
+            typeof access.revision !== "string" ||
+            !Number.isFinite(Date.parse(access.serverTime)) ||
+            typeof access.effective !== "object" ||
+            access.effective === null ||
+            Array.isArray(access.effective) ||
+            Object.values(access.effective).some(
+              (v) => typeof v !== "boolean",
+            ) ||
+            (access.nextChangeAt !== null &&
+              (!Number.isFinite(Date.parse(access.nextChangeAt)) ||
+                Date.parse(access.nextChangeAt) <=
+                  Date.parse(access.serverTime))))
+        ) {
+          setAccessUser({
+            ...next.user,
+            accessControl: {
+              version: 1,
+              enforced: true,
+              revision: "invalid",
+              serverTime: new Date().toISOString(),
+              nextChangeAt: null,
+              effective: {},
+            },
+          });
+          await clearPrivateCache(client);
+          throw new ApiError(
+            502,
+            "INVALID_RESPONSE",
+            "The server returned invalid access permissions.",
+          );
+        }
+        setAccessUser(asAccessUser(next));
+        if (
+          accessIdentity(client.getQueryData<Session>(["session"])) !==
+          accessIdentity(next)
+        )
+          await clearPrivateCache(client);
+        return next;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
+          setAccessUser(undefined);
           await clearPrivateCache(client);
           return null;
         }
@@ -77,7 +211,9 @@ export function useSession() {
   });
 }
 export function useMe() {
-  return useSession().data?.user;
+  const context = useContext(AccessContext);
+  const session = useSession();
+  return context || asAccessUser(session.data);
 }
 export function useApi<T>(
   path: string,
@@ -85,12 +221,29 @@ export function useApi<T>(
   enabled = true,
 ) {
   const user = useMe();
-  return useQuery({
-    queryKey: ["api", user?.id, path, filters],
+  const accessDenied = !canRequest(user, "GET", path);
+  const result = useQuery({
+    queryKey: [
+      "api",
+      user?.id,
+      user?.accessControl?.revision,
+      JSON.stringify(user?.accessControl?.effective),
+      path,
+      filters,
+    ],
     queryFn: ({ signal }) => getData<T>(path + queryString(filters), signal),
     enabled:
-      enabled && !!user && user.status === "active" && !user.mustChangePassword,
+      enabled &&
+      !accessDenied &&
+      !!user &&
+      user.status === "active" &&
+      !user.mustChangePassword,
   });
+  return {
+    ...result,
+    accessDenied,
+    data: accessDenied ? undefined : result.data,
+  };
 }
 export function usePages<T>(
   path: string,
@@ -98,8 +251,16 @@ export function usePages<T>(
   enabled = true,
 ) {
   const user = useMe();
-  return useInfiniteQuery({
-    queryKey: ["api", user?.id, path, filters],
+  const accessDenied = !canRequest(user, "GET", path);
+  const result = useInfiniteQuery({
+    queryKey: [
+      "api",
+      user?.id,
+      user?.accessControl?.revision,
+      JSON.stringify(user?.accessControl?.effective),
+      path,
+      filters,
+    ],
     initialPageParam: null as string | null,
     queryFn: async ({ signal, pageParam }) =>
       assertPage(
@@ -110,8 +271,17 @@ export function usePages<T>(
       ),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     enabled:
-      enabled && !!user && user.status === "active" && !user.mustChangePassword,
+      enabled &&
+      !accessDenied &&
+      !!user &&
+      user.status === "active" &&
+      !user.mustChangePassword,
   });
+  return {
+    ...result,
+    accessDenied,
+    data: accessDenied ? undefined : result.data,
+  };
 }
 export function useWrite() {
   const client = useQueryClient();

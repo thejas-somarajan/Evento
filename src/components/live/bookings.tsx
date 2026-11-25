@@ -1,4 +1,5 @@
 "use client";
+import { can, supportsAccess } from "@/lib/permissions";
 import { UserInputError } from "@/lib/errors";
 import { useOperation } from "@/components/Feedback";
 import { features } from "@/lib/features";
@@ -79,10 +80,41 @@ import { CashPanel } from "./cash";
 export function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const q = useApi<BookingDetail>(`/bookings/${id}`);
+  const me = useMe();
+  const detail =
+    q.data && supportsAccess(me)
+      ? {
+          ...q.data,
+          capabilities: {
+            ...q.data.capabilities,
+            ...Object.fromEntries(
+              Object.entries({
+                canEdit: "bookings.edit",
+                canAllocate: "bookings.allocate",
+                canViewStock: "bookings.items",
+                canDispatch: "bookings.dispatch",
+                canSubmitReturn: "bookings.return",
+                canUploadGallery: "galleries.upload",
+                canManageGallery: "galleries.publish",
+                canViewMyTasks: "tasks.view",
+                canViewTeamTasks: "tasks.view",
+                canManageTasks: "tasks.manage",
+                canCompleteOwnTasks: "tasks.complete",
+                canRequestTempExpense: "cash.request",
+              }).map(([cap, key]) => [
+                cap,
+                q.data!.capabilities[
+                  cap as keyof BookingDetail["capabilities"]
+                ] && can(me, key),
+              ]),
+            ),
+          },
+        }
+      : q.data;
   return (
     <Suspense>
       <State query={q}>
-        {q.data && <BookingContent key={id} detail={q.data} />}
+        {detail && <BookingContent key={id} detail={detail} />}
       </State>
     </Suspense>
   );
@@ -183,6 +215,16 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
       ? [{ id: "photos", label: "Photos", icon: ImageIcon }]
       : []),
   ];
+  const allowedTabs: Record<string, string> = {
+    staff: "staff.view",
+    money: "finance.view",
+    cash: "cash.view",
+    photos: "galleries.view",
+    tasks: "tasks.view",
+    "my-tasks": "tasks.view",
+    stock: "bookings.items",
+    returns: "bookings.items",
+  };
   const mine = detail.assignments.find((a) => a.userId === me.id);
   const lead = detail.assignments.find((a) => a.isLead);
   const workerView: Schema<"WorkerAssignmentView"> = {
@@ -205,8 +247,9 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
     taskProgress: { completedCount: 0, totalCount: 0 },
     capabilities: c,
   };
-  const temporary = !office && me.workerType === "temporary";
-  const tabs = office
+  const temporary =
+    !office && me.workerType === "temporary" && !supportsAccess(me);
+  const allTabs = office
     ? officeTabs
     : [
         ...(c.canViewStock
@@ -240,9 +283,13 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
           ? [{ id: "cash", label: "Event cash", icon: Wallet }]
           : []),
       ];
+  const tabs = allTabs.filter(
+    (tab) => !allowedTabs[tab.id] || can(me, allowedTabs[tab.id], true),
+  );
+
   const activeTab = tabs.some((t) => t.id === tab)
     ? tab
-    : tabs[0]?.id || "my-tasks";
+    : tabs[0]?.id || "none";
   const next =
     b.status === "cancelled"
       ? {
@@ -304,7 +351,11 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
                   </Button>
                 )}
                 {b.type === "event" && open && (
-                  <Button variant="secondary" onClick={() => setAdvance(true)}>
+                  <Button
+                    permission="finance.create"
+                    variant="secondary"
+                    onClick={() => setAdvance(true)}
+                  >
                     <Wallet size={18} />
                     Record event advance
                   </Button>
@@ -380,8 +431,59 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
       ) : (
         <AssignmentCard view={workerView} link={false} />
       )}
+      {!office && c.canEdit && open && (
+        <Card title="Edit event location">
+          <div className="p-4">
+            <WriteForm
+              method="PATCH"
+              path={`/bookings/${b.id}`}
+              fields={[
+                {
+                  name: "venueName",
+                  label: "Venue",
+                  value: b.venueName,
+                  maxLength: 160,
+                },
+                {
+                  name: "venueAddress",
+                  label: "Address",
+                  value: b.venueAddress,
+                  maxLength: 500,
+                },
+                {
+                  name: "mapUrl",
+                  label: "Map link",
+                  value: b.mapUrl,
+                  type: "url",
+                },
+              ]}
+              body={(data) =>
+                compact({
+                  venueName: text(data, "venueName"),
+                  venueAddress: text(data, "venueAddress"),
+                  mapUrl: text(data, "mapUrl"),
+                })
+              }
+            />
+          </div>
+        </Card>
+      )}
+      {!office && supportsAccess(me) && (
+        <div className="flex flex-wrap gap-2">
+          {b.status === "tentative" && (
+            <Action path={`/bookings/${b.id}/confirm`}>Confirm booking</Action>
+          )}
+          {open && (
+            <Action path={`/bookings/${b.id}/cancel`} danger>
+              Cancel booking
+            </Action>
+          )}
+        </div>
+      )}
       {!temporary && <Tabs tabs={tabs} active={activeTab} onChange={setTab} />}
-      {temporary && <Tasks detail={detail} view="my" />}
+      {temporary && can(me, "tasks.view", true) && (
+        <Tasks detail={detail} view="my" />
+      )}
 
       {activeTab === "details" && (
         <Card>
@@ -638,6 +740,7 @@ function Allocate({
   const a = useWrite();
   return (
     <Form
+      permission="bookings.allocate"
       submit="Save allocation"
       onSubmit={async (d) => {
         if (!selected)
@@ -738,6 +841,10 @@ function Allocate({
   );
 }
 function StaffAssignments({ detail }: { detail: BookingDetail }) {
+  const me = useMe();
+  const canAssign = supportsAccess(me)
+    ? detail.capabilities.canManageStaff === true && can(me, "staff.assign")
+    : detail.capabilities.canEdit;
   const people = usePages<Person>("/staff", { status: "active" });
   const roles = usePages<Schema<"JobRole">>("/assignment-roles", {
     active: "true",
@@ -749,8 +856,12 @@ function StaffAssignments({ detail }: { detail: BookingDetail }) {
       title="Staff"
       icon={Users}
       action={
-        detail.capabilities.canEdit && (
-          <Button variant="secondary" onClick={() => setAdding(true)}>
+        canAssign && (
+          <Button
+            permission="staff.assign"
+            variant="secondary"
+            onClick={() => setAdding(true)}
+          >
             + Assign
           </Button>
         )
@@ -779,7 +890,7 @@ function StaffAssignments({ detail }: { detail: BookingDetail }) {
                 {a.roleName}
               </p>
             </div>
-            {detail.capabilities.canEdit && (
+            {canAssign && (
               <Action
                 method="DELETE"
                 path={`/bookings/${id}/staff/${a.userId}`}
@@ -789,7 +900,7 @@ function StaffAssignments({ detail }: { detail: BookingDetail }) {
             )}
           </div>
         ))}
-        {detail.capabilities.canEdit && adding && (
+        {canAssign && adding && (
           <Modal title="Assign staff" onClose={() => setAdding(false)}>
             <AssignmentForm
               detail={detail}
@@ -819,6 +930,7 @@ function AssignmentForm({
   const a = useWrite();
   return (
     <Form
+      permission="staff.assign"
       submit="Assign or update staff"
       onSubmit={async (d) => {
         await a.write(
@@ -931,6 +1043,7 @@ function ReturnForm({
   return (
     <div className="p-4">
       <Form
+        permission="bookings.return"
         submit="Submit return checklist"
         submitDisabled={!ready}
         confirmation={{

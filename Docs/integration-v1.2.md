@@ -337,3 +337,7 @@ Owner → Reports
 | `GET /reports/stock` | Stock utilisation, damage, or repair report (owner only) |
 | `GET /reports/attendance` | Monthly attendance summary per staff member (owner only) |
 | `GET /reports/vehicle-fuel` | Monthly vehicle fuel spend summary (owner only) |
+
+## Employee access-control extension
+
+The frontend now supports individual owner-managed permissions and scheduled grants. On 25 November 2026, all three permission operations were confirmed in staging's published OpenAPI and returned `401 UNAUTHORIZED` without a session, while a nonexistent route returned `404 NOT_FOUND`. Credentialed localhost CORS was present. The access-control schemas and operations in the local snapshot match the published staging contract. Authenticated catalog values, session enablement, permission writes, and enforcement remain for manual live acceptance testing. The editor stays unavailable without the enforcement handshake and matching catalog. See [employee access-control v1](employee-access-v1.md) for the contract and verification limits.

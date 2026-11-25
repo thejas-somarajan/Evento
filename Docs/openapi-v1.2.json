@@ -3,7 +3,7 @@
   "info": {
     "title": "Evento Backend API (Kaifan Group)",
     "version": "1.2.0",
-    "description": "Production REST API for Evento (Cloudflare Workers + Hono + D1 + Drizzle + Cloudinary). Full Contract v1.2 implementation."
+    "description": "Production REST API for Evento (Cloudflare Workers + Hono + D1 + Drizzle + Cloudinary). Full Contract v1.2 implementation. Employee access-control v1 operations and schemas matched the published staging contract on 2026-11-25; authenticated behavior requires separate live verification."
   },
   "servers": [
     {
@@ -185,6 +185,9 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "accessControl": {
+            "$ref": "#/components/schemas/AccessControl"
           }
         },
         "required": [
@@ -1621,6 +1624,9 @@
             "type": "boolean"
           },
           "canRequestTempExpense": {
+            "type": "boolean"
+          },
+          "canManageStaff": {
             "type": "boolean"
           }
         },
@@ -4946,6 +4952,220 @@
         "required": [
           "data",
           "nextCursor"
+        ]
+      },
+      "PermissionMap": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "PermissionOverride": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "mode",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "AccessControl": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "enforced": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "revision": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextChangeAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/PermissionMap"
+          }
+        },
+        "required": [
+          "version",
+          "enforced",
+          "revision",
+          "serverTime",
+          "nextChangeAt",
+          "effective"
+        ]
+      },
+      "PermissionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "office",
+              "staff",
+              "permanent"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "officeOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "group",
+          "audience",
+          "dependencies",
+          "officeOnly"
+        ]
+      },
+      "PermissionCatalog": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionDefinition"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "permissions"
+        ]
+      },
+      "PermissionDocument": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/PermissionMap"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/PermissionMap"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionOverride"
+            }
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "userId",
+          "revision",
+          "baseline",
+          "effective",
+          "overrides",
+          "serverTime"
+        ]
+      },
+      "SavePermissionsRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionOverride"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "overrides"
+        ],
+        "additionalProperties": false
+      },
+      "PermissionCatalogResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PermissionCatalog"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PermissionDocumentResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PermissionDocument"
+          }
+        },
+        "required": [
+          "data"
         ]
       }
     },
@@ -11409,6 +11629,196 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VehicleFuelReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/permissions/catalog": {
+      "get": {
+        "tags": [
+          "Employee Access"
+        ],
+        "summary": "Proposed contract v1; requires backend enforcement before enabling the UI",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionCatalogResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/{userId}/permissions": {
+      "get": {
+        "tags": [
+          "Employee Access"
+        ],
+        "summary": "Proposed contract v1; requires backend enforcement before enabling the UI",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDocumentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Access control unavailable or staff not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Employee Access"
+        ],
+        "summary": "Atomically replace employee overrides (owner only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePermissionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDocumentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Access control unavailable or staff not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision conflict; reload and review before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid schedule, dependency, key, or staff eligibility",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

@@ -25,8 +25,10 @@ import {
 } from "lucide-react";
 import { Brand } from "./Brand";
 import { Avatar } from "./ui";
-import { useApi, usePages, useSession } from "@/lib/api/hooks";
+import { useApi, useMe, usePages, useSession } from "@/lib/api/hooks";
 import type { Alert, BookingDetail } from "@/lib/api/types";
+import { can, routeAllowed, supportsAccess } from "@/lib/permissions";
+import { NotAllowed } from "./ui";
 import { roleLabel } from "@/lib/format";
 import { fmtDate, istYmd } from "@/lib/time";
 import { isMorePath } from "@/lib/ownerNavigation";
@@ -44,7 +46,7 @@ const office: NavItem[] = [
 ];
 export function Shell({ children }: { children: React.ReactNode }) {
   const session = useSession();
-  const me = session.data?.user;
+  const me = useMe();
   const router = useRouter();
   const path = usePathname();
   const matchedBooking = path.match(/^\/bookings\/([^/]+)$/)?.[1];
@@ -65,7 +67,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return <Failure error={session.error} retry={() => session.refetch()} />;
   if (!me || me.status !== "active" || me.mustChangePassword)
     return <Loading />;
-  const nav: NavItem[] =
+  const baseNav: NavItem[] =
     me.role === "worker"
       ? [
           { href: "/today", label: "Today", icon: BookCheck },
@@ -81,7 +83,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             ? [{ href: "/reports", label: "Reports", icon: BarChart3 }]
             : []),
         ];
-  const more: NavItem[] =
+  const baseMore: NavItem[] =
     me.role === "worker"
       ? []
       : [
@@ -92,21 +94,55 @@ export function Shell({ children }: { children: React.ReactNode }) {
             ? [{ href: "/settings", label: "Settings", icon: Settings }]
             : []),
         ];
+  const nav = [
+    ...baseNav,
+    ...(me.role === "manager" &&
+    supportsAccess(me) &&
+    !can(me, "finance.view") &&
+    can(me, "cash.view")
+      ? [{ href: "/expenses", label: "Event cash", icon: Receipt }]
+      : []),
+    ...(me.role === "worker" && supportsAccess(me)
+      ? office.filter(
+          (n) => !["/dashboard", "/staff", "/accounts"].includes(n.href),
+        )
+      : []),
+  ].filter((n) => routeAllowed(me, n.href));
+  const more = (
+    me.role === "worker" && supportsAccess(me)
+      ? [
+          { href: "/galleries", label: "Galleries", icon: Images },
+          { href: "/attendance", label: "Attendance", icon: ClipboardList },
+          { href: "/infrastructure", label: "Infrastructure", icon: Building2 },
+        ]
+      : baseMore
+  ).filter((n) => routeAllowed(me, n.href));
   const mobileNav: NavItem[] =
     me.role === "worker"
-      ? nav
+      ? [
+          ...nav.filter((n) =>
+            ["/today", "/schedule", "/expenses", "/me"].includes(n.href),
+          ),
+          ...(supportsAccess(me)
+            ? [{ href: "/more", label: "More", icon: Menu }]
+            : []),
+        ]
       : [
           ...nav.filter((n) =>
-            ["/dashboard", "/calendar", "/rentals", "/accounts"].includes(
-              n.href,
-            ),
+            [
+              "/dashboard",
+              "/calendar",
+              "/rentals",
+              "/accounts",
+              "/expenses",
+            ].includes(n.href),
           ),
           { href: "/more", label: "More", icon: Menu },
         ];
   const active = (href: string) =>
     path === href ||
     path.startsWith(`${href}/`) ||
-    (href === "/more" && isMorePath(path, me.role)) ||
+    (href === "/more" && isMorePath(path, me)) ||
     (path.startsWith("/bookings/") &&
       href ===
         (booking.data?.booking?.type === "rental"
@@ -177,7 +213,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 lg:px-6 lg:py-6">
-        {children}
+        {routeAllowed(me, path) ? children : <NotAllowed />}
       </main>
       <nav
         aria-label="Mobile navigation"

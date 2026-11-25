@@ -5160,6 +5160,196 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/permissions/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Proposed contract v1; requires backend enforcement before enabling the UI */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PermissionCatalogResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Owner access required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/staff/{userId}/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Proposed contract v1; requires backend enforcement before enabling the UI */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          userId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PermissionDocumentResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Owner access required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Access control unavailable or staff not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    /** Atomically replace employee overrides (owner only) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          userId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["SavePermissionsRequest"];
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PermissionDocumentResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Owner access required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Access control unavailable or staff not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Revision conflict; reload and review before retrying */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Invalid schedule, dependency, key, or staff eligibility */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5210,6 +5400,7 @@ export interface components {
       user: components["schemas"]["SessionUser"];
       /** Format: date-time */
       expiresAt: string;
+      accessControl?: components["schemas"]["AccessControl"];
     };
     SessionResponse: {
       data: components["schemas"]["Session"];
@@ -5597,6 +5788,7 @@ export interface components {
       canManageTasks: boolean;
       canCompleteOwnTasks: boolean;
       canRequestTempExpense: boolean;
+      canManageStaff?: boolean;
     };
     PatchBookingRequest: {
       /** @enum {string} */
@@ -6535,6 +6727,63 @@ export interface components {
     VehicleFuelReportResponse: {
       data: components["schemas"]["VehicleFuelReportRow"][];
       nextCursor: string | null;
+    };
+    PermissionMap: {
+      [key: string]: boolean;
+    };
+    PermissionOverride: {
+      key: string;
+      /** @enum {string} */
+      mode: "on" | "off";
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
+    };
+    AccessControl: {
+      /** @enum {number} */
+      version: 1;
+      /** @enum {boolean} */
+      enforced: true;
+      revision: string;
+      /** Format: date-time */
+      serverTime: string;
+      /** Format: date-time */
+      nextChangeAt: string | null;
+      effective: components["schemas"]["PermissionMap"];
+    };
+    PermissionDefinition: {
+      key: string;
+      label: string;
+      group: string;
+      /** @enum {string} */
+      audience: "office" | "staff" | "permanent";
+      dependencies: string[];
+      officeOnly: boolean;
+    };
+    PermissionCatalog: {
+      /** @enum {number} */
+      version: 1;
+      permissions: components["schemas"]["PermissionDefinition"][];
+    };
+    PermissionDocument: {
+      userId: string;
+      revision: string;
+      baseline: components["schemas"]["PermissionMap"];
+      effective: components["schemas"]["PermissionMap"];
+      overrides: components["schemas"]["PermissionOverride"][];
+      /** Format: date-time */
+      serverTime: string;
+    };
+    SavePermissionsRequest: {
+      revision: string;
+      overrides: components["schemas"]["PermissionOverride"][];
+    };
+    PermissionCatalogResponse: {
+      data: components["schemas"]["PermissionCatalog"];
+    };
+    PermissionDocumentResponse: {
+      data: components["schemas"]["PermissionDocument"];
     };
   };
   responses: never;
