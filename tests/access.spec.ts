@@ -695,3 +695,168 @@ test("revoked booking access blocks worker calendar and rental assignment reads"
   expect(state.paths).not.toContain("GET /calendar");
   expect(state.paths).not.toContain("GET /rentals");
 });
+
+for (const workerType of ["permanent", "temporary"] as const) {
+  test(`${workerType} worker discovers Add stock item on Today and creates stock with photos`, async ({
+    page,
+  }) => {
+    const state = await mockAccess(page, {
+      user: { ...employee, workerType, mustChangePassword: false },
+      access: permissions({ "stock.view": true, "stock.create": true }),
+    });
+    await page.goto("/today");
+    if (process.env.DESIGN_REVIEW === "1") {
+      await expect(
+        page
+          .locator("main")
+          .getByRole("link", { name: "Add stock item", exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `/tmp/evento-stock-home-${workerType}-${test.info().project.name}.png`,
+        fullPage: true,
+      });
+    }
+    await page
+      .locator("main")
+      .getByRole("link", { name: "Add stock item", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/stock\/new$/);
+    await expect(
+      page.getByRole("heading", { name: "Add stock item", exact: true }),
+    ).toBeVisible();
+    expect(state.paths).not.toContain("GET /stock/items/new");
+    await page.getByLabel("Item name", { exact: true }).fill("Tables");
+    await page.getByLabel("Category", { exact: true }).fill("Furniture");
+    await page
+      .getByRole("spinbutton", { name: /^Starting quantity/ })
+      .fill("5");
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles("public/icon-192.png");
+    if (process.env.DESIGN_REVIEW === "1")
+      await page.screenshot({
+        path: `/tmp/evento-stock-add-${workerType}-${test.info().project.name}.png`,
+        fullPage: true,
+      });
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page).toHaveURL(/\/stock$/);
+    expect(state.stockCreates).toEqual([
+      expect.objectContaining({
+        name: "Tables",
+        openingQty: 5,
+        photoIds: ["photo"],
+        isSerialised: false,
+      }),
+    ]);
+    await page.goto("/more");
+    await page
+      .getByRole("navigation", { name: "More sections" })
+      .getByRole("link", { name: /^Add stock item/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Add stock item", exact: true }),
+    ).toBeVisible();
+  });
+}
+
+test("view-only stock access exposes browsing but no creation entry points", async ({
+  page,
+}) => {
+  const state = await mockAccess(page, {
+    user: { ...employee, mustChangePassword: false },
+    access: permissions({ "stock.view": true }),
+  });
+  await page.goto("/today");
+  await expect(
+    page.locator("main").getByRole("link", { name: "View stock", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Add stock item", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/more");
+  await expect(
+    page
+      .getByRole("navigation", { name: "More sections" })
+      .getByRole("link", { name: /^Add stock item/ }),
+  ).toHaveCount(0);
+  await page.goto("/stock/new");
+  await expect(
+    page.getByRole("heading", {
+      name: "You don't have access to this page",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(state.stockCreates).toHaveLength(0);
+  expect(state.paths).not.toContain("GET /stock/items/new");
+});
+
+test("stock shortcuts appear after a live grant refresh and disappear with an open form after revocation", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const access = permissions({});
+  const state = await mockAccess(page, {
+    user: { ...employee, mustChangePassword: false },
+    access,
+  });
+  await page.goto("/today");
+  await expect(
+    page.getByRole("heading", { name: "Hello, Anil" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Add stock item", exact: true }),
+  ).toHaveCount(0);
+  access.revision = "2";
+  access.effective = { "stock.view": true, "stock.create": true };
+  await page.clock.fastForward(30_001);
+  await page
+    .locator("main")
+    .getByRole("link", { name: "Add stock item", exact: true })
+    .click();
+  await page.getByLabel("Item name", { exact: true }).fill("Unsaved item");
+  access.revision = "3";
+  access.effective = {};
+  await page.clock.fastForward(30_001);
+  await expect(
+    page.getByRole("heading", {
+      name: "You don't have access to this page",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save", exact: true }),
+  ).toHaveCount(0);
+  expect(state.stockCreates).toHaveLength(0);
+  await page.goto("/today");
+  await expect(
+    page.getByRole("heading", { name: "Hello, Anil" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Add stock item", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("stock creation blocked by an off viewing prerequisite is labelled clearly for the owner", async ({
+  page,
+}) => {
+  const state = await mockAccess(page, { access: permissions({}) });
+  state.document.overrides = [
+    { key: "stock.view", mode: "off", startsAt: null, endsAt: null },
+    { key: "stock.create", mode: "on", startsAt: null, endsAt: null },
+  ];
+  await openEditor(page);
+  const stockCreate = page.locator('[id="label-stock.create"]').locator("..");
+  await expect(stockCreate.getByText("Blocked", { exact: true })).toBeVisible();
+  await expect(
+    stockCreate.getByText(
+      /Also enable View stock catalog for the entire access period/,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("switch", {
+      name: "Add stock items and photos",
+      exact: true,
+    }),
+  ).toBeChecked();
+  expect(state.saves).toHaveLength(0);
+});

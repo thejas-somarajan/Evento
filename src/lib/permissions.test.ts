@@ -79,6 +79,7 @@ describe("employee permissions", () => {
       ),
     ).toBe(false);
     expect(canRequest(user, "POST", "/stock/items")).toBe(true);
+    expect(routeAllowed(user, "/stock/new")).toBe(true);
     expect(canRequest(user, "POST", "/uploads", { purpose: "stock" })).toBe(
       true,
     );
@@ -144,6 +145,7 @@ describe("employee permissions", () => {
   it("guards direct stock, gallery, finance, and settings links", () => {
     const user = modern({ "stock.view": true });
     expect(routeAllowed(user, "/stock/item")).toBe(true);
+    expect(routeAllowed(user, "/stock/new")).toBe(false);
     expect(routeAllowed(user, "/galleries/event")).toBe(false);
     expect(routeAllowed(user, "/accounts/events")).toBe(false);
     expect(routeAllowed(user, "/settings")).toBe(false);

@@ -4,6 +4,7 @@ import { can } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import { features } from "@/lib/features";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CalendarSearch, Package } from "lucide-react";
 import { use, useState } from "react";
 import {
@@ -13,6 +14,7 @@ import {
   Empty,
   Field,
   Input,
+  LinkButton,
   Modal,
   NotAllowed,
   PageTitle,
@@ -340,6 +342,29 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
       />
       {!item && <FilePicker multiple value={files} onChange={setFiles} />}
     </Form>
+  );
+}
+export function AddStockPage() {
+  const me = useMe();
+  const router = useRouter();
+  if (!can(me, "stock.create", me?.role !== "worker")) return <NotAllowed />;
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageTitle
+        title="Add stock item"
+        sub="Enter the item, its starting quantity and any photos."
+        action={
+          <LinkButton href="/stock" variant="secondary">
+            View stock
+          </LinkButton>
+        }
+      />
+      <Card>
+        <div className="p-4">
+          <ItemForm onDone={() => router.replace("/stock")} />
+        </div>
+      </Card>
+    </div>
   );
 }
 export function StockDetailPage({

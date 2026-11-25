@@ -196,14 +196,17 @@ function AccessEditor({
                           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                             <Badge
                               tone={
-                                status === "On"
+                                status === "On" && !blocked
                                   ? "ok"
-                                  : status === "Expired"
+                                  : status === "Expired" ||
+                                      (status === "On" && blocked)
                                     ? "danger"
                                     : "neutral"
                               }
                             >
-                              {status}
+                              {allowed && blocked && status === "On"
+                                ? "Blocked"
+                                : status}
                             </Badge>
                             <span>
                               {override ? "Owner override" : "Role default"}
@@ -237,6 +240,13 @@ function AccessEditor({
                                 .join(", ")}
                               . Actions remain blocked while prerequisites are
                               off.
+                            </p>
+                          )}
+                          {p.key === "stock.create" && (
+                            <p className="text-xs text-muted">
+                              Also enable View stock catalog for the entire
+                              access period. The employee can then choose Add
+                              stock item on Today or More.
                             </p>
                           )}
                         </div>

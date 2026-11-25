@@ -581,6 +581,7 @@ export function routeAllowed(user: AccessUser, path: string) {
   if (path === "/expenses")
     return can(user, "finance.view") || can(user, "cash.view");
   if (path === "/bookings/new") return can(user, "bookings.create");
+  if (path === "/stock/new") return can(user, "stock.create");
   if (/^\/galleries\//.test(path)) return can(user, "galleries.view");
   const mapped = path
     .replace(/^\/assignment\//, "/bookings/")

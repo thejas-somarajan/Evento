@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Clock,
   PackageX,
+  PackagePlus,
   Plus,
   TriangleAlert,
   UserCheck,
@@ -300,6 +301,21 @@ export function TodayPage() {
         title={`Hello, ${me?.name.split(" ")[0]}`}
         sub={fmtDate(istYmd())}
       />
+      {can(me, "stock.view", me?.role === "manager") && (
+        <Card title="Stock" icon={Boxes}>
+          <div className="flex flex-wrap gap-2 p-4">
+            {can(me, "stock.create", me?.role === "manager") && (
+              <LinkButton href="/stock/new">
+                <PackagePlus size={18} />
+                Add stock item
+              </LinkButton>
+            )}
+            <LinkButton href="/stock" variant="secondary">
+              View stock
+            </LinkButton>
+          </div>
+        </Card>
+      )}
       <State query={q}>
         {q.data && (
           <>

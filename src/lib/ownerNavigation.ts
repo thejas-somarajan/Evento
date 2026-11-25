@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Images,
   Package,
+  PackagePlus,
   Settings,
   Truck,
   Users,
@@ -84,6 +85,12 @@ export const moreItemsFor = (viewer: Role | AccessUser) => {
             },
           ]
         : []),
+      {
+        href: "/stock/new",
+        label: "Add stock item",
+        icon: PackagePlus,
+        description: "New items, starting quantities and photos",
+      },
       ...ownerMoreItems,
     ].filter((item) => routeAllowed(viewer, item.href));
   return role === "worker"
