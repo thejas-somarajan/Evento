@@ -16,6 +16,8 @@ import {
   TriangleAlert,
   UserCheck,
   Users,
+  Truck,
+  Receipt,
 } from "lucide-react";
 import { CalendarPage } from "./calendar";
 import { AssignmentCard } from "@/components/AssignmentCard";
@@ -61,6 +63,7 @@ import {
 } from "./common";
 import { roleLabel } from "@/lib/format";
 import { PasswordForm } from "./auth";
+import { CategoryIcon, PageHero } from "@/components/Atmosphere";
 import { MySalary } from "./salary";
 import { alertHref } from "@/lib/alerts";
 export function Alerts({ title = "Alerts" }: { title?: string }) {
@@ -115,33 +118,22 @@ export function DashboardPage() {
   if (me?.role === "worker") return <NotAllowed />;
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl bg-card p-5 text-ink shadow-card sm:p-6">
-        <div
-          aria-hidden
-          className="absolute -right-16 -top-20 size-64 rounded-full bg-spark/20 blur-3xl"
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm text-muted">{fmtDate(istYmd())}</p>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Hello, {me?.name.split(" ")[0]}
-            </h1>
-            <p className="mt-1 text-sm text-muted">
-              {q.data
-                ? `${q.data.bookings.length} bookings today. ${q.data.openAlertCount ? `${q.data.openAlertCount} things need your attention.` : "Nothing needs your attention right now."}`
-                : "Your day at a glance."}
-            </p>
-          </div>
-          <LinkButton
-            permission="bookings.create"
-            href="/bookings/new"
-            variant="secondary"
-          >
-            <Plus size={20} />
+      <PageHero
+        title={`Hello, ${me?.name.split(" ")[0]}`}
+        eyebrow={fmtDate(istYmd())}
+        sub={
+          q.data
+            ? `${q.data.bookings.length} bookings today. ${q.data.openAlertCount ? `${q.data.openAlertCount} things need your attention.` : "Nothing needs your attention right now."}`
+            : "Your day at a glance."
+        }
+        icon={CalendarCheck}
+        action={
+          <LinkButton permission="bookings.create" href="/bookings/new">
+            <Plus size={18} />
             New booking
           </LinkButton>
-        </div>
-      </section>
+        }
+      />
       {me?.role === "manager" && (
         <State query={today}>
           {today.data && <CheckIn today={today.data} />}
@@ -182,9 +174,7 @@ export function DashboardPage() {
                 />
               </section>
             )}
-            <div
-              className={`grid gap-4 ${me?.role === "owner" ? "" : "lg:grid-cols-2"} [&>*]:min-w-0`}
-            >
+            <div className="grid items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
               <Alerts
                 title={
                   me?.role === "owner"
@@ -203,7 +193,7 @@ export function DashboardPage() {
       </State>
       {can(me, "bookings.view", true) && (
         <>
-          <h2 className="text-base font-bold">Calendar</h2>
+          <h2 className="text-base font-semibold">Calendar</h2>
           <CalendarPage embedded />
         </>
       )}
@@ -281,9 +271,11 @@ export function TodayPage() {
   if (me?.role === "owner") return <NotAllowed />;
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <PageTitle
+      <PageHero
         title={`Hello, ${me?.name.split(" ")[0]}`}
-        sub={fmtDate(istYmd())}
+        eyebrow={fmtDate(istYmd())}
+        sub="Your assignments, check-in and daily essentials."
+        icon={CalendarCheck}
       />
       {can(me, "stock.view", me?.role === "manager") && (
         <Card title="Stock" icon={Boxes}>
@@ -322,12 +314,13 @@ export function TodayPage() {
         )}
       </State>
       {me?.workerType === "permanent" && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="quick-actions">
           <Button
             permission="finance.create"
             variant="secondary"
             onClick={() => setLog("petrol")}
           >
+            <CategoryIcon icon={Truck} tone="peach" />
             Log petrol
           </Button>
           <Button
@@ -335,6 +328,7 @@ export function TodayPage() {
             variant="secondary"
             onClick={() => setLog("event_expense")}
           >
+            <CategoryIcon icon={Receipt} tone="violet" />
             Log event expense
           </Button>
         </div>
@@ -408,7 +402,7 @@ export function SchedulePage() {
         )}
         {earlier.length > 0 && (
           <>
-            <h2 className="pt-2 text-sm font-bold text-muted">Earlier</h2>
+            <h2 className="pt-2 text-sm font-semibold text-muted">Earlier</h2>
             {earlier.map((view) => (
               <AssignmentCard key={view.booking.id} view={view} />
             ))}

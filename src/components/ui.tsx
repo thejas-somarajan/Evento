@@ -12,6 +12,7 @@ import {
 } from "@/components/Feedback";
 import Link from "next/link";
 import { FieldContext } from "./FieldContext";
+import { CategoryIcon } from "./Atmosphere";
 export { Select } from "./Select";
 import {
   useEffect,
@@ -25,16 +26,16 @@ import {
 type Variant =
   "primary" | "secondary" | "soft" | "ghost" | "danger" | "success";
 const variants: Record<Variant, string> = {
-  primary: "bg-gold text-ink shadow-sm hover:bg-gold-dark",
+  primary: "bg-ink text-white shadow-sm hover:bg-brand-dark",
   success: "bg-ok text-white shadow-sm hover:bg-emerald-800",
   secondary:
-    "bg-gold-dark text-ink border border-brand/40 hover:border-brand/60 hover:bg-gold",
-  soft: "border border-brand/50 bg-brand-soft text-brand hover:border-brand hover:bg-gold/25",
+    "border border-white bg-white text-ink shadow-sm hover:bg-brand-soft",
+  soft: "border border-line bg-white/70 text-ink hover:border-brand/30 hover:bg-white",
   ghost: "text-ink hover:bg-black/5",
   danger: "bg-white text-danger border border-danger/30 hover:bg-danger-soft",
 };
 const base =
-  "inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none [&>svg]:shrink-0";
+  "ui-action inline-flex max-w-full items-center justify-center gap-2 px-5 text-sm font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none [&>svg]:shrink-0";
 
 export function Button({
   variant = "primary",
@@ -152,22 +153,13 @@ export function Card({
   hint?: ReactNode;
 }) {
   return (
-    <section
-      className={clsx(
-        "rounded-2xl border border-line bg-card shadow-card",
-        className,
-      )}
-    >
+    <section className={clsx("ui-card", className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <header className="ui-card-heading flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            {Icon && (
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gold text-ink">
-                <Icon size={20} />
-              </span>
-            )}
+            {Icon && <CategoryIcon icon={Icon} />}
             <div className="min-w-0">
-              <h2 className="text-base font-bold">{title}</h2>
+              <h2 className="text-base font-semibold">{title}</h2>
               {hint && <p className="text-xs text-muted">{hint}</p>}
             </div>
           </div>
@@ -181,7 +173,7 @@ export function Card({
 const tones = {
   neutral: "bg-black/5 text-muted",
   brand: "bg-brand-soft text-brand",
-  gold: "bg-gold-soft text-brand",
+  warm: "bg-peach-soft text-peach-ink",
   danger: "bg-danger-soft text-danger",
   ok: "bg-ok-soft text-ok",
   info: "bg-info-soft text-info",
@@ -212,11 +204,11 @@ export const StatusBadge = ({ status }: { status: string }) => {
   const tone =
     (
       {
-        tentative: "gold",
+        tentative: "warm",
         confirmed: "brand",
         completed: "neutral",
         cancelled: "danger",
-        pending: "gold",
+        pending: "warm",
         dispatched: "info",
         returned: "ok",
         active: "ok",
@@ -224,7 +216,7 @@ export const StatusBadge = ({ status }: { status: string }) => {
         approved: "ok",
         rejected: "danger",
         available: "ok",
-        repair: "gold",
+        repair: "warm",
         retired: "neutral",
       } as const
     )[status] ?? "neutral";
@@ -274,7 +266,7 @@ export function Field({
   );
 }
 export const inputCls =
-  "min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-paper";
+  "ui-input w-full border border-control-line bg-white px-4 text-base outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:bg-paper";
 export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...p} className={clsx(inputCls, p.className)} />
 );
@@ -335,29 +327,29 @@ export function Modal({
   }, [onClose]);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
         className={clsx(
-          "flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white sm:rounded-2xl",
+          "ui-modal-panel flex max-h-[92dvh] w-full flex-col bg-white",
           wide ? "sm:max-w-2xl" : "sm:max-w-md",
         )}
       >
-        <header className="flex items-center justify-between border-b border-line py-2 pl-4 pr-2">
-          <h2 className="font-bold">{title}</h2>
+        <header className="ui-modal-header flex items-center justify-between gap-3">
+          <h2 className="font-semibold">{title}</h2>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-black/5"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-paper hover:bg-brand-soft"
           >
             <X size={23} />
           </button>
         </header>
-        <div className="overflow-y-auto p-4">{children}</div>
+        <div className="overflow-y-auto overscroll-contain p-5">{children}</div>
       </div>
     </div>
   );
@@ -375,7 +367,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0"
+      className="ui-tabs flex gap-1.5 overflow-x-auto [scrollbar-width:none]"
     >
       {tabs.map((t) => (
         <button
@@ -389,10 +381,10 @@ export function Tabs<T extends string>({
           aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={clsx(
-            "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors",
+            "ui-tab flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 text-sm font-medium transition-colors",
             active === t.id
-              ? "bg-gold text-ink shadow-sm"
-              : "bg-white text-muted ring-1 ring-line hover:text-ink",
+              ? "bg-ink text-white shadow-sm"
+              : "bg-white/60 text-muted hover:bg-white hover:text-ink",
           )}
         >
           {t.icon && <t.icon size={19} />}
@@ -436,9 +428,9 @@ export const PageTitle = ({
   sub?: ReactNode;
   action?: ReactNode;
 }) => (
-  <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+  <div className="page-heading">
     <div className="min-w-0">
-      <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+      <h1>{title}</h1>
       {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
     </div>
     {action && <div className="flex flex-wrap gap-2">{action}</div>}
@@ -462,19 +454,19 @@ export function Stat({
   const body = (
     <div
       className={clsx(
-        "flex h-full items-start gap-3 rounded-2xl border border-line bg-card p-4 shadow-card",
+        "ui-stat flex h-full flex-col items-start gap-3 sm:flex-row",
         href && "transition-shadow hover:shadow-md",
       )}
     >
       {Icon && (
         <span
           className={clsx(
-            "flex size-10 shrink-0 items-center justify-center rounded-xl",
+            "category-icon",
             tone === "danger"
               ? "bg-danger-soft text-danger"
               : tone === "ok"
                 ? "bg-ok-soft text-ok"
-                : "bg-brand-soft text-brand",
+                : "",
           )}
         >
           <Icon size={24} />
@@ -484,7 +476,7 @@ export function Stat({
         <div className="text-xs font-semibold text-muted">{label}</div>
         <div
           className={clsx(
-            "tnum mt-0.5 text-2xl font-extrabold",
+            "tnum mt-1 text-[28px] font-medium leading-tight tracking-tight",
             tone === "danger" && "text-danger",
             tone === "ok" && "text-ok",
           )}
@@ -520,7 +512,7 @@ export const Avatar = ({
     <span
       aria-hidden
       className={clsx(
-        "flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-bold text-brand",
+        "flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand",
         size === "sm" ? "size-8 text-xs" : "size-10 text-sm",
       )}
     >
@@ -543,7 +535,7 @@ export const Rows = ({ children }: { children: ReactNode }) => (
 );
 export const NotAllowed = () => (
   <div className="mx-auto mt-16 max-w-sm text-center">
-    <h1 className="text-lg font-bold">
+    <h1 className="text-lg font-semibold">
       You don&apos;t have access to this page
     </h1>
     <p className="mt-1 text-sm text-muted">
@@ -623,15 +615,15 @@ export function Steps({ status }: { status: string }) {
               <span
                 className={clsx(
                   "absolute right-1/2 top-3.5 h-1 w-full -translate-y-1/2 rounded",
-                  done ? "bg-gold" : "bg-line",
+                  done ? "bg-ink" : "bg-line",
                 )}
               />
             )}
             <span
               className={clsx(
-                "tnum relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold",
+                "tnum relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-semibold",
                 done
-                  ? "bg-gold text-ink"
+                  ? "bg-ink text-white"
                   : "bg-paper text-muted ring-1 ring-line",
               )}
             >

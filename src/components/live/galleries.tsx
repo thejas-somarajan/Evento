@@ -65,20 +65,20 @@ export function GalleriesPage() {
       </Select>
       <State query={q}>
         <Card>
-          <ul className="divide-y divide-line">
+          <ul className="space-y-2 p-3">
             {q.data?.pages
               .flatMap((p) => p.data)
               .map((g) => (
                 <li key={g.bookingId}>
                   <Link
                     href={`/galleries/${g.bookingId}`}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-paper"
+                    className="flex items-center gap-3 rounded-2xl bg-paper/70 px-4 py-4 hover:bg-peach-soft"
                   >
-                    <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-paper text-faint sm:size-16">
+                    <span className="grid size-14 shrink-0 place-items-center rounded-full bg-peach-soft text-peach-ink sm:size-16">
                       <Images size={23} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-sm font-bold sm:text-base">
+                      <h2 className="text-sm font-semibold sm:text-base">
                         {g.title}
                       </h2>
                       <p className="text-xs text-muted">
@@ -95,10 +95,10 @@ export function GalleriesPage() {
                 </li>
               ))}
           </ul>
+          {!q.data?.pages[0].data.length && (
+            <Empty>No completed event galleries.</Empty>
+          )}
         </Card>
-        {!q.data?.pages[0].data.length && (
-          <Empty>No completed event galleries.</Empty>
-        )}
         <More query={q} />
       </State>
     </>
@@ -426,7 +426,7 @@ export function GuestGalleryPage({
   )
     return (
       <div className="mx-auto max-w-lg p-8 text-center">
-        <h1 className="text-xl font-bold">This gallery isn't available</h1>
+        <h1 className="text-xl font-semibold">This gallery isn't available</h1>
         <p className="mt-2 text-sm text-muted">
           The link may have been turned off. Please ask for a new one.
         </p>

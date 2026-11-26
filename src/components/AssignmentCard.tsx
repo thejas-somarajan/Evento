@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { CategoryIcon } from "./Atmosphere";
 import { Badge, StatusBadge, TypeBadge, LinkButton } from "@/components/ui";
 import { useMe } from "@/lib/api/hooks";
 import type { Schema } from "@/lib/api/types";
@@ -25,9 +26,7 @@ const Row = ({
   children: React.ReactNode;
 }) => (
   <div className="flex gap-3">
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-muted">
-      <Icon size={20} />
-    </span>
+    <CategoryIcon icon={Icon} className="size-9" />
     <div className="min-w-0">
       <div className="text-xs font-semibold text-muted">{label}</div>
       <div className="text-sm">{children}</div>
@@ -49,7 +48,7 @@ export function AssignmentCard({
     <>
       <TypeBadge type={b.type} />
       {isLead && (
-        <Badge tone="gold">
+        <Badge tone="warm">
           <Star size={13} className="mr-1 fill-current" />
           You are the lead
         </Badge>
@@ -61,13 +60,17 @@ export function AssignmentCard({
       <Link
         href={`/assignment/${b.id}`}
         aria-label={`View ${b.title}`}
-        className={`flex items-center gap-3 rounded-2xl border border-line border-l-[3px] bg-white p-3 shadow-card transition-colors hover:bg-paper ${b.type === "rental" ? "border-l-rental" : "border-l-brand"}`}
+        className={`flex items-center gap-3 rounded-2xl border border-white bg-white p-3 shadow-card transition-colors hover:bg-paper ${b.type === "rental" ? "border-l-rental" : "border-l-brand"}`}
       >
+        <CategoryIcon
+          icon={CalendarClock}
+          tone={b.type === "rental" ? "mint" : "violet"}
+        />
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
             {badges}
           </div>
-          <h2 className="break-words text-sm font-bold">
+          <h2 className="break-words text-sm font-semibold">
             {b.venueName || b.title}
           </h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
@@ -85,7 +88,7 @@ export function AssignmentCard({
     );
   const temporary = me?.workerType === "temporary";
   return (
-    <article className="rounded-2xl border border-line bg-white p-4 shadow-card">
+    <article className="ui-card p-5">
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {badges}
         {["completed", "cancelled"].includes(b.status) && (
@@ -101,7 +104,7 @@ export function AssignmentCard({
         {temporary && (
           <div className="rounded-xl bg-brand-soft p-3">
             <p className="text-xs font-semibold text-brand">Team lead</p>
-            <h2 className="text-lg font-bold">
+            <h2 className="text-lg font-semibold">
               {leadName || "Team lead not assigned"}
             </h2>
           </div>

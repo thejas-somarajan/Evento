@@ -162,7 +162,7 @@ export function StaffPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Avatar name={user.name} />
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-bold">{user.name}</h2>
+                        <h2 className="font-semibold">{user.name}</h2>
                         <p className="text-sm text-muted">
                           {user.phone} · {roleLabel(user)}
                         </p>

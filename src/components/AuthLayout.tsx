@@ -1,5 +1,6 @@
 import { CalendarDays, ClipboardCheck, Wallet } from "lucide-react";
 import { Brand } from "@/components/Brand";
+import { AtmosphereMark, CategoryIcon, PageHero } from "./Atmosphere";
 
 const POINTS = [
   {
@@ -19,34 +20,45 @@ const POINTS = [
   },
 ];
 
-export function AuthLayout({ children }: { children: React.ReactNode }) {
+export function AuthLayout({
+  children,
+  title,
+  sub,
+}: {
+  children: React.ReactNode;
+  title: string;
+  sub?: string;
+}) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-white p-10 text-ink lg:flex">
-        <div
-          aria-hidden
-          className="absolute -right-24 -top-24 size-80 rounded-full bg-spark/20 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="absolute -bottom-24 -left-16 size-72 rounded-full bg-spark/20 blur-3xl"
-        />
+    <div
+      className="auth-layout lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      data-tone="mint"
+    >
+      <aside className="relative hidden flex-col justify-between overflow-hidden p-10 text-ink lg:flex xl:p-14">
+        <AtmosphereMark className="left-1/2 top-24 -translate-x-1/2" />
         <div className="relative">
           <Brand tag />
         </div>
-        <div className="relative">
-          <h2 className="max-w-sm text-4xl font-extrabold leading-tight tracking-tight">
+        <div className="relative py-10">
+          <p className="mb-4 text-xs font-medium uppercase tracking-[.14em] text-muted">
+            A little more clarity, every day
+          </p>
+          <h2 className="max-w-sm text-[40px] font-medium leading-tight tracking-tight">
             Run every event from one place.
           </h2>
-          <ul className="mt-8 space-y-5">
-            {POINTS.map((p) => (
-              <li key={p.title} className="flex gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold text-ink">
-                  <p.icon size={24} />
-                </span>
+          <ul className="mt-8 space-y-3">
+            {POINTS.map((p, i) => (
+              <li
+                key={p.title}
+                className="glass-surface flex gap-3 rounded-2xl p-4"
+              >
+                <CategoryIcon
+                  icon={p.icon}
+                  tone={i === 0 ? "violet" : i === 1 ? "mint" : "peach"}
+                />
                 <span>
-                  <span className="block text-sm font-bold">{p.title}</span>
-                  <span className="block text-sm text-muted">{p.body}</span>
+                  <span className="block text-sm font-semibold">{p.title}</span>
+                  <span className="block text-xs text-muted">{p.body}</span>
                 </span>
               </li>
             ))}
@@ -54,11 +66,12 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         </div>
         <p className="relative text-xs text-muted">Built by Rhevez LLP</p>
       </aside>
-      <main className="flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-lg">
-          <div className="mb-6 flex justify-center lg:hidden">
+      <main className="flex justify-center px-5 pb-12 pt-6 lg:px-10 lg:py-8">
+        <div className="auth-content">
+          <div className="flex justify-center lg:hidden">
             <Brand tag />
           </div>
+          <PageHero title={title} sub={sub} />
           {children}
         </div>
       </main>

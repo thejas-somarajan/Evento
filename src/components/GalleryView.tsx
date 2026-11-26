@@ -7,6 +7,7 @@ import type { GuestGallery } from "@/lib/api/types";
 import { apiUrl } from "@/lib/api/client";
 import { fmtDate } from "@/lib/time";
 import styles from "./GalleryView.module.css";
+import { AtmosphereMark } from "./Atmosphere";
 
 export function GalleryView({
   gallery,
@@ -46,7 +47,7 @@ export function GalleryView({
   }, [viewerOpen]);
 
   return (
-    <article className={styles.page} id={topId}>
+    <article className={styles.page} id={topId} data-tone="apricot">
       <div className={styles.canvas}>
         <header className={styles.header}>
           <a
@@ -97,6 +98,7 @@ export function GalleryView({
         </header>
 
         <div className={styles.intro}>
+          <AtmosphereMark />
           <span className={styles.eyebrow}>
             {demo ? "Sample collection" : "Our stories"}
           </span>

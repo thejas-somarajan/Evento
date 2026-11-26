@@ -37,7 +37,7 @@ function Banner({
       aria-label={success ? "Operation successful" : "Operation failed"}
       aria-atomic="true"
       data-operation-feedback={notice.tone}
-      className={`flex items-start gap-3 rounded-xl border bg-white p-4 shadow-lg ${success ? "border-ok/30 text-ok" : "border-danger/30 text-danger"}`}
+      className={`flex items-start gap-3 rounded-3xl border bg-white p-4 shadow-lg ${success ? "border-ok/30 text-ok" : "border-danger/30 text-danger"}`}
     >
       <Icon size={21} className="mt-0.5 shrink-0" aria-hidden="true" />
       <p className="min-w-0 break-words text-sm font-medium">

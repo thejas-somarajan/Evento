@@ -78,7 +78,7 @@ export function AttendanceHistory({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2
             id="active-attendance"
-            className="flex items-center gap-2 text-base font-bold"
+            className="flex items-center gap-2 text-base font-semibold"
           >
             <Users size={20} className="text-brand" />
             Active now
@@ -139,7 +139,7 @@ export function AttendanceHistory({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="attendance-calendar"
-            className="flex items-center gap-2 text-base font-bold"
+            className="flex items-center gap-2 text-base font-semibold"
           >
             <CalendarDays size={20} className="text-brand" />
             Attendance history
@@ -159,7 +159,7 @@ export function AttendanceHistory({
               >
                 <ChevronLeft size={22} />
               </Button>
-              <h3 aria-live="polite" className="text-sm font-bold">
+              <h3 aria-live="polite" className="text-sm font-semibold">
                 {monthLabel(month)}
               </h3>
               <Button
@@ -198,9 +198,9 @@ export function AttendanceHistory({
                   aria-current={day === today ? "date" : undefined}
                   aria-label={`${fmtDate(day)}, ${count(day)} staff with attendance`}
                   className={clsx(
-                    "tnum flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-2 text-xs sm:min-h-20 sm:rounded-xl",
+                    "tnum flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-xs sm:min-h-20",
                     day === date
-                      ? "bg-gold text-ink"
+                      ? "bg-ink text-white"
                       : day === today
                         ? "bg-brand-soft text-brand ring-1 ring-inset ring-brand/30"
                         : day.slice(0, 7) === month
@@ -208,10 +208,10 @@ export function AttendanceHistory({
                           : "text-faint hover:bg-paper",
                   )}
                 >
-                  <span className="text-sm font-bold">
+                  <span className="text-sm font-semibold">
                     {Number(day.slice(-2))}
                   </span>
-                  <span className="text-[10px] leading-tight sm:text-xs">
+                  <span className="text-[12px] leading-tight sm:text-xs">
                     {count(day) ? (
                       <>
                         {count(day)}
@@ -236,7 +236,7 @@ export function AttendanceHistory({
             <More query={q} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <h3 aria-live="polite" className="text-sm font-bold">
+            <h3 aria-live="polite" className="text-sm font-semibold">
               {fmtDate(date)}
             </h3>
             <span className="text-xs text-muted">
@@ -286,7 +286,7 @@ function AttendanceCard({
       <div className="space-y-3 p-3 sm:p-4">
         <div className="flex items-start gap-2.5">
           <Avatar name={r.name} />
-          <h4 className="min-w-0 flex-1 break-words text-sm font-bold">
+          <h4 className="min-w-0 flex-1 break-words text-sm font-semibold">
             {r.name}
           </h4>
           {onEdit && (

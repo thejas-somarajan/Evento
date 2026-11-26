@@ -335,7 +335,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
         {office ? (b.type === "rental" ? "Rentals" : "Calendar") : "Today"}
       </LinkButton>
       {office ? (
-        <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <section className="ui-card space-y-4 p-5 sm:p-6">
           <div className="flex flex-wrap gap-2">
             <TypeBadge type={b.type} />
             <StatusBadge status={b.status} />
@@ -416,8 +416,10 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
               <Sparkles size={23} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-brand">What to do next</p>
-              <p className="text-sm font-bold">{next.title}</p>
+              <p className="text-xs font-semibold text-brand">
+                What to do next
+              </p>
+              <p className="text-sm font-semibold">{next.title}</p>
               <p className="text-sm text-muted">{next.body}</p>
             </div>
             {next.tab && (
@@ -1115,7 +1117,7 @@ function ReturnForm({
               key={line.allocationId}
               className="space-y-3 rounded-xl border border-line p-3"
             >
-              <legend className="px-1 font-bold">
+              <legend className="px-1 font-semibold">
                 {allocation.itemName} · {allocation.qty} dispatched
               </legend>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1373,7 +1375,7 @@ function Tasks({
               {view === "team" && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold">{name}</h3>
+                    <h3 className="text-sm font-semibold">{name}</h3>
                     <p className="text-xs text-muted">
                       {rows.filter((t) => t.completedAt).length} / {rows.length}{" "}
                       complete

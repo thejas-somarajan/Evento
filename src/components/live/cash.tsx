@@ -310,7 +310,7 @@ function CashDetails({ id }: { id: string }) {
     <State query={q}>
       {q.data && (
         <div className="space-y-4">
-          <p className="font-bold">
+          <p className="font-semibold">
             {q.data.workerName} · {inr(q.data.amountPaise)}
           </p>
           <StatusBadge status={q.data.status} />

@@ -43,11 +43,10 @@ export function Login() {
     if (session.data) router.replace(destination(session.data));
   }, [session.data, router]);
   return (
-    <AuthLayout>
-      <h1 className="mb-2 text-2xl font-extrabold">Welcome to Evento</h1>
-      <p className="mb-4 text-sm text-muted">
-        Log in with your phone number and password.
-      </p>
+    <AuthLayout
+      title="Welcome to Evento"
+      sub="Log in with your phone number and password."
+    >
       <Card>
         <div className="p-5">
           <Form
@@ -122,10 +121,12 @@ async function getLogin(body: Schema<"LoginRequest">) {
 export function Signup() {
   const [sent, setSent] = useState(false);
   return (
-    <AuthLayout>
+    <AuthLayout
+      title="Sign up as a temporary worker"
+      sub="Join the team. Your account will be reviewed before you start."
+    >
       <Card>
         <div className="space-y-3 p-5">
-          <h1 className="text-xl font-bold">Sign up as a temporary worker</h1>
           {sent ? (
             <>
               <p role="status">
@@ -241,10 +242,12 @@ export function Pending() {
       router.replace(destination(session.data));
   }, [session.isSuccess, session.data, router]);
   return (
-    <AuthLayout>
+    <AuthLayout
+      title="Approval pending"
+      sub="Your place on the team is almost ready."
+    >
       <Card>
         <div className="space-y-4 p-6">
-          <h1 className="text-xl font-bold">Approval pending</h1>
           <p className="text-sm">
             Your account is waiting for approval. Check again after an Owner or
             Manager approves it.
@@ -319,13 +322,12 @@ export function ChangePassword() {
     if (session.isSuccess && !session.data) router.replace("/login");
   }, [session.isSuccess, session.data, router]);
   return (
-    <AuthLayout>
+    <AuthLayout
+      title="Change your password"
+      sub="Choose a new password to continue."
+    >
       <Card>
         <div className="space-y-3 p-5">
-          <h1 className="text-xl font-bold">Change your password</h1>
-          <p className="text-sm text-muted">
-            Choose a new password to continue.
-          </p>
           {session.data ? <PasswordForm forced /> : <Loading />}
           <Logout />
         </div>

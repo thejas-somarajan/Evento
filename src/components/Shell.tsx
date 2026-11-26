@@ -35,6 +35,7 @@ import { isMorePath } from "@/lib/ownerNavigation";
 import { destination, Logout } from "./live/auth";
 import { Failure, Loading } from "./live/common";
 import { Alerts } from "./live/operations";
+import { appearanceForPath } from "@/lib/appearance";
 type NavItem = { href: string; label: string; icon: LucideIcon };
 const office: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: Home },
@@ -49,6 +50,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const router = useRouter();
   const path = usePathname();
+  const appearance = appearanceForPath(path);
   const matchedBooking = path.match(/^\/bookings\/([^/]+)$/)?.[1];
   const bookingId = matchedBooking === "new" ? undefined : matchedBooking;
   const booking = useApi<BookingDetail>(
@@ -155,9 +157,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       href={n.href}
       aria-current={active(n.href) ? "page" : undefined}
       className={clsx(
-        "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+        "side-link flex items-center gap-3 px-4 text-sm font-medium transition-colors",
         active(n.href)
-          ? "bg-gold text-ink shadow-sm"
+          ? "bg-ink text-white shadow-sm"
           : "text-muted hover:bg-brand-soft hover:text-brand",
       )}
     >
@@ -166,20 +168,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </Link>
   );
   return (
-    <div className="min-h-dvh pb-20 lg:pb-0 lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-card shadow-card lg:flex">
+    <div className="app-shell" data-tone={appearance.tone} data-ui="app-shell">
+      <aside className="app-sidebar glass-surface fixed bottom-4 left-4 top-4 z-40 hidden w-60 flex-col lg:flex">
         <Link href="/" className="px-5 py-5">
           <Brand tag />
         </Link>
         <nav
           aria-label="Main"
-          className="flex-1 space-y-1 overflow-y-auto px-3"
+          className="flex-1 space-y-1 overflow-y-auto px-3 pb-4"
         >
           {nav.map(sideLink)}
           {more.length > 0 && <div className="my-3 border-t border-line" />}
           {more.map(sideLink)}
         </nav>
-        <div className="m-3 rounded-xl bg-paper p-3">
+        <div className="m-3 rounded-2xl bg-white/70 p-3">
           <Link href="/me" className="flex items-center gap-2.5">
             <Avatar name={me.name} size="sm" />
             <span className="min-w-0 leading-tight">
@@ -194,7 +196,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Logout className="mt-2 w-full text-muted hover:bg-brand-soft hover:text-brand" />
         </div>
       </aside>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-4 backdrop-blur max-[360px]:gap-1 max-[360px]:px-2">
+      <header className="app-topbar glass-surface sticky top-4 z-30 mx-5 mt-4 flex items-center justify-between gap-2 px-4 lg:mx-8 lg:px-5">
         <Link
           href="/"
           aria-label="Evento home"
@@ -202,22 +204,30 @@ export function Shell({ children }: { children: React.ReactNode }) {
         >
           <Brand />
         </Link>
-        <p className="hidden text-sm font-semibold text-muted lg:block">
-          {fmtDate(istYmd())}
-        </p>
+        <div className="hidden lg:block">
+          <p className="text-sm font-medium">{appearance.label}</p>
+          <p className="text-xs text-muted">{fmtDate(istYmd())}</p>
+        </div>
         <div className="flex items-center gap-0.5">
           <AlertBell />
+          <Link
+            href="/me"
+            aria-label="Your account"
+            className="hidden min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-white lg:flex"
+          >
+            <Avatar name={me.name} />
+          </Link>
           <span className="lg:hidden">
             <Logout iconOnly className="size-11 px-0" />
           </span>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 lg:px-6 lg:py-6">
+      <main className="app-content mx-auto w-full max-w-6xl">
         {routeAllowed(me, path) ? children : <NotAllowed />}
       </main>
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="mobile-dock glass-surface z-30 lg:hidden"
       >
         {mobileNav.map((n) => (
           <Link
@@ -225,17 +235,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
             href={n.href}
             aria-current={active(n.href) ? "page" : undefined}
             className={clsx(
-              "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold tracking-tight max-[360px]:text-[11px]",
+              "dock-link",
               active(n.href) ? "text-brand" : "text-muted",
             )}
           >
-            <span
-              className={clsx(
-                "flex h-8 w-12 items-center justify-center rounded-full",
-                active(n.href) && "bg-gold text-ink",
-              )}
-            >
-              <n.icon size={24} />
+            <span className={clsx("dock-icon")}>
+              <n.icon size={22} />
             </span>
             <span>{n.label}</span>
           </Link>
@@ -278,18 +283,18 @@ function AlertBell() {
         aria-label={`Alerts: ${count}${q.hasNextPage ? "+" : ""}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="relative flex size-11 items-center justify-center rounded-xl hover:bg-black/5"
+        className="relative flex size-11 items-center justify-center rounded-full bg-white/70 hover:bg-white"
       >
         <Bell size={24} />
         {count > 0 && (
-          <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[13px] font-bold text-white">
+          <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[13px] font-semibold text-white">
             {count}
             {q.hasNextPage ? "+" : ""}
           </span>
         )}
       </button>
       {open && (
-        <div className="fixed inset-x-3 top-14 z-40 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+        <div className="fixed inset-x-3 top-24 z-40 max-h-[70dvh] overflow-y-auto rounded-3xl bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
           <Alerts title="What needs attention" />
         </div>
       )}

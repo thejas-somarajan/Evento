@@ -116,7 +116,7 @@ function AccountsDashboard() {
       />
       <section aria-label="Accounts analytics" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold">
+          <h2 className="font-semibold">
             {me?.role === "owner" ? "Company ledger" : "My ledger"}
           </h2>
           <AccountsMonth
@@ -258,7 +258,7 @@ export function BookingAmounts({ value }: { value: Schema<"MoneyTotals"> }) {
       ].map(([name, amount, color]) => (
         <div key={String(name)}>
           <dt>{name}</dt>
-          <dd className={`break-words text-sm font-bold ${color}`}>
+          <dd className={`break-words text-sm font-semibold ${color}`}>
             {inr(Number(amount))}
           </dd>
         </div>
@@ -276,7 +276,7 @@ function PaymentMetrics({
       {data.map(({ label, amount }) => (
         <div key={label}>
           <dt className="text-xs font-medium text-muted">{label}</dt>
-          <dd className="break-words font-bold">{inr(amount)}</dd>
+          <dd className="break-words font-semibold">{inr(amount)}</dd>
         </div>
       ))}
     </dl>
@@ -415,13 +415,13 @@ function AccountsOverview({ month }: { month: string }) {
               <dl className="flex flex-wrap gap-x-6 gap-y-2 p-3 text-sm">
                 <div>
                   <dt className="text-xs text-muted">Requests</dt>
-                  <dd className="tnum font-bold">
+                  <dd className="tnum font-semibold">
                     {q.data.tempExpenses.pendingCount}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted">Settlements to review</dt>
-                  <dd className="tnum font-bold">
+                  <dd className="tnum font-semibold">
                     {q.data.tempExpenses.reviewCount}
                   </dd>
                 </div>
@@ -429,7 +429,7 @@ function AccountsOverview({ month }: { month: string }) {
                   <dt className="text-xs text-muted">
                     Cash awaiting settlement
                   </dt>
-                  <dd className="tnum font-bold">
+                  <dd className="tnum font-semibold">
                     {inr(q.data.tempExpenses.awaitingSettlementPaise)}
                   </dd>
                 </div>
@@ -545,7 +545,7 @@ function BookingFinance({
               <div className="space-y-3 p-4">
                 <Link
                   href={`/bookings/${row.booking.id}?tab=money`}
-                  className="font-bold text-brand underline"
+                  className="font-semibold text-brand underline"
                 >
                   {row.booking.title}
                 </Link>
@@ -838,7 +838,7 @@ export function LedgerList({
                       </p>
                     </div>
                     <span
-                      className={`tnum font-bold ${entry.type === "income" ? "text-ok" : "text-danger"}`}
+                      className={`tnum font-semibold ${entry.type === "income" ? "text-ok" : "text-danger"}`}
                     >
                       {entry.type === "income" ? "+" : "−"}
                       {inr(entry.amountPaise)}
@@ -1297,7 +1297,7 @@ export function Payroll({
                     : `Wages ${inr(row.wagesPaise)}`}{" "}
                   · Advances {inr(row.advancesPaise)}
                 </p>
-                <p className="text-sm font-bold">
+                <p className="text-sm font-semibold">
                   Balance {inr(row.balancePaise)}
                 </p>
               </div>
@@ -1353,7 +1353,7 @@ export function StaffPayroll({
       <State query={q}>
         {q.data && (
           <>
-            <h2 className="font-bold">{q.data.staff.name}</h2>
+            <h2 className="font-semibold">{q.data.staff.name}</h2>
             <PaymentMetrics
               data={[
                 ...("salaryPaise" in q.data.summary

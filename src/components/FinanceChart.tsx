@@ -145,7 +145,9 @@ export function FinanceChart({
                       <div
                         className={`pointer-events-none absolute bottom-full z-10 mb-1 w-36 rounded-lg bg-ink p-2 text-xs text-white shadow-lg ${position}`}
                       >
-                        <div className="font-bold">{monthLabel(d.month)}</div>
+                        <div className="font-semibold">
+                          {monthLabel(d.month)}
+                        </div>
                         <div className="tnum flex justify-between">
                           <span>Income</span>
                           <span>{inr(d.incomePaise)}</span>
@@ -154,7 +156,7 @@ export function FinanceChart({
                           <span>Expense</span>
                           <span>{inr(d.expensePaise)}</span>
                         </div>
-                        <div className="tnum flex justify-between border-t border-white/20 pt-0.5 font-bold">
+                        <div className="tnum flex justify-between border-t border-white/20 pt-0.5 font-semibold">
                           <span>Profit</span>
                           <span>{inr(d.netPaise)}</span>
                         </div>

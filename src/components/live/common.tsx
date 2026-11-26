@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CategoryIcon } from "@/components/Atmosphere";
 import { AccountSearch } from "@/components/AccountFilters";
 import { useState, type ReactNode } from "react";
 import {
@@ -148,25 +149,29 @@ export function BookingCards({
   compact?: boolean;
 }) {
   return bookings.length ? (
-    <div
-      className={compact ? "divide-y divide-line" : "grid gap-3 sm:grid-cols-2"}
-    >
+    <div className={compact ? "space-y-2 p-3" : "grid gap-3 sm:grid-cols-2"}>
       {bookings.map((b) => (
         <Link
           key={b.id}
           href={`/${worker ? "assignment" : "bookings"}/${b.id}`}
           className={
             compact
-              ? "flex items-center gap-3 px-4 py-3 hover:bg-paper"
+              ? "flex items-center gap-3 rounded-2xl bg-paper/70 px-4 py-3 hover:bg-brand-soft/60"
               : `block rounded-2xl border border-line border-l-[3px] bg-white p-4 shadow-card hover:border-brand ${b.type === "rental" ? "border-l-rental" : "border-l-brand"}`
           }
         >
+          {compact && (
+            <CategoryIcon
+              icon={CalendarClock}
+              tone={b.type === "rental" ? "mint" : "violet"}
+            />
+          )}
           <div className="min-w-0 flex-1">
             <div className="mb-2 flex gap-2">
               <TypeBadge type={b.type} />
               <StatusBadge status={b.status} />
             </div>
-            <h2 className="font-bold break-words">{b.title}</h2>
+            <h2 className="font-semibold break-words">{b.title}</h2>
             <p className="mt-1 text-sm text-muted">
               {fmtDate(b.startAt)} · {fmtRange(b.startAt, b.endAt)}
             </p>

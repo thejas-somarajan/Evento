@@ -11,7 +11,7 @@ export const Brand = ({ dark, tag }: { dark?: boolean; tag?: boolean }) => (
     <span className="leading-tight">
       <span
         className={clsx(
-          "block text-lg font-extrabold tracking-tight",
+          "block text-lg font-semibold tracking-tight",
           dark ? "text-white" : "text-ink",
         )}
       >

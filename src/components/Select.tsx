@@ -372,12 +372,12 @@ export function Select({
           else show();
         }}
         className={clsx(
-          "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2 text-left text-base text-ink outline-none transition-colors hover:border-brand/40 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:bg-paper disabled:text-faint",
+          "ui-input flex w-full items-center justify-between gap-3 border bg-white px-4 py-2 text-left text-base text-ink outline-none transition-colors hover:border-brand/40 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:bg-paper disabled:text-faint",
           invalid
             ? "border-danger"
             : open
               ? "border-brand ring-2 ring-brand/15"
-              : "border-line",
+              : "border-control-line",
           className,
         )}
       >
@@ -451,7 +451,7 @@ export function Select({
               props["aria-label"] ? undefined : labelId || triggerId
             }
             style={position}
-            className="z-[80] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-1.5 shadow-xl"
+            className="z-[80] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-white p-2 shadow-xl"
           >
             {options.map((option, index) => (
               <div
@@ -470,13 +470,14 @@ export function Select({
                   choose(index);
                 }}
                 className={clsx(
-                  "flex min-h-11 select-none items-center gap-2 rounded-lg px-3 py-2.5 text-sm",
+                  "flex min-h-11 select-none items-center gap-2 rounded-xl px-4 py-3 text-sm",
                   option.disabled
                     ? "cursor-not-allowed text-faint"
                     : index === selectedIndex
-                      ? "cursor-pointer bg-brand-soft font-semibold text-brand"
+                      ? "cursor-pointer bg-ink font-medium text-white"
                       : "cursor-pointer text-ink",
                   active === index &&
+                    index !== selectedIndex &&
                     !option.disabled &&
                     "bg-brand-soft/70 ring-1 ring-inset ring-brand/20",
                 )}
@@ -487,7 +488,7 @@ export function Select({
                 {index === selectedIndex && !option.disabled && (
                   <Check
                     size={17}
-                    className="shrink-0 text-brand"
+                    className="shrink-0 text-current"
                     aria-hidden="true"
                   />
                 )}

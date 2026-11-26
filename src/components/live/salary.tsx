@@ -187,7 +187,7 @@ function AdvanceList({ personal = false }: { personal?: boolean }) {
               aria-label={`Salary advance ${r.id}`}
             >
               <div className="flex flex-wrap justify-between gap-2">
-                <h3 className="text-sm font-bold">
+                <h3 className="text-sm font-semibold">
                   {personal ? monthLabel(r.payrollMonth) : r.workerName} ·{" "}
                   {inr(r.amountPaise)}
                 </h3>

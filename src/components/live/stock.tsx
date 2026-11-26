@@ -153,7 +153,7 @@ export function StockPage() {
             }
           >
             <State query={q}>
-              <ul className="divide-y divide-line">
+              <ul className="space-y-2 p-3">
                 {q.data?.pages
                   .flatMap((p) => p.data)
                   .map((item) => {
@@ -168,7 +168,7 @@ export function StockPage() {
                       <li key={item.id}>
                         <Link
                           href={`/stock/${item.id}`}
-                          className="block px-4 py-3 hover:bg-paper"
+                          className="block rounded-2xl bg-paper/70 px-4 py-4 hover:bg-mint-soft"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex min-w-0 items-center gap-3">
@@ -180,7 +180,7 @@ export function StockPage() {
                                 />
                               )}
                               <div className="min-w-0">
-                                <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                                <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                                   {item.name}
                                   {item.totalStock - item.inRepair <
                                     item.lowStockThreshold && (
@@ -197,7 +197,7 @@ export function StockPage() {
                               </div>
                             </div>
                             <div className="shrink-0 text-right">
-                              <div className="tnum text-lg font-extrabold leading-none">
+                              <div className="tnum text-lg font-semibold leading-none">
                                 {ready ? free : "—"}
                               </div>
                               <div className="text-xs text-muted">
@@ -400,7 +400,7 @@ export function StockDetailPage({
           />
           <Card>
             <div className="p-4">
-              <p className="text-lg font-bold">
+              <p className="text-lg font-semibold">
                 Total {q.data.totalStock} · In repair {q.data.inRepair}
               </p>
               <StatusBadge status={q.data.active ? "active" : "inactive"} />
@@ -682,7 +682,7 @@ export function Assets() {
           .map((asset) => (
             <Card key={asset.id}>
               <div className="space-y-2 p-4">
-                <h2 className="font-bold">{asset.name}</h2>
+                <h2 className="font-semibold">{asset.name}</h2>
                 <p className="text-sm text-muted">
                   {asset.category} · {asset.identifier} · {asset.location}
                 </p>

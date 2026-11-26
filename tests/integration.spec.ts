@@ -6,6 +6,14 @@ async function captureDesign(page: Page, name: string) {
       fullPage: true,
     });
 }
+
+async function expectViewportFit(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+}
 const API = "https://evento-backend-stage.evento-backend.workers.dev/api/v1";
 import type { Schema } from "../src/lib/api/types";
 import type { Shortage } from "../src/lib/api/client";
@@ -447,6 +455,7 @@ test("tasks create, complete and reopen use server capabilities", async ({
   await page.getByRole("combobox", { name: "Worker", exact: true }).click();
   await page.getByRole("option", { name: "Worker", exact: true }).click();
   await page.getByLabel("Task instruction").fill("Load chairs");
+  await captureDesign(page, "task-dialog");
   await page.getByRole("button", { name: "Assign task" }).click();
   await expect(page.getByText("Load chairs", { exact: true })).toBeVisible();
 });
@@ -698,6 +707,7 @@ for (const outcome of ["success", "http failure", "network failure"] as const) {
         page.getByRole("img", { name: "Chairs", exact: true }),
       ).toHaveCount(0);
     }
+    await captureDesign(page, `stock-photo-${outcome.replaceAll(" ", "-")}`);
     expect(requests).toEqual([
       { url: API + "/photos/photo/content", type: "fetch" },
     ]);
@@ -729,6 +739,7 @@ test("network failures provide retry and empty results are clear", async ({
   await expect(page.locator("main").getByRole("alert")).not.toContainText(
     "Reference:",
   );
+  await captureDesign(page, "network-error");
   failing = false;
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByText("No stock items.")).toBeVisible();
@@ -1811,6 +1822,7 @@ test("dropdown menus fit inside the viewport and Escape closes the menu before i
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+  await captureDesign(page, "dropdown-dialog");
   await account.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(dialog).toBeVisible();
@@ -2259,6 +2271,7 @@ test("restored public gallery mosaic opens an accessible full-screen photo viewe
     "alt",
     "Photo 2 from Design collection",
   );
+  await captureDesign(page, "photo-viewer");
   await page.keyboard.press("ArrowLeft");
   await expect(viewer.getByRole("img")).toHaveAttribute(
     "alt",
@@ -2564,5 +2577,187 @@ for (const type of ["event", "rental"] as const) {
     });
     expect(patched).not.toHaveProperty("date");
     expect(patched).not.toHaveProperty("status");
+  });
+}
+
+test("pastel navigation fits narrow mobile, tablet and desktop and clears the last card", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/calendar");
+  await expect(
+    page.getByRole("heading", { name: "Calendar", exact: true }),
+  ).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectViewportFit(page);
+    const dock = page.getByRole("navigation", { name: "Mobile navigation" });
+    const sidebar = page.getByRole("navigation", { name: "Main", exact: true });
+    if (width < 1024) {
+      await expect(sidebar).toBeHidden();
+      await expect(dock).toBeVisible();
+      await expect(dock.getByRole("link")).toHaveCount(5);
+      const links = await dock.getByRole("link").all();
+      for (const link of links) {
+        const box = await link.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+      }
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect
+        .poll(async () => {
+          const main = await page.locator("main").boundingBox();
+          const navigation = await dock.boundingBox();
+          return main!.y + main!.height <= navigation!.y - 8;
+        })
+        .toBe(true);
+    } else {
+      await expect(dock).toBeHidden();
+      await expect(sidebar).toBeVisible();
+      await sidebar.getByRole("link", { name: "Stock", exact: true }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/stock$/);
+      await expect(
+        page.getByRole("heading", { name: "Stock", exact: true }),
+      ).toBeVisible();
+    }
+    await captureDesign(page, `responsive-${width}`);
+  }
+});
+
+test("pastel module review covers compact screens, long forms and financial sections", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await mockApi(page, {
+    respond: (path) =>
+      path === "/reports/finance"
+        ? {
+            data: {
+              totals: {
+                incomePaise: 10000,
+                expensePaise: 2000,
+                netPaise: 8000,
+              },
+              trend: [],
+              categories: [],
+            },
+          }
+        : undefined,
+  });
+  const screens = [
+    ["/stock", "Stock"],
+    ["/stock/new", "Add stock item"],
+    ["/rentals", "Rentals"],
+    ["/staff", "Staff"],
+    ["/attendance", "Attendance and leave"],
+    ["/infrastructure", "Infrastructure"],
+    ["/settings", "Settings"],
+    ["/more", "More"],
+    ["/me", "Test Owner"],
+    ["/accounts", "Accounts"],
+    ["/accounts/events", "Event accounts"],
+    ["/accounts/rentals", "Rental accounts"],
+    ["/accounts/salaries", "Salaries"],
+    ["/accounts/temp-payments", "Temp payments"],
+    ["/accounts/temp-expenses", "Temp expenses"],
+    ["/accounts/vehicles", "Vehicles"],
+    ["/reports", "Reports"],
+    ["/galleries", "Galleries"],
+    ["/bookings/new", "New booking"],
+    ["/bookings/b", "Contract test event"],
+  ];
+  for (const [path, title] of screens) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText("Loading…", { exact: true })).toHaveCount(0);
+    await expect(page.locator(".page-hero")).toHaveCount(0);
+    await expectViewportFit(page);
+    await captureDesign(page, `module-${path.slice(1).replaceAll("/", "-")}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+for (const account of [
+  { role: "manager", workerType: null },
+  { role: "worker", workerType: "permanent" },
+  { role: "worker", workerType: "temporary" },
+] as const) {
+  test(`pastel ${account.workerType || account.role} experience keeps its destinations and readable content`, async ({
+    page,
+    isMobile,
+  }) => {
+    await mockApi(page, {
+      user: { ...owner, ...account, id: "worker", name: "Alex Team" },
+      respond: (path) =>
+        path === "/me/today"
+          ? {
+              data: {
+                date: "2026-11-20",
+                assignments: [],
+                openAttendance: null,
+                checkInChoices: [],
+                canCheckIn: true,
+              },
+            }
+          : undefined,
+    });
+    for (const path of [
+      "/today",
+      "/schedule",
+      "/me",
+      ...(account.workerType === "permanent" ? ["/expenses"] : []),
+    ]) {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toBeVisible();
+      await expectViewportFit(page);
+      await captureDesign(
+        page,
+        `${account.workerType || account.role}-${path.slice(1)}`,
+      );
+    }
+    const nav = page.getByRole("navigation", {
+      name: isMobile ? "Mobile navigation" : "Main",
+      exact: true,
+    });
+    if (account.role === "worker") {
+      await expect(
+        nav.getByRole("link", { name: "Schedule", exact: true }),
+      ).toBeVisible();
+      await expect(
+        nav.getByRole("link", { name: "Me", exact: true }),
+      ).toBeVisible();
+      await expect(
+        nav.getByRole("link", { name: "Reports", exact: true }),
+      ).toHaveCount(0);
+    }
+  });
+}
+
+for (const [path, title] of [
+  ["/login", "Welcome to Evento"],
+  ["/signup", "Sign up as a temporary worker"],
+  ["/pending", "Approval pending"],
+  ["/change-password", "Change your password"],
+]) {
+  test(`pastel authentication review ${path}`, async ({ page }) => {
+    await mockApi(page, {
+      session: path === "/pending" || path === "/change-password",
+      user: {
+        ...owner,
+        status: path === "/pending" ? "pending" : "active",
+        mustChangePassword: path === "/change-password",
+      },
+    });
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expectViewportFit(page);
+    await captureDesign(page, `auth-${path.slice(1)}`);
   });
 }
