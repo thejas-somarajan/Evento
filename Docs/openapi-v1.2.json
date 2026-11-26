@@ -3,7 +3,7 @@
   "info": {
     "title": "Evento Backend API (Kaifan Group)",
     "version": "1.2.0",
-    "description": "Production REST API for Evento (Cloudflare Workers + Hono + D1 + Drizzle + Cloudinary). Full Contract v1.2 implementation. Employee access-control v1 operations and schemas matched the published staging contract on 2026-11-25; authenticated behavior requires separate live verification."
+    "description": "Production REST API for Evento (Cloudflare Workers + Hono + D1 + Drizzle + Cloudinary). Full Contract v1.2 implementation."
   },
   "servers": [
     {
@@ -56,6 +56,25 @@
           "data"
         ]
       },
+      "ShortageHolder": {
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bookingId",
+          "title",
+          "qty"
+        ]
+      },
       "ShortageItem": {
         "type": "object",
         "properties": {
@@ -77,6 +96,20 @@
             "type": "integer",
             "minimum": 0,
             "exclusiveMinimum": true
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShortageHolder"
+            }
+          },
+          "neededQty": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "availableQty": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -125,6 +158,482 @@
         "required": [
           "error"
         ]
+      },
+      "PermissionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "office",
+              "staff",
+              "permanent"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "officeOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "group",
+          "audience",
+          "dependencies",
+          "officeOnly"
+        ]
+      },
+      "PermissionCatalog": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionDefinition"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "permissions"
+        ]
+      },
+      "PermissionCatalogResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PermissionCatalog"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PermissionMap": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "PermissionOverride": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "mode",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "PermissionDocument": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/PermissionMap"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/PermissionMap"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionOverride"
+            }
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "userId",
+          "revision",
+          "baseline",
+          "effective",
+          "overrides",
+          "serverTime"
+        ]
+      },
+      "PermissionDocumentResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PermissionDocument"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SavePermissionsRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionOverride"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "overrides"
+        ],
+        "additionalProperties": false
+      },
+      "PermanentPay": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "salaryPaise": {
+            "type": "integer"
+          },
+          "paidPaise": {
+            "type": "integer"
+          },
+          "advancesPaise": {
+            "type": "integer"
+          },
+          "balancePaise": {
+            "type": "integer"
+          },
+          "overpaidPaise": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "month",
+          "salaryPaise",
+          "paidPaise",
+          "advancesPaise",
+          "balancePaise",
+          "overpaidPaise"
+        ]
+      },
+      "MyPayroll": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/PermanentPay"
+          },
+          "dueDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "reminderDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "canRequestAdvance": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "summary",
+          "dueDate",
+          "reminderDate",
+          "canRequestAdvance"
+        ]
+      },
+      "MyPayrollResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MyPayroll"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SalaryAdvanceCapabilities": {
+        "type": "object",
+        "properties": {
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canReject": {
+            "type": "boolean"
+          },
+          "canPay": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canApprove",
+          "canReject",
+          "canPay",
+          "canCancel"
+        ]
+      },
+      "SalaryAdvance": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "userId": {
+            "type": "string"
+          },
+          "workerName": {
+            "type": "string"
+          },
+          "payrollMonth": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-11"
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "paid",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "ledgerEntryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/SalaryAdvanceCapabilities"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "userId",
+          "workerName",
+          "payrollMonth",
+          "amountPaise",
+          "reason",
+          "status",
+          "createdAt",
+          "decisionNote",
+          "paidAt",
+          "ledgerEntryId",
+          "capabilities"
+        ]
+      },
+      "SalaryAdvanceListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryAdvance"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ]
+      },
+      "SalaryAdvanceResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SalaryAdvance"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SalaryAdvanceInput": {
+        "type": "object",
+        "properties": {
+          "payrollMonth": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-11"
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "payrollMonth",
+          "amountPaise",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "SalaryAdvanceCancellationInput": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "SalaryAdvanceDecisionInput": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "revision",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "SalaryAdvancePaymentInput": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entryDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "revision",
+          "entryDate",
+          "paymentMethod"
+        ],
+        "additionalProperties": false
       },
       "SessionUser": {
         "type": "object",
@@ -176,6 +685,54 @@
           "mustChangePassword"
         ]
       },
+      "AccessControl": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "enforced": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "revision": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextChangeAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/PermissionMap"
+          }
+        },
+        "required": [
+          "version",
+          "enforced",
+          "revision",
+          "serverTime",
+          "nextChangeAt",
+          "effective"
+        ]
+      },
+      "SessionFeatures": {
+        "type": "object",
+        "properties": {
+          "salaryAdvancesV1": {
+            "type": "boolean"
+          }
+        }
+      },
       "Session": {
         "type": "object",
         "properties": {
@@ -188,6 +745,9 @@
           },
           "accessControl": {
             "$ref": "#/components/schemas/AccessControl"
+          },
+          "features": {
+            "$ref": "#/components/schemas/SessionFeatures"
           }
         },
         "required": [
@@ -3854,46 +4414,6 @@
         },
         "additionalProperties": false
       },
-      "PermanentPay": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "month": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d{2}$"
-          },
-          "salaryPaise": {
-            "type": "integer"
-          },
-          "paidPaise": {
-            "type": "integer"
-          },
-          "advancesPaise": {
-            "type": "integer"
-          },
-          "balancePaise": {
-            "type": "integer"
-          },
-          "overpaidPaise": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "userId",
-          "name",
-          "month",
-          "salaryPaise",
-          "paidPaise",
-          "advancesPaise",
-          "balancePaise",
-          "overpaidPaise"
-        ]
-      },
       "TemporaryPay": {
         "type": "object",
         "properties": {
@@ -4542,7 +5062,10 @@
               "pending_signups",
               "pending_leave",
               "pending_cash_requests",
-              "pending_cash_settlements"
+              "pending_cash_settlements",
+              "pending_salary_advances",
+              "approved_salary_advances",
+              "salary_due"
             ]
           },
           "level": {
@@ -4567,11 +5090,17 @@
                   "attendance",
                   "signup_review",
                   "leave_review",
-                  "temp_expenses"
+                  "temp_expenses",
+                  "salary_advances",
+                  "payroll"
                 ]
               },
               "id": {
                 "type": "string"
+              },
+              "month": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
               }
             },
             "required": [
@@ -4953,220 +5482,6 @@
           "data",
           "nextCursor"
         ]
-      },
-      "PermissionMap": {
-        "type": "object",
-        "additionalProperties": {
-          "type": "boolean"
-        }
-      },
-      "PermissionOverride": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "minLength": 1
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "on",
-              "off"
-            ]
-          },
-          "startsAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "key",
-          "mode",
-          "startsAt",
-          "endsAt"
-        ]
-      },
-      "AccessControl": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number",
-            "enum": [
-              1
-            ]
-          },
-          "enforced": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
-          "revision": {
-            "type": "string"
-          },
-          "serverTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "nextChangeAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "effective": {
-            "$ref": "#/components/schemas/PermissionMap"
-          }
-        },
-        "required": [
-          "version",
-          "enforced",
-          "revision",
-          "serverTime",
-          "nextChangeAt",
-          "effective"
-        ]
-      },
-      "PermissionDefinition": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "group": {
-            "type": "string"
-          },
-          "audience": {
-            "type": "string",
-            "enum": [
-              "office",
-              "staff",
-              "permanent"
-            ]
-          },
-          "dependencies": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "officeOnly": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "group",
-          "audience",
-          "dependencies",
-          "officeOnly"
-        ]
-      },
-      "PermissionCatalog": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number",
-            "enum": [
-              1
-            ]
-          },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PermissionDefinition"
-            }
-          }
-        },
-        "required": [
-          "version",
-          "permissions"
-        ]
-      },
-      "PermissionDocument": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          },
-          "baseline": {
-            "$ref": "#/components/schemas/PermissionMap"
-          },
-          "effective": {
-            "$ref": "#/components/schemas/PermissionMap"
-          },
-          "overrides": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PermissionOverride"
-            }
-          },
-          "serverTime": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "userId",
-          "revision",
-          "baseline",
-          "effective",
-          "overrides",
-          "serverTime"
-        ]
-      },
-      "SavePermissionsRequest": {
-        "type": "object",
-        "properties": {
-          "revision": {
-            "type": "string"
-          },
-          "overrides": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PermissionOverride"
-            }
-          }
-        },
-        "required": [
-          "revision",
-          "overrides"
-        ],
-        "additionalProperties": false
-      },
-      "PermissionCatalogResponse": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/PermissionCatalog"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "PermissionDocumentResponse": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/PermissionDocument"
-          }
-        },
-        "required": [
-          "data"
-        ]
       }
     },
     "parameters": {}
@@ -5192,6 +5507,868 @@
           },
           "500": {
             "description": "Service or database error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/permissions/catalog": {
+      "get": {
+        "tags": [
+          "Employee Access"
+        ],
+        "summary": "Proposed contract v1; requires backend enforcement before enabling the UI",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionCatalogResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/{userId}/permissions": {
+      "get": {
+        "tags": [
+          "Employee Access"
+        ],
+        "summary": "Proposed contract v1; requires backend enforcement before enabling the UI",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDocumentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Access control unavailable or staff not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Employee Access"
+        ],
+        "summary": "Atomically replace employee overrides (owner only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePermissionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDocumentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner access required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Access control unavailable or staff not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision conflict; reload and review before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid schedule, dependency, key, or staff eligibility",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/payroll": {
+      "get": {
+        "operationId": "getMyPayroll",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Active permanent worker's own monthly salary and balance",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-11"
+            },
+            "required": true,
+            "name": "month",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPayrollResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/salary-advances": {
+      "get": {
+        "operationId": "listMySalaryAdvances",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Active permanent worker's own salary advance history",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryAdvanceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "requestSalaryAdvance",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Active permanent worker requests an advance against unpaid salary",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": false,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryAdvanceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryAdvanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/salary-advances/{advanceId}/cancellation": {
+      "post": {
+        "operationId": "cancelMySalaryAdvance",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Cancel own pending unpaid request",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "advanceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": false,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryAdvanceCancellationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryAdvanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-advances": {
+      "get": {
+        "operationId": "listSalaryAdvances",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Office reviews advance requests (O all salaried; M permanent workers only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryAdvanceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-advances/{advanceId}/decision": {
+      "post": {
+        "operationId": "decideSalaryAdvance",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Approve or reject a pending request without deducting salary or posting ledger entries",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "advanceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": false,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryAdvanceDecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryAdvanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-advances/{advanceId}/payment": {
+      "post": {
+        "operationId": "paySalaryAdvance",
+        "tags": [
+          "Salary advances"
+        ],
+        "summary": "Atomically record actual handover, unique ledger expense and paid status",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "advanceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": false,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryAdvancePaymentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted result; private, no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryAdvanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role, ownership or effective permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, state, balance or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
             "content": {
               "application/json": {
                 "schema": {
@@ -6453,6 +7630,76 @@
                   "required": [
                     "data"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/items/{itemId}/convert-to-quantity": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Convert an individually tracked (serialised) stock item to quantity-tracked stock",
+        "description": "Safely converts a stock item from serialised tracking to quantity tracking. Preserves totalStock, inRepair, photos, allocations, and history. Rejects conversion if stock counts or allocations are inconsistent.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock item successfully converted to quantity tracking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StockItem"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Stock item not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conversion rejected (already quantity-tracked, count mismatch, or allocation conflict).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11629,196 +12876,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VehicleFuelReportResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/permissions/catalog": {
-      "get": {
-        "tags": [
-          "Employee Access"
-        ],
-        "summary": "Proposed contract v1; requires backend enforcement before enabling the UI",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PermissionCatalogResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Owner access required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/staff/{userId}/permissions": {
-      "get": {
-        "tags": [
-          "Employee Access"
-        ],
-        "summary": "Proposed contract v1; requires backend enforcement before enabling the UI",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PermissionDocumentResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Owner access required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Access control unavailable or staff not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Employee Access"
-        ],
-        "summary": "Atomically replace employee overrides (owner only)",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SavePermissionsRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PermissionDocumentResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Owner access required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Access control unavailable or staff not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Revision conflict; reload and review before retrying",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid schedule, dependency, key, or staff eligibility",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

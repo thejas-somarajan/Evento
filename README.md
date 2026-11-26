@@ -32,9 +32,11 @@ For a real, read-only staging browser smoke, start the app on localhost:3000, se
 
 The API URL is configured with `NEXT_PUBLIC_API_BASE_URL`; it defaults to the supplied staging endpoint. This is a public address, not a credential. Backend data and sessions are kept out of localStorage. The old `evento-demo-v2` key is removed on startup.
 
-See [the integration guide](Docs/integration-v1.2.md) for endpoint coverage, response conventions, and verified backend fixes. [The OpenAPI snapshot](Docs/openapi-v1.2.json), refreshed on 2026-11-21, is the source for generated TypeScript types, including screen responses and stock shortages. Run `npm run api:generate` after deliberately updating that snapshot. The shortage reader accepts both the current quantity fields and previous staging fields, with optional holder details.
+See [the integration guide](Docs/integration-v1.2.md) for endpoint coverage, response conventions, and verified backend fixes. [The OpenAPI snapshot](Docs/openapi-v1.2.json), refreshed on 2026-11-26, is the source for generated TypeScript types, including screen responses and stock shortages. Run `npm run api:generate` after deliberately updating that snapshot. The shortage reader accepts both the current quantity fields and previous staging fields, with optional holder details.
 
 The build uses Next's Webpack path. Plus Jakarta Sans and its OFL license are bundled locally, so builds do not need Google Fonts access.
+
+The [salary-advance integration](Docs/salary-advances-v1.md) follows the published permanent-worker request, office approval/handover and salary alert APIs. Controls require `Session.features.salaryAdvancesV1` in the authenticated session. Run `npm run check:salary-api` for read-only contract/auth/CORS checks; it makes no financial writes. The original proposed OpenAPI and backend ZIP are historical artifacts; the handoff builder leaves them unchanged now that the operations are published. Authenticated salary accounting and reminder delivery still need live acceptance testing.
 
 `npm run build` produces a complete Next.js server bundle in `.next/standalone`, including public files and browser assets. Start it with `HOSTNAME=0.0.0.0 PORT=3000 npm start`. Set `NEXT_PUBLIC_API_BASE_URL` **before building**; changing it at runtime does not change the browser bundle. See [deployment instructions](Docs/deployment.md) for hosting, packaging, and the backend origin handoff. No hosted deployment has been performed.
 

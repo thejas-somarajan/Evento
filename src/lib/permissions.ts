@@ -475,7 +475,8 @@ export function requestPermission(
     return read ? "assets.view" : "assets.manage";
   if (url.startsWith("/vehicles"))
     return read ? "vehicles.view" : "vehicles.manage";
-  if (url.startsWith("/payroll")) return "finance.payroll";
+  if (url.startsWith("/payroll") || url.startsWith("/salary-advances"))
+    return "finance.payroll";
   if (url.startsWith("/accounts") || url.startsWith("/ledger")) {
     const b = body as { category?: string } | undefined;
     return read
@@ -554,6 +555,18 @@ export function canRequest(
   path: string,
   body?: unknown,
 ) {
+  const url = (
+    /^https?:\/\//.test(path) ? new URL(path).pathname : path.split("?")[0]
+  ).replace(/^\/api\/v1/, "");
+  // Own salary is a permanent-worker benefit, independent of office finance access.
+  if (url === "/me/payroll" || /^\/me\/salary-advances(?:\/|$)/.test(url))
+    return (
+      !!user &&
+      user.role === "worker" &&
+      user.workerType === "permanent" &&
+      user.status === "active" &&
+      !user.mustChangePassword
+    );
   if (!supportsAccess(user)) return true;
   const key = requestPermission(method, path, body);
   return (

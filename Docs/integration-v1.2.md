@@ -16,7 +16,7 @@ All dropdowns use `src/components/Select.tsx`, re-exported from the shared UI mo
 
 Standalone navigation actions use the shared `LinkButton` with the `soft` brand variant, rounded borders, icons and a 44-pixel minimum touch target. Gallery booking/preview actions share the page-header action group; booking links in attendance, ledger and cash records, map links and gallery share/preview links use the same treatment. External targets and safe link attributes are forwarded by the shared component. Buttons and button links share visible keyboard focus states.
 
-Generated types come from `openapi-v1.2.json`, refreshed from staging on 2026-11-21. All 110 operations across 88 paths now explicitly describe successful responses, including binary image streams and empty 204 responses. Screen types reference the generated response schemas; lightweight runtime envelope guards remain as defensive checks. `verified-responses-v1.2.json` contains historical staging samples with identifiers, phones, and guest tokens replaced; it is documentation, never runtime seed data.
+Generated types come from `openapi-v1.2.json`, refreshed from staging on 2026-11-26. The published contract now contains 121 operations across 97 paths, including salary advances and a quantity-conversion operation. The frontend does not expose the latter while individual stock tracking remains paused. Successful responses include binary image streams and empty 204 responses. Screen types reference the generated response schemas; lightweight runtime envelope guards remain as defensive checks. `verified-responses-v1.2.json` contains historical staging samples with identifiers, phones, and guest tokens replaced; it is documentation, never runtime seed data.
 
 ## Design restoration audit
 
@@ -60,7 +60,9 @@ Validation after restoration: 55 unit tests and 104 production browser checks pa
 
 ## Verified contract details
 
-- The PDF and live JSON specify **110 operations / 88 paths**, version **1.2.0**. The older 86-operation summary is superseded.
+The salary-advance integration uses the published salary schemas and `Session.features.salaryAdvancesV1`; controls appear only when an authenticated session advertises that feature. Permanent workers get own-payroll and request/history controls on Today and Me, while authorized office users review and record actual handovers in Salaries. Approval never posts a payment. Salary due alerts link to the exact staff/month payroll dialog, including navigation from an already-open Salaries page. The [salary contract and verification status](salary-advances-v1.md) distinguish published/read-only checks from authenticated behavior still to be accepted manually. No financial records, backend deployment or GitHub push were performed during this frontend check.
+
+- The live JSON now specifies **121 operations / 97 paths**, version **1.2.0**. The older PDF and 110-operation snapshot predate the salary and quantity-conversion additions.
 - Upload purposes are `stock`, `gallery`, `work`, `damage`, and `bill`. The PDF mentions profile uploads, but the live request schema has no profile purpose or attachment operation. The signup photo control is removed.
 - Success uses `{ data }`; paginated results use `{ data: [], nextCursor }`. `204` responses have no JSON.
 - Worker Today and assignment lists contain rows with nested `booking`, capabilities, role information, logistics, and task progress. Full operational datasets are not loaded for workers.

@@ -95,6 +95,7 @@ async function mockAccess(
     expireOnRefresh?: boolean;
     denyStockRead?: boolean;
     assignmentPages?: Schema<"WorkerAssignmentView">[][];
+    serverTime?: string;
   } = {},
 ) {
   const state = {
@@ -106,7 +107,7 @@ async function mockAccess(
       ),
       effective: {},
       overrides: [],
-      serverTime: new Date().toISOString(),
+      serverTime: options.serverTime || new Date().toISOString(),
     } as PermissionDocument,
     saves: [] as unknown[],
     paths: [] as string[],
@@ -141,7 +142,7 @@ async function mockAccess(
       const access = options.access
         ? {
             ...options.access,
-            serverTime: new Date().toISOString(),
+            serverTime: options.serverTime || new Date().toISOString(),
             ...(options.expireOnRefresh && state.sessionReads > 1
               ? { revision: "2", effective: {}, nextChangeAt: null }
               : {}),
@@ -365,6 +366,149 @@ for (const status of [500, 409])
     expect(state.saves).toHaveLength(1);
   });
 
+test("stock section master enables all stock functions and saves through the existing API", async ({
+  page,
+}) => {
+  const state = await mockAccess(page, { access: permissions({}) });
+  await openEditor(page);
+  const master = page.getByRole("switch", {
+    name: "All Stock functions",
+    exact: true,
+  });
+  await expect(master).not.toBeChecked();
+  await master.click();
+  await expect(master).toBeChecked();
+  const keys = permissionRegistry.filter((p) => p.group === "Stock");
+  for (const p of keys)
+    await expect(
+      page.getByRole("switch", { name: p.label, exact: true }),
+    ).toBeChecked();
+  if (process.env.DESIGN_REVIEW === "1") {
+    await master.evaluate((element) =>
+      element.scrollIntoView({ block: "center" }),
+    );
+    await page.screenshot({
+      path: `/tmp/evento-access-sections-${test.info().project.name}.png`,
+      animations: "disabled",
+    });
+  }
+  expect(state.saves).toHaveLength(0);
+  await page.getByRole("button", { name: "Save access", exact: true }).click();
+  await expect(
+    page.getByText("All changes saved", { exact: true }),
+  ).toBeVisible();
+  expect(state.saves).toEqual([
+    {
+      revision: "1",
+      overrides: keys.map((p) => ({
+        key: p.key,
+        mode: "on",
+        startsAt: null,
+        endsAt: null,
+      })),
+    },
+  ]);
+});
+
+test("stock section off clears scheduled grants and preserves another section", async ({
+  page,
+}) => {
+  const state = await mockAccess(page, { access: permissions({}) });
+  const keys = permissionRegistry.filter((p) => p.group === "Stock");
+  for (const p of keys) state.document.baseline[p.key] = true;
+  const other = {
+    key: "bookings.view",
+    mode: "on" as const,
+    startsAt: null,
+    endsAt: null,
+  };
+  state.document.overrides = [
+    other,
+    {
+      key: "stock.create",
+      mode: "on",
+      startsAt: "2030-01-01T00:00:00Z",
+      endsAt: "2030-01-02T00:00:00Z",
+    },
+  ];
+  await openEditor(page);
+  const master = page.getByRole("switch", {
+    name: "All Stock functions",
+    exact: true,
+  });
+  await expect(master).not.toBeChecked();
+  // First click makes the partial/scheduled section fully available now.
+  await master.click();
+  await expect(master).toBeChecked();
+  await master.click();
+  await expect(master).not.toBeChecked();
+  for (const p of keys)
+    await expect(
+      page.getByRole("switch", { name: p.label, exact: true }),
+    ).not.toBeChecked();
+  await expect(
+    page.getByRole("switch", {
+      name: "View bookings and rentals",
+      exact: true,
+    }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Save access", exact: true }).click();
+  await expect(
+    page.getByText("All changes saved", { exact: true }),
+  ).toBeVisible();
+  expect(state.saves).toEqual([
+    {
+      revision: "1",
+      overrides: [
+        other,
+        ...keys.map((p) => ({
+          key: p.key,
+          mode: "off",
+          startsAt: null,
+          endsAt: null,
+        })),
+      ],
+    },
+  ]);
+});
+
+test("section master respects account eligibility and includes required access", async ({
+  page,
+}) => {
+  const state = await mockAccess(page, { access: permissions({}) });
+  await openEditor(page);
+  await expect(
+    page.getByRole("switch", {
+      name: "All Cash and Expenses functions",
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await page
+    .getByRole("switch", {
+      name: "All Bookings and Rentals functions",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("switch", { name: "Create bookings", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("switch", { name: "View stock catalog", exact: true }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Save access", exact: true }).click();
+  await expect(
+    page.getByText("All changes saved", { exact: true }),
+  ).toBeVisible();
+  const save = state.saves[0] as { overrides: { key: string; mode: string }[] };
+  expect(save.overrides.some((o) => o.key === "bookings.create")).toBe(false);
+  expect(save.overrides).toContainEqual({
+    key: "stock.view",
+    mode: "on",
+    startsAt: null,
+    endsAt: null,
+  });
+});
+
 test("dependency validation blocks an action without viewing access", async ({
   page,
 }) => {
@@ -484,7 +628,9 @@ test("missing catalog keeps live switches unavailable", async ({ page }) => {
 });
 
 test("owner configures a future start and end in IST", async ({ page }) => {
-  const state = await mockAccess(page, { access: permissions({}) });
+  const serverTime = "2026-11-25T06:00:00.000Z";
+  await page.clock.install({ time: new Date(serverTime) });
+  const state = await mockAccess(page, { access: permissions({}), serverTime });
   await openEditor(page);
   await page
     .getByRole("switch", { name: "View stock catalog", exact: true })

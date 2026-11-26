@@ -61,6 +61,8 @@ import {
 } from "./common";
 import { roleLabel } from "@/lib/format";
 import { PasswordForm } from "./auth";
+import { MySalary } from "./salary";
+import { alertHref } from "@/lib/alerts";
 export function Alerts({ title = "Alerts" }: { title?: string }) {
   const q = usePages<Alert>("/alerts");
   return (
@@ -77,24 +79,7 @@ export function Alerts({ title = "Alerts" }: { title?: string }) {
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4"
               >
                 <Link
-                  href={
-                    a.target.type === "stock_item"
-                      ? `/stock/${a.target.id}`
-                      : a.target.type === "booking"
-                        ? `/bookings/${a.target.id}`
-                        : a.target.type === "signup_review"
-                          ? "/staff"
-                          : a.target.type === "attendance" ||
-                              a.target.type === "leave_review"
-                            ? a.target.type === "leave_review"
-                              ? "/attendance?tab=leave"
-                              : "/attendance"
-                            : a.target.type === "assignment"
-                              ? `/assignment/${a.target.id}`
-                              : a.target.type === "temp_expenses"
-                                ? "/accounts/temp-expenses"
-                                : "/dashboard"
-                  }
+                  href={alertHref(a)}
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-sm font-semibold"
                 >
                   <span
@@ -354,6 +339,7 @@ export function TodayPage() {
           </Button>
         </div>
       )}
+      <MySalary />
       {log && (
         <Modal
           title={log === "petrol" ? "Log petrol" : "Log event expense"}
@@ -639,6 +625,7 @@ export function MePage() {
           <PasswordForm />
         </div>
       </Card>
+      <MySalary />
       {me?.role === "worker" && can(me, "attendance.view", true) && (
         <>
           <Card title="My attendance">

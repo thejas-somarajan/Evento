@@ -1,0 +1,98 @@
+{
+  "checkedAt": "2026-11-26T10:22:44.142Z",
+  "base": "https://evento-backend-stage.evento-backend.workers.dev/api/v1",
+  "origin": "http://localhost:3000",
+  "checks": [
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/me/payroll",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/me/salary-advances",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/me/salary-advances",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/me/salary-advances/{advanceId}/cancellation",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/salary-advances",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/salary-advances/{advanceId}/decision",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/salary-advances/{advanceId}/payment",
+      "passed": true
+    },
+    {
+      "check": "feature, request states, capabilities and alert contract",
+      "passed": true
+    },
+    {
+      "check": "unauthenticated GET denied",
+      "path": "/me/payroll?month=2026-11",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "unauthenticated GET denied",
+      "path": "/me/salary-advances?status=outstanding&limit=1",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "unauthenticated GET denied",
+      "path": "/salary-advances?status=outstanding&limit=1",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "credentialed POST preflight (OPTIONS only)",
+      "path": "/me/salary-advances",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "credentialed POST preflight (OPTIONS only)",
+      "path": "/me/salary-advances/__availability_check__/cancellation",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "credentialed POST preflight (OPTIONS only)",
+      "path": "/salary-advances/__availability_check__/decision",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "credentialed POST preflight (OPTIONS only)",
+      "path": "/salary-advances/__availability_check__/payment",
+      "status": 204,
+      "passed": true
+    }
+  ],
+  "authenticatedFlowTested": false,
+  "financialWrites": false,
+  "contractVersion": "1.2.0"
+}

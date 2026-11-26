@@ -3,7 +3,7 @@ import { can, supportsAccess } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import Link from "next/link";
 import { Suspense, use, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -54,6 +54,7 @@ import {
 import { FilePicker, PrivateImage } from "./media";
 import { CashPanel } from "./cash";
 import { rentalCategories } from "./calendar";
+import { SalaryAdvanceReview } from "./salary";
 const incomeCategories = [
   "rental",
   "event_management",
@@ -150,16 +151,27 @@ export function AccountsSectionPage({
   if (!Object.hasOwn(sectionTitles, section)) return <NotAllowed />;
   return (
     <Suspense>
-      <AccountsSection
-        key={section}
-        section={section as keyof typeof sectionTitles}
-      />
+      <AccountsSectionRoute section={section as keyof typeof sectionTitles} />
     </Suspense>
+  );
+}
+function AccountsSectionRoute({
+  section,
+}: {
+  section: keyof typeof sectionTitles;
+}) {
+  const params = useSearchParams();
+  return (
+    <AccountsSection
+      key={`${section}:${params.get("month") || ""}:${params.get("staff") || ""}`}
+      section={section}
+    />
   );
 }
 function AccountsSection({ section }: { section: keyof typeof sectionTitles }) {
   const me = useMe();
   const params = useSearchParams();
+  const router = useRouter();
   const initial = params.get("month") || "";
   const [month, setMonth] = useState(
     validMonth(initial) ? initial : istYmd().slice(0, 7),
@@ -202,7 +214,28 @@ function AccountsSection({ section }: { section: keyof typeof sectionTitles }) {
           type={section === "events" ? "event" : "rental"}
         />
       ) : section === "salaries" || section === "temp-payments" ? (
-        <Payroll month={month} temporary={section === "temp-payments"} />
+        <>
+          {section === "salaries" && <SalaryAdvanceReview />}
+          <Payroll
+            month={month}
+            temporary={section === "temp-payments"}
+            initialStaffId={params.get("staff") || undefined}
+            onCloseStaff={
+              params.has("staff")
+                ? () => {
+                    const query = new URLSearchParams(params.toString());
+                    query.delete("staff");
+                    if (month) query.set("month", month);
+                    else query.delete("month");
+                    router.replace(
+                      `/accounts/${section}${query.size ? `?${query}` : ""}`,
+                      { scroll: false },
+                    );
+                  }
+                : undefined
+            }
+          />
+        </>
       ) : cash ? (
         <CashPanel />
       ) : (
@@ -1220,15 +1253,19 @@ type StockItemForPurchase = Schema<"StockItem">;
 export function Payroll({
   month,
   temporary = false,
+  initialStaffId,
+  onCloseStaff,
 }: {
   month: string;
   temporary?: boolean;
+  initialStaffId?: string;
+  onCloseStaff?: () => void;
 }) {
   const q = usePages<Schema<"PermanentPay"> | Schema<"TemporaryPay">>(
     temporary ? "/payroll/temporary" : "/payroll/permanent",
     { month },
   );
-  const [staff, setStaff] = useState<string | null>(null);
+  const [staff, setStaff] = useState<string | null>(initialStaffId || null);
   const [search, setSearch] = useState("");
   return (
     <Card title={temporary ? "Worker payouts" : "Staff payroll"}>
@@ -1273,7 +1310,14 @@ export function Payroll({
         <More query={q} />
       </State>
       {staff && (
-        <Modal wide title="Staff payroll" onClose={() => setStaff(null)}>
+        <Modal
+          wide
+          title="Staff payroll"
+          onClose={() => {
+            setStaff(null);
+            onCloseStaff?.();
+          }}
+        >
           <StaffPayroll id={staff} month={month} />
         </Modal>
       )}
@@ -1288,12 +1332,18 @@ export function StaffPayroll({
   month: string;
 }) {
   const [month, setMonth] = useState(initialMonth || istYmd().slice(0, 7));
-  const q = useApi<Schema<"PayrollStaffDetails">>(`/payroll/staff/${id}`, {
-    month,
-  });
-  const entries = usePages<LedgerEntry>(`/payroll/staff/${id}/entries`, {
-    month,
-  });
+  const q = useApi<Schema<"PayrollStaffDetails">>(
+    `/payroll/staff/${encodeURIComponent(id)}`,
+    {
+      month,
+    },
+  );
+  const entries = usePages<LedgerEntry>(
+    `/payroll/staff/${encodeURIComponent(id)}/entries`,
+    {
+      month,
+    },
+  );
   const [payment, setPayment] = useState<
     Schema<"LedgerInput">["category"] | null
   >(null);
@@ -1350,7 +1400,7 @@ export function StaffPayroll({
             {q.data.canSetRate && (
               <WriteForm
                 method="PUT"
-                path={`/staff/${id}/salary`}
+                path={`/staff/${encodeURIComponent(id)}/salary`}
                 submit="Set salary rate"
                 fields={[
                   {

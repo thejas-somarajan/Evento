@@ -1,0 +1,11 @@
+Historical implementation prompt from 25 November 2026. The backend team has since reported completion, and the published salary API contract was verified on 26 November 2026. See salary-advances-v1.md and salary-api-verification.json for the current verification status. The text below is retained for reference.
+
+Implement the permanent-worker salary advance and salary reminder feature described in the attached salary-advances-v1.md and salary-advances-openapi-proposal.json. These are proposed additions; the current staging API does not yet provide them.
+
+Read the full specification before editing. Keep requests, approval and actual money handover as separate stages. Approval must not reduce salary. Recording a handover must atomically create exactly one staff_advance ledger entry against the request's original payroll month, update status and balance, and preserve idempotency, revision checks, authorization and audit history. Keep this separate from booking event cash.
+
+Implement all seven proposed operations and the own-payroll reader/list response schemas exactly, preserve the current API contract, and implement server-side salary-due/overdue alerts with correct worker/month targeting and office permission scoping. The frontend files included in the ZIP define the payloads, feature flag, request guards and alert routing. Do not introduce mismatching permission keys or substitute broad worker finance access for own-payroll access.
+
+Reminder timing is provisional: month-end due date, three-day lead, continued overdue reminders. Confirm the product owner's deadline preference before enabling that policy. Keep old unpaid months visible and reconcile partial payments, paid advances, legacy manual payments and voids through the same payroll calculation.
+
+Keep Session.features.salaryAdvancesV1 absent/false until migrations, every new endpoint, ledger integration, reminders, privacy and all backend acceptance tests in the spec pass. Then deploy to staging, publish the matching OpenAPI, enable the session feature, and provide a concise report of implemented endpoints, migration, tests, deadline policy and remaining limitations. Never use mocked frontend tests as proof of backend readiness. Do not change existing operational data as test fixtures.

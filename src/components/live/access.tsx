@@ -26,6 +26,10 @@ import {
 } from "@/lib/permissions";
 import { fmtDateTime, inputToIso, isoToInput } from "@/lib/time";
 import { Failure, Loading } from "./common";
+import {
+  permissionGroupState,
+  setPermissionGroup,
+} from "@/lib/permissionGroups";
 
 export function ManageAccess({ employee }: { employee: Person }) {
   const me = useMe();
@@ -154,212 +158,271 @@ function AccessEditor({
         Account security, company settings and reports, salary settings, booking
         archival, and ledger voiding remain exclusive to the owner.
       </p>
+      <p className="text-xs text-muted">
+        Section On enables all available functions and required access
+        permanently. Off clears access and schedules. Save access to apply.
+      </p>
       <fieldset disabled={writer.pending} className="space-y-4">
-        {groups.map((group) => (
-          <Card key={group} title={group}>
-            <div className="divide-y divide-line">
-              {permissionRegistry
-                .filter((p) => p.group === group)
-                .map((p) => {
-                  const override = draft.find((o) => o.key === p.key);
-                  const status = overrideStatus(
-                    override,
-                    saved.baseline[p.key] === true,
-                    now,
-                  );
-                  const allowed = eligible(employee, p.key);
-                  const checked = status === "On" || status === "Scheduled";
-                  const duration =
-                    override && override.startsAt !== null
-                      ? "scheduled"
-                      : override && override.endsAt !== null
-                        ? "until"
-                        : "permanent";
-                  const blocked = p.dependencies.some(
-                    (key) =>
-                      overrideStatus(
-                        draft.find((o) => o.key === key),
-                        saved.baseline[key] === true,
-                        now,
-                      ) !== "On",
-                  );
-                  return (
-                    <div key={p.key} className="space-y-3 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 space-y-1">
-                          <p
-                            id={`label-${p.key}`}
-                            className="text-sm font-semibold"
-                          >
-                            {p.label}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                            <Badge
-                              tone={
-                                status === "On" && !blocked
-                                  ? "ok"
-                                  : status === "Expired" ||
-                                      (status === "On" && blocked)
-                                    ? "danger"
-                                    : "neutral"
-                              }
+        {groups.map((group, index) => {
+          const section = permissionGroupState(
+            group,
+            draft,
+            saved.baseline,
+            employee,
+            now,
+          );
+          return (
+            <Card
+              key={group}
+              title={group}
+              action={
+                <div className="flex items-center gap-2">
+                  <span
+                    id={`permission-group-${index}-status`}
+                    className="text-xs text-muted"
+                    aria-live="polite"
+                  >
+                    {section.label}
+                    {section.total > 0
+                      ? ` · ${section.count}/${section.total}`
+                      : ""}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label={`All ${group} functions`}
+                    aria-describedby={`permission-group-${index}-status`}
+                    aria-checked={section.allOn}
+                    disabled={!section.total}
+                    onClick={() => {
+                      setDraft((previous) =>
+                        setPermissionGroup(
+                          group,
+                          !section.allOn,
+                          previous,
+                          saved.baseline,
+                          employee,
+                        ),
+                      );
+                      writer.clear();
+                      setMessage(
+                        `${group}: all available functions ${section.allOn ? "turned off" : "enabled"} in this draft. Save access to apply.`,
+                      );
+                    }}
+                    className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${section.allOn ? "bg-gold" : "bg-line"}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-7 rounded-full bg-white shadow-sm transition-transform ${section.allOn ? "translate-x-4" : ""}`}
+                    />
+                  </button>
+                </div>
+              }
+            >
+              <div className="divide-y divide-line">
+                {permissionRegistry
+                  .filter((p) => p.group === group)
+                  .map((p) => {
+                    const override = draft.find((o) => o.key === p.key);
+                    const status = overrideStatus(
+                      override,
+                      saved.baseline[p.key] === true,
+                      now,
+                    );
+                    const allowed = eligible(employee, p.key);
+                    const checked = status === "On" || status === "Scheduled";
+                    const duration =
+                      override && override.startsAt !== null
+                        ? "scheduled"
+                        : override && override.endsAt !== null
+                          ? "until"
+                          : "permanent";
+                    const blocked = p.dependencies.some(
+                      (key) =>
+                        overrideStatus(
+                          draft.find((o) => o.key === key),
+                          saved.baseline[key] === true,
+                          now,
+                        ) !== "On",
+                    );
+                    return (
+                      <div key={p.key} className="space-y-3 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <p
+                              id={`label-${p.key}`}
+                              className="text-sm font-semibold"
                             >
-                              {allowed && blocked && status === "On"
-                                ? "Blocked"
-                                : status}
-                            </Badge>
-                            <span>
-                              {override ? "Owner override" : "Role default"}
-                            </span>
+                              {p.label}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                              <Badge
+                                tone={
+                                  status === "On" && !blocked
+                                    ? "ok"
+                                    : status === "Expired" ||
+                                        (status === "On" && blocked)
+                                      ? "danger"
+                                      : "neutral"
+                                }
+                              >
+                                {allowed && blocked && status === "On"
+                                  ? "Blocked"
+                                  : status}
+                              </Badge>
+                              <span>
+                                {override ? "Owner override" : "Role default"}
+                              </span>
+                            </div>
+                            {!allowed && (
+                              <p className="text-xs text-muted">
+                                Unavailable for this account type.
+                              </p>
+                            )}
+                            {override?.startsAt && (
+                              <p className="text-xs text-muted">
+                                Starts {fmtDateTime(override.startsAt)} IST
+                              </p>
+                            )}
+                            {override?.endsAt && (
+                              <p className="text-xs text-muted">
+                                Ends {fmtDateTime(override.endsAt)} IST
+                              </p>
+                            )}
+                            {allowed && blocked && (
+                              <p className="text-xs text-muted">
+                                Requires:{" "}
+                                {p.dependencies
+                                  .map(
+                                    (key) =>
+                                      permissionRegistry.find(
+                                        (r) => r.key === key,
+                                      )?.label,
+                                  )
+                                  .join(", ")}
+                                . Actions remain blocked while prerequisites are
+                                off.
+                              </p>
+                            )}
+                            {p.key === "stock.create" && (
+                              <p className="text-xs text-muted">
+                                Also enable View stock catalog for the entire
+                                access period. The employee can then choose Add
+                                stock item on Today or More.
+                              </p>
+                            )}
                           </div>
-                          {!allowed && (
-                            <p className="text-xs text-muted">
-                              Unavailable for this account type.
-                            </p>
-                          )}
-                          {override?.startsAt && (
-                            <p className="text-xs text-muted">
-                              Starts {fmtDateTime(override.startsAt)} IST
-                            </p>
-                          )}
-                          {override?.endsAt && (
-                            <p className="text-xs text-muted">
-                              Ends {fmtDateTime(override.endsAt)} IST
-                            </p>
-                          )}
-                          {allowed && blocked && (
-                            <p className="text-xs text-muted">
-                              Requires:{" "}
-                              {p.dependencies
-                                .map(
-                                  (key) =>
-                                    permissionRegistry.find(
-                                      (r) => r.key === key,
-                                    )?.label,
-                                )
-                                .join(", ")}
-                              . Actions remain blocked while prerequisites are
-                              off.
-                            </p>
-                          )}
-                          {p.key === "stock.create" && (
-                            <p className="text-xs text-muted">
-                              Also enable View stock catalog for the entire
-                              access period. The employee can then choose Add
-                              stock item on Today or More.
-                            </p>
-                          )}
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-labelledby={`label-${p.key}`}
+                            aria-checked={checked && allowed}
+                            disabled={!allowed}
+                            onClick={() =>
+                              change(p.key, {
+                                mode: checked ? "off" : "on",
+                                startsAt: null,
+                                endsAt: null,
+                              })
+                            }
+                            className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${checked && allowed ? "bg-gold" : "bg-line"}`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`size-7 rounded-full bg-white shadow-sm transition-transform ${checked && allowed ? "translate-x-4" : ""}`}
+                            />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-labelledby={`label-${p.key}`}
-                          aria-checked={checked && allowed}
-                          disabled={!allowed}
-                          onClick={() =>
-                            change(p.key, {
-                              mode: checked ? "off" : "on",
-                              startsAt: null,
-                              endsAt: null,
-                            })
-                          }
-                          className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${checked && allowed ? "bg-gold" : "bg-line"}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`size-7 rounded-full bg-white shadow-sm transition-transform ${checked && allowed ? "translate-x-4" : ""}`}
-                          />
-                        </button>
+                        {allowed && (checked || override?.mode === "on") && (
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <Field label="Access duration">
+                              <Select
+                                aria-label={`Access duration: ${p.label}`}
+                                value={duration}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  change(p.key, {
+                                    mode: "on",
+                                    startsAt:
+                                      value === "scheduled"
+                                        ? new Date(now).toISOString()
+                                        : null,
+                                    endsAt:
+                                      value === "permanent"
+                                        ? null
+                                        : new Date(
+                                            now + 8 * 3600000,
+                                          ).toISOString(),
+                                  });
+                                }}
+                              >
+                                <option value="permanent">Permanent</option>
+                                <option value="until">Until an expiry</option>
+                                <option value="scheduled">
+                                  Scheduled start and end
+                                </option>
+                              </Select>
+                            </Field>
+                            {duration === "scheduled" && (
+                              <Field label="Starts (IST)">
+                                <Input
+                                  aria-label={`Starts (IST): ${p.label}`}
+                                  type="datetime-local"
+                                  required
+                                  value={
+                                    override?.startsAt
+                                      ? isoToInput(override.startsAt)
+                                      : ""
+                                  }
+                                  onChange={(event) =>
+                                    change(p.key, {
+                                      mode: "on",
+                                      startsAt: event.target.value
+                                        ? inputToIso(event.target.value)
+                                        : "",
+                                      endsAt: override?.endsAt || null,
+                                    })
+                                  }
+                                />
+                              </Field>
+                            )}
+                            {duration !== "permanent" && (
+                              <Field label="Ends (IST)">
+                                <Input
+                                  aria-label={`Ends (IST): ${p.label}`}
+                                  type="datetime-local"
+                                  required
+                                  value={
+                                    override?.endsAt
+                                      ? isoToInput(override.endsAt)
+                                      : ""
+                                  }
+                                  onChange={(event) =>
+                                    change(p.key, {
+                                      mode: "on",
+                                      startsAt: override?.startsAt ?? null,
+                                      endsAt: event.target.value
+                                        ? inputToIso(event.target.value)
+                                        : "",
+                                    })
+                                  }
+                                />
+                              </Field>
+                            )}
+                          </div>
+                        )}
+                        {override && (
+                          <Button variant="ghost" onClick={() => change(p.key)}>
+                            Use role default
+                          </Button>
+                        )}
                       </div>
-                      {allowed && (checked || override?.mode === "on") && (
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label="Access duration">
-                            <Select
-                              aria-label={`Access duration: ${p.label}`}
-                              value={duration}
-                              onChange={(event) => {
-                                const value = event.target.value;
-                                change(p.key, {
-                                  mode: "on",
-                                  startsAt:
-                                    value === "scheduled"
-                                      ? new Date(now).toISOString()
-                                      : null,
-                                  endsAt:
-                                    value === "permanent"
-                                      ? null
-                                      : new Date(
-                                          now + 8 * 3600000,
-                                        ).toISOString(),
-                                });
-                              }}
-                            >
-                              <option value="permanent">Permanent</option>
-                              <option value="until">Until an expiry</option>
-                              <option value="scheduled">
-                                Scheduled start and end
-                              </option>
-                            </Select>
-                          </Field>
-                          {duration === "scheduled" && (
-                            <Field label="Starts (IST)">
-                              <Input
-                                aria-label={`Starts (IST): ${p.label}`}
-                                type="datetime-local"
-                                required
-                                value={
-                                  override?.startsAt
-                                    ? isoToInput(override.startsAt)
-                                    : ""
-                                }
-                                onChange={(event) =>
-                                  change(p.key, {
-                                    mode: "on",
-                                    startsAt: event.target.value
-                                      ? inputToIso(event.target.value)
-                                      : "",
-                                    endsAt: override?.endsAt || null,
-                                  })
-                                }
-                              />
-                            </Field>
-                          )}
-                          {duration !== "permanent" && (
-                            <Field label="Ends (IST)">
-                              <Input
-                                aria-label={`Ends (IST): ${p.label}`}
-                                type="datetime-local"
-                                required
-                                value={
-                                  override?.endsAt
-                                    ? isoToInput(override.endsAt)
-                                    : ""
-                                }
-                                onChange={(event) =>
-                                  change(p.key, {
-                                    mode: "on",
-                                    startsAt: override?.startsAt ?? null,
-                                    endsAt: event.target.value
-                                      ? inputToIso(event.target.value)
-                                      : "",
-                                  })
-                                }
-                              />
-                            </Field>
-                          )}
-                        </div>
-                      )}
-                      {override && (
-                        <Button variant="ghost" onClick={() => change(p.key)}>
-                          Use role default
-                        </Button>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-          </Card>
-        ))}
+                    );
+                  })}
+              </div>
+            </Card>
+          );
+        })}
       </fieldset>
       {!!errors.length && (
         <ErrorBox>

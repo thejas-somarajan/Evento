@@ -52,6 +52,299 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/permissions/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Proposed contract v1; requires backend enforcement before enabling the UI */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PermissionCatalogResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Owner access required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/staff/{userId}/permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Proposed contract v1; requires backend enforcement before enabling the UI */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          userId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PermissionDocumentResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Owner access required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Access control unavailable or staff not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    /** Atomically replace employee overrides (owner only) */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          userId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["SavePermissionsRequest"];
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PermissionDocumentResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Owner access required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Access control unavailable or staff not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Revision conflict; reload and review before retrying */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Invalid schedule, dependency, key, or staff eligibility */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/payroll": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Active permanent worker's own monthly salary and balance */
+    get: operations["getMyPayroll"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/salary-advances": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Active permanent worker's own salary advance history */
+    get: operations["listMySalaryAdvances"];
+    put?: never;
+    /** Active permanent worker requests an advance against unpaid salary */
+    post: operations["requestSalaryAdvance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/salary-advances/{advanceId}/cancellation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel own pending unpaid request */
+    post: operations["cancelMySalaryAdvance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/salary-advances": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Office reviews advance requests (O all salaried; M permanent workers only) */
+    get: operations["listSalaryAdvances"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/salary-advances/{advanceId}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve or reject a pending request without deducting salary or posting ledger entries */
+    post: operations["decideSalaryAdvance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/salary-advances/{advanceId}/payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Atomically record actual handover, unique ledger expense and paid status */
+    post: operations["paySalaryAdvance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/login": {
     parameters: {
       query?: never;
@@ -1278,6 +1571,76 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  "/stock/items/{itemId}/convert-to-quantity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Convert an individually tracked (serialised) stock item to quantity-tracked stock
+     * @description Safely converts a stock item from serialised tracking to quantity tracking. Preserves totalStock, inRepair, photos, allocations, and history. Rejects conversion if stock counts or allocations are inconsistent.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          itemId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Stock item successfully converted to quantity tracking. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: components["schemas"]["StockItem"];
+            };
+          };
+        };
+        /** @description Validation error. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Stock item not found. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Conversion rejected (already quantity-tracked, count mismatch, or allocation conflict). */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/stock/items/{itemId}/photos": {
@@ -5160,196 +5523,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/permissions/catalog": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Proposed contract v1; requires backend enforcement before enabling the UI */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Success */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["PermissionCatalogResponse"];
-          };
-        };
-        /** @description Unauthorized */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Owner access required */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/staff/{userId}/permissions": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Proposed contract v1; requires backend enforcement before enabling the UI */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          userId: string;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Success */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["PermissionDocumentResponse"];
-          };
-        };
-        /** @description Unauthorized */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Owner access required */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Access control unavailable or staff not found */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-      };
-    };
-    /** Atomically replace employee overrides (owner only) */
-    put: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          userId: string;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          "application/json": components["schemas"]["SavePermissionsRequest"];
-        };
-      };
-      responses: {
-        /** @description Success */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["PermissionDocumentResponse"];
-          };
-        };
-        /** @description Unauthorized */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Owner access required */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Access control unavailable or staff not found */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Revision conflict; reload and review before retrying */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-        /** @description Invalid schedule, dependency, key, or staff eligibility */
-        422: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["ErrorResponse"];
-          };
-        };
-      };
-    };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5366,12 +5539,20 @@ export interface components {
         serverDateIst: string;
       };
     };
+    ShortageHolder: {
+      bookingId: string;
+      title: string;
+      qty: number;
+    };
     ShortageItem: {
       stockItemId: string;
       name: string;
       requestedQuantity: number;
       availableQuantity: number;
       shortageQuantity: number;
+      holders?: components["schemas"]["ShortageHolder"][];
+      neededQty?: number;
+      availableQty?: number;
     };
     ErrorResponse: {
       error: {
@@ -5383,6 +5564,124 @@ export interface components {
         shortages?: components["schemas"]["ShortageItem"][];
         requestId: string;
       };
+    };
+    PermissionDefinition: {
+      key: string;
+      label: string;
+      group: string;
+      /** @enum {string} */
+      audience: "office" | "staff" | "permanent";
+      dependencies: string[];
+      officeOnly: boolean;
+    };
+    PermissionCatalog: {
+      /** @enum {number} */
+      version: 1;
+      permissions: components["schemas"]["PermissionDefinition"][];
+    };
+    PermissionCatalogResponse: {
+      data: components["schemas"]["PermissionCatalog"];
+    };
+    PermissionMap: {
+      [key: string]: boolean;
+    };
+    PermissionOverride: {
+      key: string;
+      /** @enum {string} */
+      mode: "on" | "off";
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
+    };
+    PermissionDocument: {
+      userId: string;
+      revision: string;
+      baseline: components["schemas"]["PermissionMap"];
+      effective: components["schemas"]["PermissionMap"];
+      overrides: components["schemas"]["PermissionOverride"][];
+      /** Format: date-time */
+      serverTime: string;
+    };
+    PermissionDocumentResponse: {
+      data: components["schemas"]["PermissionDocument"];
+    };
+    SavePermissionsRequest: {
+      revision: string;
+      overrides: components["schemas"]["PermissionOverride"][];
+    };
+    PermanentPay: {
+      userId: string;
+      name: string;
+      month: string;
+      salaryPaise: number;
+      paidPaise: number;
+      advancesPaise: number;
+      balancePaise: number;
+      overpaidPaise: number;
+    };
+    MyPayroll: {
+      summary: components["schemas"]["PermanentPay"];
+      dueDate: string;
+      reminderDate: string;
+      canRequestAdvance: boolean;
+    };
+    MyPayrollResponse: {
+      data: components["schemas"]["MyPayroll"];
+    };
+    SalaryAdvanceCapabilities: {
+      canApprove: boolean;
+      canReject: boolean;
+      canPay: boolean;
+      canCancel: boolean;
+    };
+    SalaryAdvance: {
+      id: string;
+      revision: string;
+      userId: string;
+      workerName: string;
+      /** @example 2026-11 */
+      payrollMonth: string;
+      amountPaise: number;
+      reason: string;
+      /** @enum {string} */
+      status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+      /** Format: date-time */
+      createdAt: string;
+      decisionNote: string | null;
+      /** Format: date-time */
+      paidAt: string | null;
+      ledgerEntryId: string | null;
+      capabilities: components["schemas"]["SalaryAdvanceCapabilities"];
+    };
+    SalaryAdvanceListResponse: {
+      data: components["schemas"]["SalaryAdvance"][];
+      nextCursor: string | null;
+    };
+    SalaryAdvanceResponse: {
+      data: components["schemas"]["SalaryAdvance"];
+    };
+    SalaryAdvanceInput: {
+      /** @example 2026-11 */
+      payrollMonth: string;
+      amountPaise: number;
+      reason: string;
+    };
+    SalaryAdvanceCancellationInput: {
+      revision: string;
+    };
+    SalaryAdvanceDecisionInput: {
+      revision: string;
+      /** @enum {string} */
+      action: "approve" | "reject";
+      note?: string;
+    };
+    SalaryAdvancePaymentInput: {
+      revision: string;
+      entryDate: string;
+      /** @enum {string} */
+      paymentMethod: "cash" | "bank_transfer";
+      reference?: string;
     };
     SessionUser: {
       id: string;
@@ -5396,11 +5695,27 @@ export interface components {
       status: "pending" | "active" | "inactive";
       mustChangePassword: boolean;
     };
+    AccessControl: {
+      /** @enum {number} */
+      version: 1;
+      /** @enum {boolean} */
+      enforced: true;
+      revision: string;
+      /** Format: date-time */
+      serverTime: string;
+      /** Format: date-time */
+      nextChangeAt: string | null;
+      effective: components["schemas"]["PermissionMap"];
+    };
+    SessionFeatures: {
+      salaryAdvancesV1?: boolean;
+    };
     Session: {
       user: components["schemas"]["SessionUser"];
       /** Format: date-time */
       expiresAt: string;
       accessControl?: components["schemas"]["AccessControl"];
+      features?: components["schemas"]["SessionFeatures"];
     };
     SessionResponse: {
       data: components["schemas"]["Session"];
@@ -6440,16 +6755,6 @@ export interface components {
       regNumber?: string;
       active?: boolean;
     };
-    PermanentPay: {
-      userId: string;
-      name: string;
-      month: string;
-      salaryPaise: number;
-      paidPaise: number;
-      advancesPaise: number;
-      balancePaise: number;
-      overpaidPaise: number;
-    };
     TemporaryPay: {
       userId: string;
       name: string;
@@ -6617,7 +6922,10 @@ export interface components {
         | "pending_signups"
         | "pending_leave"
         | "pending_cash_requests"
-        | "pending_cash_settlements";
+        | "pending_cash_settlements"
+        | "pending_salary_advances"
+        | "approved_salary_advances"
+        | "salary_due";
       /** @enum {string} */
       level: "warn" | "info";
       message: string;
@@ -6630,8 +6938,11 @@ export interface components {
           | "attendance"
           | "signup_review"
           | "leave_review"
-          | "temp_expenses";
+          | "temp_expenses"
+          | "salary_advances"
+          | "payroll";
         id?: string;
+        month?: string;
       };
       dismissible: boolean;
       /** Format: date-time */
@@ -6728,63 +7039,6 @@ export interface components {
       data: components["schemas"]["VehicleFuelReportRow"][];
       nextCursor: string | null;
     };
-    PermissionMap: {
-      [key: string]: boolean;
-    };
-    PermissionOverride: {
-      key: string;
-      /** @enum {string} */
-      mode: "on" | "off";
-      /** Format: date-time */
-      startsAt: string | null;
-      /** Format: date-time */
-      endsAt: string | null;
-    };
-    AccessControl: {
-      /** @enum {number} */
-      version: 1;
-      /** @enum {boolean} */
-      enforced: true;
-      revision: string;
-      /** Format: date-time */
-      serverTime: string;
-      /** Format: date-time */
-      nextChangeAt: string | null;
-      effective: components["schemas"]["PermissionMap"];
-    };
-    PermissionDefinition: {
-      key: string;
-      label: string;
-      group: string;
-      /** @enum {string} */
-      audience: "office" | "staff" | "permanent";
-      dependencies: string[];
-      officeOnly: boolean;
-    };
-    PermissionCatalog: {
-      /** @enum {number} */
-      version: 1;
-      permissions: components["schemas"]["PermissionDefinition"][];
-    };
-    PermissionDocument: {
-      userId: string;
-      revision: string;
-      baseline: components["schemas"]["PermissionMap"];
-      effective: components["schemas"]["PermissionMap"];
-      overrides: components["schemas"]["PermissionOverride"][];
-      /** Format: date-time */
-      serverTime: string;
-    };
-    SavePermissionsRequest: {
-      revision: string;
-      overrides: components["schemas"]["PermissionOverride"][];
-    };
-    PermissionCatalogResponse: {
-      data: components["schemas"]["PermissionCatalog"];
-    };
-    PermissionDocumentResponse: {
-      data: components["schemas"]["PermissionDocument"];
-    };
   };
   responses: never;
   parameters: never;
@@ -6793,4 +7047,500 @@ export interface components {
   pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+  getMyPayroll: {
+    parameters: {
+      query: {
+        month: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyPayrollResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listMySalaryAdvances: {
+    parameters: {
+      query?: {
+        status?: string;
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalaryAdvanceListResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  requestSalaryAdvance: {
+    parameters: {
+      query?: never;
+      header?: {
+        "idempotency-key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SalaryAdvanceInput"];
+      };
+    };
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalaryAdvanceResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  cancelMySalaryAdvance: {
+    parameters: {
+      query?: never;
+      header?: {
+        "idempotency-key"?: string;
+      };
+      path: {
+        advanceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SalaryAdvanceCancellationInput"];
+      };
+    };
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalaryAdvanceResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listSalaryAdvances: {
+    parameters: {
+      query?: {
+        status?: string;
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalaryAdvanceListResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  decideSalaryAdvance: {
+    parameters: {
+      query?: never;
+      header?: {
+        "idempotency-key"?: string;
+      };
+      path: {
+        advanceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SalaryAdvanceDecisionInput"];
+      };
+    };
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalaryAdvanceResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  paySalaryAdvance: {
+    parameters: {
+      query?: never;
+      header?: {
+        "idempotency-key"?: string;
+      };
+      path: {
+        advanceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SalaryAdvancePaymentInput"];
+      };
+    };
+    responses: {
+      /** @description Persisted result; private, no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalaryAdvanceResponse"];
+        };
+      };
+      /** @description No active authenticated session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Role, ownership or effective permission denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Scoped resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision, state, balance or idempotency conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid fields */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+}
