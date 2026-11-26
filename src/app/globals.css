@@ -127,6 +127,8 @@ input[type="datetime-local"] {
   }
 }
 .app-shell {
+  /* Keep the top bar's margin inside the gradient canvas. */
+  display: flow-root;
   position: relative;
   isolation: isolate;
   min-height: 100dvh;

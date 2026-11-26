@@ -2590,6 +2590,13 @@ test("pastel navigation fits narrow mobile, tablet and desktop and clears the la
   ).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page
+        .locator('[data-ui="app-shell"]')
+        .evaluate(
+          (element) => element.getBoundingClientRect().top + window.scrollY,
+        ),
+    ).toBe(0);
     await expectViewportFit(page);
     const dock = page.getByRole("navigation", { name: "Mobile navigation" });
     const sidebar = page.getByRole("navigation", { name: "Main", exact: true });
