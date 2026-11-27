@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { canOperate, companyBookings } from "@/lib/permissions";
 import clsx from "clsx";
 import Link from "next/link";
@@ -175,7 +176,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app-shell" data-tone={appearance.tone} data-ui="app-shell">
       <aside className="app-sidebar glass-surface fixed bottom-4 left-4 top-4 z-40 hidden w-60 flex-col lg:flex">
         <Link href="/" className="px-5 py-5">
-          <Brand tag />
+          <Brand />
         </Link>
         <nav
           aria-label="Main"
@@ -187,10 +188,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="m-3 rounded-2xl bg-white/70 p-3">
           <Link href="/me" className="flex items-center gap-2.5">
-            <Avatar name={me.name} size="sm" />
+            <Avatar name={accountDisplayName(me.name)} size="sm" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-semibold text-ink">
-                {me.name}
+                {accountDisplayName(me.name)}
               </span>
               <span className="block truncate text-xs text-muted">
                 {roleLabel(me)}
@@ -203,7 +204,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="app-topbar glass-surface sticky top-4 z-30 mx-5 mt-4 flex items-center justify-between gap-2 px-4 lg:mx-8 lg:px-5">
         <Link
           href="/"
-          aria-label="Evento home"
+          aria-label="Golden Leaf home"
           className="flex min-h-11 items-center max-[360px]:[&_img]:hidden lg:hidden"
         >
           <Brand />
@@ -219,7 +220,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             aria-label="Your account"
             className="hidden min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-white lg:flex"
           >
-            <Avatar name={me.name} />
+            <Avatar name={accountDisplayName(me.name)} />
           </Link>
           <span className="lg:hidden">
             <Logout iconOnly className="size-11 px-0" />

@@ -1,13 +1,13 @@
 {
-  "name": "Evento",
-  "short_name": "Evento",
+  "name": "Golden Leaf",
+  "short_name": "Golden Leaf",
   "description": "Bookings, stock, staff and accounts in one place.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f7f6",
   "theme_color": "#f8f7f6",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/golden-leaf-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/golden-leaf-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

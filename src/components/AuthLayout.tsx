@@ -1,5 +1,5 @@
 import { CalendarDays, ClipboardCheck, Wallet } from "lucide-react";
-import { Brand } from "@/components/Brand";
+import { Logo } from "@/components/Brand";
 import { AtmosphereMark, CategoryIcon, PageHero } from "./Atmosphere";
 
 const POINTS = [
@@ -34,11 +34,8 @@ export function AuthLayout({
       className="auth-layout lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
       data-tone="mint"
     >
-      <aside className="relative hidden flex-col justify-between overflow-hidden p-10 text-ink lg:flex xl:p-14">
+      <aside className="relative hidden flex-col justify-center overflow-hidden p-10 text-ink lg:flex xl:p-14">
         <AtmosphereMark className="left-1/2 top-24 -translate-x-1/2" />
-        <div className="relative">
-          <Brand tag />
-        </div>
         <div className="relative py-10">
           <p className="mb-4 text-xs font-medium uppercase tracking-[.14em] text-muted">
             A little more clarity, every day
@@ -64,14 +61,17 @@ export function AuthLayout({
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-muted">Built by Rhevez LLP</p>
+        <p className="absolute bottom-10 text-xs text-muted xl:bottom-14">
+          Built by Rhevez LLP
+        </p>
       </aside>
       <main className="flex justify-center px-5 pb-12 pt-6 lg:px-10 lg:py-8">
         <div className="auth-content">
-          <div className="flex justify-center lg:hidden">
-            <Brand tag />
-          </div>
-          <PageHero title={title} sub={sub} />
+          <PageHero
+            title={title}
+            sub={sub}
+            badge={<Logo className="size-12" alt="Golden Leaf" />}
+          />
           {children}
         </div>
       </main>

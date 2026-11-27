@@ -39,6 +39,6 @@ export function appearanceForPath(path: string): {
           ].includes(module)
         ? "lavender"
         : "mint",
-    label: labels[module] || "Evento",
+    label: labels[module] || "Golden Leaf",
   };
 }

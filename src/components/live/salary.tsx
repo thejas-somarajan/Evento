@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { canOperate } from "@/lib/permissions";
 import { useState } from "react";
 import { Wallet } from "lucide-react";
@@ -188,8 +189,10 @@ function AdvanceList({ personal = false }: { personal?: boolean }) {
             >
               <div className="flex flex-wrap justify-between gap-2">
                 <h3 className="text-sm font-semibold">
-                  {personal ? monthLabel(r.payrollMonth) : r.workerName} ·{" "}
-                  {inr(r.amountPaise)}
+                  {personal
+                    ? monthLabel(r.payrollMonth)
+                    : accountDisplayName(r.workerName)}{" "}
+                  · {inr(r.amountPaise)}
                 </h3>
                 <Badge tone={r.status === "paid" ? "ok" : "brand"}>
                   {statusLabels[r.status]}
@@ -339,7 +342,8 @@ function AdvanceAction({
       }}
     >
       <p className="text-sm font-semibold">
-        {r.workerName} · {inr(r.amountPaise)} · {monthLabel(r.payrollMonth)}
+        {accountDisplayName(r.workerName)} · {inr(r.amountPaise)} ·{" "}
+        {monthLabel(r.payrollMonth)}
       </p>
       {conflict && (
         <div className="space-y-2">

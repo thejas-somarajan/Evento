@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import clsx from "clsx";
 import { usePermission } from "./AccessContext";
 import { CircleCheck, LoaderCircle, type LucideIcon, X } from "lucide-react";
@@ -502,7 +503,7 @@ export const Avatar = ({
   name: string;
   size?: "sm" | "md";
 }) => {
-  const initials = name
+  const initials = accountDisplayName(name)
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)

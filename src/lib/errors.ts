@@ -59,7 +59,7 @@ const messages: Record<string, string> = {
   ALREADY_SUBMITTED:
     "This has already been submitted. Refresh the page to see its latest status.",
   NETWORK_ERROR:
-    "We couldn’t connect to Evento. Check your internet connection and try again.",
+    "We couldn’t connect to Golden Leaf. Check your internet connection and try again.",
   INVALID_RESPONSE:
     "We couldn’t load this information. Please try again in a moment.",
   INVALID_CURSOR:
@@ -238,7 +238,7 @@ export function friendlyApiError(error: ApiFailure): string {
   if (error.status === 429)
     return `There have been too many attempts. ${waitMessage(error.retryAfter)}`;
   if (error.status >= 500)
-    return "Evento is having trouble right now. Please try again in a few minutes.";
+    return "Golden Leaf is having trouble right now. Please try again in a few minutes.";
   if (
     error.code === "INVALID_CREDENTIALS" &&
     error.requestPath === "/auth/password/change"

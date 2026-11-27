@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { canOperate } from "@/lib/permissions";
 import { can, supportsAccess } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
@@ -1285,7 +1286,9 @@ export function Payroll({
         {q.data?.pages
           .flatMap((p) => p.data)
           .filter((row) =>
-            row.name.toLowerCase().includes(search.toLowerCase()),
+            accountDisplayName(row.name)
+              .toLowerCase()
+              .includes(search.toLowerCase()),
           )
           .map((row) => (
             <div
@@ -1293,7 +1296,7 @@ export function Payroll({
               className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4"
             >
               <div>
-                <p className="font-semibold">{row.name}</p>
+                <p className="font-semibold">{accountDisplayName(row.name)}</p>
                 <p className="text-sm text-muted">
                   {"salaryPaise" in row
                     ? `Salary ${inr(row.salaryPaise)} · Paid ${inr(row.paidPaise)} · Overpaid ${inr(row.overpaidPaise)}`
@@ -1356,7 +1359,9 @@ export function StaffPayroll({
       <State query={q}>
         {q.data && (
           <>
-            <h2 className="font-semibold">{q.data.staff.name}</h2>
+            <h2 className="font-semibold">
+              {accountDisplayName(q.data.staff.name)}
+            </h2>
             <PaymentMetrics
               data={[
                 ...("salaryPaise" in q.data.summary

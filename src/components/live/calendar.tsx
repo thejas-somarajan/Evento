@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { companyBookings } from "@/lib/permissions";
 import { can } from "@/lib/permissions";
 import clsx from "clsx";
@@ -287,7 +288,9 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
               className="rounded-xl border border-line border-l-4 border-l-peach bg-white px-3 py-2.5"
             >
               <p className="text-xs font-semibold text-brand">Approved leave</p>
-              <p className="text-sm font-semibold">{l.name}</p>
+              <p className="text-sm font-semibold">
+                {accountDisplayName(l.name)}
+              </p>
             </div>
           ))}
           {worker && <More query={assignments} />}

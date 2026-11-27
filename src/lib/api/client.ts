@@ -52,7 +52,27 @@ function normalizeShortages(value: unknown): Shortage[] | undefined {
     ];
   });
 }
+export type ApiDiagnostics = {
+  source: "client" | "network" | "response" | "validation";
+  method?: string;
+  url?: string;
+  responseStatus?: number;
+  contentType?: string;
+  responsePreview?: string;
+  issues?: string[];
+  requestId?: string;
+  occurredAt?: string;
+};
+const responseMetadata = new WeakMap<object, ApiDiagnostics>();
+export function responseDiagnostics(
+  value: unknown,
+): ApiDiagnostics | undefined {
+  return value && typeof value === "object"
+    ? responseMetadata.get(value)
+    : undefined;
+}
 export class ApiError extends Error {
+  readonly occurredAt = new Date().toISOString();
   constructor(
     public status: number,
     public code: string,
@@ -62,6 +82,7 @@ export class ApiError extends Error {
     public retryAfter?: string,
     public shortages?: Shortage[],
     public requestPath?: string,
+    public diagnostics?: ApiDiagnostics,
   ) {
     super(message);
     this.name = "ApiError";
@@ -126,7 +147,29 @@ export async function request<T>(
   } = {},
 ): Promise<T> {
   const method = options.method || "GET";
-  if (!options.public) assertRequestAccess(method, path, options.body);
+  const annotate = (
+    error: ApiError,
+    diagnostics: Partial<ApiDiagnostics> = {},
+  ) => {
+    error.requestPath ||= path;
+    error.diagnostics = {
+      source: "client",
+      method,
+      url: apiUrl(path),
+      occurredAt: error.occurredAt,
+      ...error.diagnostics,
+      ...diagnostics,
+    };
+    return error;
+  };
+  if (!options.public) {
+    try {
+      assertRequestAccess(method, path, options.body);
+    } catch (error) {
+      if (error instanceof ApiError) throw annotate(error);
+      throw error;
+    }
+  }
   const headers = new Headers(options.headers);
   if (options.body !== undefined)
     headers.set("Content-Type", "application/json");
@@ -149,24 +192,63 @@ export async function request<T>(
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
-    throw new ApiError(
-      0,
-      "NETWORK_ERROR",
-      "Cannot reach Evento. Check your connection and try again.",
+    throw annotate(
+      new ApiError(
+        0,
+        "NETWORK_ERROR",
+        "Cannot reach Golden Leaf. Check your connection and try again.",
+      ),
+      {
+        source: "network",
+        issues: [
+          error instanceof Error ? error.message : "Browser fetch failed",
+        ],
+      },
     );
   }
   if (response.status === 204) return undefined as T;
+  const metadata: ApiDiagnostics = {
+    source: "response",
+    method,
+    url: apiUrl(path),
+    responseStatus: response.status,
+    contentType: response.headers.get("Content-Type") || undefined,
+    requestId:
+      response.headers.get("X-Request-Id") ||
+      response.headers.get("CF-Ray") ||
+      undefined,
+    occurredAt: new Date().toISOString(),
+  };
   let value: unknown;
+  let raw = "";
   try {
-    value = await response.json();
-  } catch {
-    throw new ApiError(
-      response.status,
-      "INVALID_RESPONSE",
-      "The server returned an unreadable response.",
-      {},
-      response.headers.get("X-Request-Id") || undefined,
+    raw = await response.text();
+    value = JSON.parse(raw);
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw annotate(
+      new ApiError(
+        response.status,
+        "INVALID_RESPONSE",
+        "The server returned an unreadable response.",
+        {},
+        metadata.requestId,
+      ),
+      {
+        ...metadata,
+        responsePreview: raw.slice(0, 4000),
+        issues: [
+          raw
+            ? "Expected JSON but the response could not be parsed."
+            : "Response body was empty or could not be read.",
+        ],
+      },
     );
+  }
+  if (value && typeof value === "object") {
+    responseMetadata.set(value, metadata);
+    if ("data" in value && value.data && typeof value.data === "object")
+      responseMetadata.set(value.data, metadata);
   }
   if (!response.ok) {
     const payload = (value && typeof value === "object" ? value : {}) as {
@@ -178,17 +260,25 @@ export async function request<T>(
         shortages?: unknown;
       };
     };
-    const error = new ApiError(
-      response.status,
-      payload.error?.code || "REQUEST_FAILED",
-      payload.error?.message || "Request failed.",
-      payload.error?.fields,
-      payload.error?.requestId ||
-        response.headers.get("X-Request-Id") ||
-        undefined,
-      response.headers.get("Retry-After") || undefined,
-      normalizeShortages(payload.error?.shortages),
-      path,
+    const error = annotate(
+      new ApiError(
+        response.status,
+        payload.error?.code || "REQUEST_FAILED",
+        payload.error?.message || "Request failed.",
+        payload.error?.fields,
+        payload.error?.requestId || metadata.requestId,
+        response.headers.get("Retry-After") || undefined,
+        normalizeShortages(payload.error?.shortages),
+        path,
+      ),
+      {
+        ...metadata,
+        ...(!payload.error ||
+        typeof payload.error !== "object" ||
+        typeof payload.error.message !== "string"
+          ? { responsePreview: raw.slice(0, 4000) }
+          : {}),
+      },
     );
     if (
       response.status === 401 &&
@@ -202,16 +292,40 @@ export async function request<T>(
     throw error;
   }
   if (typeof value !== "object" || value === null || !("data" in value))
-    throw new ApiError(
-      502,
-      "INVALID_RESPONSE",
-      "The server response did not match the API contract.",
+    throw annotate(
+      new ApiError(
+        502,
+        "INVALID_RESPONSE",
+        "The server response did not match the API contract.",
+        {},
+        metadata.requestId,
+      ),
+      {
+        ...metadata,
+        source: "validation",
+        responsePreview: raw.slice(0, 4000),
+        issues: ["Expected a response object containing data."],
+      },
     );
   return value as T;
 }
 export async function getData<T>(path: string, signal?: AbortSignal) {
   const data = (await request<Response<T>>(path, { signal })).data;
-  validateScreenData(path, data);
+  try {
+    validateScreenData(path, data);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const metadata = responseDiagnostics(data);
+      error.requestPath ||= path;
+      error.requestId ||= metadata?.requestId;
+      error.diagnostics = {
+        ...metadata,
+        source: "validation",
+        issues: [error.message],
+      };
+    }
+    throw error;
+  }
   return data;
 }
 export function assertPage<T>(value: Page<T>): Page<T> {

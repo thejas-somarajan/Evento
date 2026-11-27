@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import {
   CalendarClock,
   ChevronRight,
@@ -105,7 +106,7 @@ export function AssignmentCard({
           <div className="rounded-xl bg-brand-soft p-3">
             <p className="text-xs font-semibold text-brand">Team lead</p>
             <h2 className="text-lg font-semibold">
-              {leadName || "Team lead not assigned"}
+              {accountDisplayName(leadName) || "Team lead not assigned"}
             </h2>
           </div>
         )}
@@ -136,7 +137,7 @@ export function AssignmentCard({
           </Row>
           {!temporary && (
             <Row icon={UserRound} label="Team lead">
-              {isLead ? "You" : leadName || "None"}
+              {isLead ? "You" : accountDisplayName(leadName) || "None"}
             </Row>
           )}
         </div>

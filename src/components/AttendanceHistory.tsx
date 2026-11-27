@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { canOperate } from "@/lib/permissions";
 import clsx from "clsx";
 import { CalendarDays, ChevronLeft, ChevronRight, Users } from "lucide-react";
@@ -101,7 +102,7 @@ export function AttendanceHistory({
                 .filter((p) => p.role !== "owner" && p.status !== "pending")
                 .map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name}
+                    {accountDisplayName(p.name)}
                   </option>
                 ))}
             </Select>
@@ -286,9 +287,9 @@ function AttendanceCard({
     <Card>
       <div className="space-y-3 p-3 sm:p-4">
         <div className="flex items-start gap-2.5">
-          <Avatar name={r.name} />
+          <Avatar name={accountDisplayName(r.name)} />
           <h4 className="min-w-0 flex-1 break-words text-sm font-semibold">
-            {r.name}
+            {accountDisplayName(r.name)}
           </h4>
           {onEdit && (
             <Button

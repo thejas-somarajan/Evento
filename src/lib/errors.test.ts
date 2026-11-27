@@ -14,7 +14,7 @@ describe("user-facing errors", () => {
     expect(error.message).toContain("SQLITE_CONSTRAINT");
     expect(error.requestId).toBe("req-private");
     expect(errorText(error)).toBe(
-      "Evento is having trouble right now. Please try again in a few minutes.",
+      "Golden Leaf is having trouble right now. Please try again in a few minutes.",
     );
   });
   it("uses plain instructions for login errors, including generic unauthorized responses", () => {

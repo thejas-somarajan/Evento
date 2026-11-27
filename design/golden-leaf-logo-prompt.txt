@@ -1,0 +1,10 @@
+Tool: built-in image_gen, transparent_background=true
+Edit target: /Users/thejassomarajan/Downloads/Firefly.png
+Project logo: public/golden-leaf-logo.png
+Derived icons: scripts/generate-brand-icons.mjs
+Saved app icons: public/golden-leaf-192.png, public/golden-leaf-512.png
+Saved Apple icon: public/golden-leaf-apple.png
+Saved browser icon: public/golden-leaf-favicon.png
+
+Prompt:
+Use case: background-extraction. Asset type: production app logo mark. Edit target: the supplied image with a single metallic golden outline leaf. Extract ONLY that exact golden leaf outline and its curved stem onto genuinely transparent background, including transparent spaces between all veins. Preserve the leaf silhouette, vein count, curves, gold ribbon gradients, proportions and upward-right orientation faithfully. Remove only the white/gray background and the tiny background sparkle outside the leaf. No text, no new objects, no shadow, no backing plate, no redesign. Center the full leaf with a small even safety margin in a square canvas, maximize usable mark size without cropping its tip or stem. Clean crisp edges suitable for app UI icons.

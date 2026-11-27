@@ -1,4 +1,9 @@
 "use client";
+import {
+  accountDisplayName,
+  accountDisplayText,
+  greetingName,
+} from "@/lib/branding";
 import { canOperate } from "@/lib/permissions";
 import { can } from "@/lib/permissions";
 import Link from "next/link";
@@ -92,7 +97,9 @@ export function Alerts({ title = "Alerts" }: { title?: string }) {
                     <Bell size={22} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block">{a.message}</span>
+                    <span className="block">
+                      {accountDisplayText(a.message)}
+                    </span>
                     <span className="mt-0.5 flex items-center gap-0.5 text-xs font-semibold text-brand">
                       View details
                       <ChevronRight size={16} />
@@ -120,7 +127,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHero
-        title={`Hello, ${me?.name.split(" ")[0]}`}
+        title={`Hello, ${greetingName(me?.name)}`}
         eyebrow={fmtDate(istYmd())}
         sub={
           q.data
@@ -273,7 +280,7 @@ export function TodayPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageHero
-        title={`Hello, ${me?.name.split(" ")[0]}`}
+        title={`Hello, ${greetingName(me?.name)}`}
         eyebrow={fmtDate(istYmd())}
         sub="Your assignments, check-in and daily essentials."
         icon={CalendarCheck}
@@ -580,7 +587,8 @@ export function LeavePanel() {
             .map((row) => (
               <div key={row.id} className="space-y-2 border-t border-line py-3">
                 <p className="text-sm font-semibold">
-                  {row.name || "Leave"} · {row.fromDate} → {row.toDate}
+                  {accountDisplayName(row.name) || "Leave"} · {row.fromDate} →{" "}
+                  {row.toDate}
                 </p>
                 <StatusBadge status={row.status} />
                 {row.reason && (
@@ -621,7 +629,7 @@ export function MePage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageTitle
-        title={me?.name || "Me"}
+        title={accountDisplayName(me?.name) || "Me"}
         sub={me ? `${roleLabel(me)} · ${me.phone}` : undefined}
       />
       {me?.role !== "owner" && (

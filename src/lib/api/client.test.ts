@@ -9,6 +9,7 @@ import {
   getData,
   queryString,
   request,
+  responseDiagnostics,
 } from "./client";
 import { validateScreenData } from "./adapters";
 import type { Schema } from "./types";
@@ -147,6 +148,60 @@ describe("API transport", () => {
     });
     await expect(request("/bookings")).rejects.toMatchObject({
       code: "INVALID_RESPONSE",
+    });
+  });
+  it("retains method, endpoint, real HTTP status and request ID for failed and invalid responses", async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply(
+        {
+          error: {
+            code: "D1_ERROR",
+            message: "Missing ends_at column",
+            requestId: "req-body",
+          },
+        },
+        500,
+        { "X-Request-Id": "req-header" },
+      ),
+    );
+    const failure = await request("/staff/w/permissions", {
+      method: "PUT",
+      body: { revision: "r", overrides: [] },
+    }).catch((e) => e);
+    expect(failure).toMatchObject({
+      requestPath: "/staff/w/permissions",
+      requestId: "req-body",
+      diagnostics: { method: "PUT", responseStatus: 500, source: "response" },
+    });
+    fetchMock.mockResolvedValueOnce(
+      reply({ data: { userId: "w" } }, 200, { "X-Request-Id": "req-success" }),
+    );
+    const success = await request("/staff/w/permissions", {
+      method: "PUT",
+      body: {},
+    });
+    expect(responseDiagnostics(success)).toMatchObject({
+      responseStatus: 200,
+      method: "PUT",
+      requestId: "req-success",
+    });
+    fetchMock.mockResolvedValueOnce(
+      new Response("<h1>Worker exception</h1>", {
+        status: 502,
+        headers: { "Content-Type": "text/html", "X-Request-Id": "req-edge" },
+      }),
+    );
+    const html = await request("/staff/w/permissions", { method: "PUT" }).catch(
+      (e) => e,
+    );
+    expect(html).toMatchObject({
+      requestPath: "/staff/w/permissions",
+      requestId: "req-edge",
+      diagnostics: {
+        responseStatus: 502,
+        method: "PUT",
+        responsePreview: "<h1>Worker exception</h1>",
+      },
     });
   });
   it("resolves API-relative image paths without duplicating /api/v1", () => {

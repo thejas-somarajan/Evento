@@ -1,6 +1,6 @@
-# Evento
+# Golden Leaf
 
-Evento is the Kaifan Group event-management frontend, integrated with the Contract v1.2 staging API. It uses real HttpOnly-cookie sessions and backend data. There is no offline demo database.
+Golden Leaf is an event-management frontend, integrated with the Contract v1.2 staging API. It uses real HttpOnly-cookie sessions and backend data. There is no offline demo database.
 
 ```bash
 npm ci
@@ -24,7 +24,7 @@ Account forms accept a 10-digit Indian number or an international number with it
 
 Completed actions show a success or failure banner for two seconds. Shared forms and async buttons show a spinner, disable repeat clicks while working, and report one result for the complete action (including uploads). Banners survive dialog closure and navigation; helpful field errors stay inline after a failure banner disappears. Refresh, pagination, approval checks, clipboard actions and photo selection use the same feedback system. Navigation, tabs and opening a form do not claim a save has succeeded.
 
-Dropdowns use a shared Evento-themed control with purple selection highlights, checkmarks, keyboard navigation and type-ahead. Menus fit the viewport and work inside dialogs. A hidden native form control preserves submitted values, required-field checks, resets and disabled states; users interact with the custom dropdown.
+Dropdowns use a shared Golden Leaf-themed control with purple selection highlights, checkmarks, keyboard navigation and type-ahead. Menus fit the viewport and work inside dialogs. A hidden native form control preserves submitted values, required-field checks, resets and disabled states; users interact with the custom dropdown.
 
 Stock currently uses simple quantities. New items have a **Starting quantity** and default counting unit `pcs`. Individual tracking is temporarily hidden through `src/lib/features.ts`; existing individually tracked records are preserved with limited actions. The [hidden-features PDF](output/pdf/evento-hidden-features.pdf) records affected screens, existing-record limits, earlier omitted controls, and restoration steps. Update `Docs/hidden-features.json` when hiding or restoring features, then run `python3 scripts/generate-hidden-features-pdf.py` (requires ReportLab) to regenerate it.
 

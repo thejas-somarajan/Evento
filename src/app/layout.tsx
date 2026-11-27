@@ -11,12 +11,22 @@ const jakarta = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Evento",
-  description:
-    "Bookings, stock, staff and accounts in one place. For Kaifan Group.",
+  title: "Golden Leaf",
+  description: "Bookings, stock, staff and accounts in one place.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
-  appleWebApp: { capable: true, title: "Evento", statusBarStyle: "default" },
+  icons: {
+    icon: {
+      url: "/golden-leaf-favicon.png",
+      type: "image/png",
+      sizes: "48x48",
+    },
+    apple: { url: "/golden-leaf-apple.png", sizes: "180x180" },
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Golden Leaf",
+    statusBarStyle: "default",
+  },
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = {

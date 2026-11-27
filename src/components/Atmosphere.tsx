@@ -52,19 +52,21 @@ export function PageHero({
   sub,
   action,
   icon: Icon = Sparkles,
+  badge,
 }: {
   title: string;
   eyebrow?: string;
   sub?: ReactNode;
   action?: ReactNode;
   icon?: LucideIcon;
+  badge?: ReactNode;
 }) {
   return (
     <section className="page-hero">
       <AtmosphereMark />
       <div className="page-hero-content">
         <span className="hero-badge">
-          <Icon size={23} aria-hidden="true" />
+          {badge ?? <Icon size={23} aria-hidden="true" />}
         </span>
         {eyebrow && <p className="hero-eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>

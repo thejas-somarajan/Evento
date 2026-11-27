@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { companyBookings } from "@/lib/permissions";
 import { can, supportsAccess } from "@/lib/permissions";
 import { UserInputError } from "@/lib/errors";
@@ -236,7 +237,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
       mapUrl: b.mapUrl || "",
     },
     assignmentRoleName: mine?.roleName || "",
-    leadName: lead?.name,
+    leadName: accountDisplayName(lead?.name),
     isLead: !!mine?.isLead,
     items: detail.allocations.map((a) => ({
       stockItemId: a.stockItemId,
@@ -534,7 +535,10 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
               <dt className="text-muted">Team</dt>
               <dd>
                 {detail.assignments
-                  .map((a) => `${a.name}${a.isLead ? " (Lead)" : ""}`)
+                  .map(
+                    (a) =>
+                      `${accountDisplayName(a.name)}${a.isLead ? " (Lead)" : ""}`,
+                  )
                   .join(", ") || "No staff assigned"}
               </dd>
             </div>
@@ -876,10 +880,10 @@ function StaffAssignments({ detail }: { detail: BookingDetail }) {
             key={a.id}
             className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3"
           >
-            <Avatar name={a.name} size="sm" />
+            <Avatar name={accountDisplayName(a.name)} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                {a.name}
+                {accountDisplayName(a.name)}
                 {a.isLead && (
                   <Star
                     size={18}
@@ -956,7 +960,7 @@ function AssignmentForm({
             required: true,
             options: people
               .filter((p) => p.role !== "owner")
-              .map((p) => ({ value: p.id, label: p.name })),
+              .map((p) => ({ value: p.id, label: accountDisplayName(p.name) })),
           },
           {
             name: "assignmentRoleId",
@@ -1362,8 +1366,10 @@ function Tasks({
           );
           const person = detail.assignments.find((a) => a.userId === workerId);
           const name =
-            person?.name ||
-            tasks.find((t) => t.workerId === workerId)?.workerName ||
+            accountDisplayName(person?.name) ||
+            accountDisplayName(
+              tasks.find((t) => t.workerId === workerId)?.workerName,
+            ) ||
             "Former worker";
           const manage =
             view === "team" && c.canManageTasks && !readOnly && !!person;
@@ -1505,7 +1511,7 @@ function Tasks({
                       value: editor.workerId,
                       options: detail.assignments.map((a) => ({
                         value: a.userId,
-                        label: a.name,
+                        label: accountDisplayName(a.name),
                       })),
                     },
                   ]

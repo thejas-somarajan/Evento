@@ -44,7 +44,7 @@ export function Login() {
   }, [session.data, router]);
   return (
     <AuthLayout
-      title="Welcome to Evento"
+      title="Welcome to Golden Leaf"
       sub="Log in with your phone number and password."
     >
       <Card>

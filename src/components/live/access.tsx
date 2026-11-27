@@ -1,10 +1,15 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 
+import { AccessErrorDetails } from "@/components/AccessErrorDetails";
+import { diagnosticSummary } from "@/lib/errorDiagnostics";
+import { UserInputError } from "@/lib/errors";
 import { AccessConfirmation } from "@/components/AccessConfirmation";
 import {
   changePermission,
   expandedPermissions,
   validPermissionDocument,
+  permissionDocumentIssues,
 } from "@/lib/permissionEditor";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -17,7 +22,7 @@ import {
   Select,
 } from "@/components/ui";
 import { useApi, useMe, useWrite } from "@/lib/api/hooks";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, responseDiagnostics } from "@/lib/api/client";
 import type { Person } from "@/lib/api/types";
 import {
   accessNow,
@@ -25,7 +30,6 @@ import {
   overrideStatus,
   permissionsFor,
   supportsDelegation,
-  type PermissionDefinition,
   supportsAccess,
   validateOverrides,
   type PermissionCatalog,
@@ -33,11 +37,38 @@ import {
   type PermissionOverride,
 } from "@/lib/permissions";
 import { fmtDateTime, inputToIso, isoToInput } from "@/lib/time";
-import { Failure, Loading } from "./common";
+import { Loading } from "./common";
 import {
   permissionGroupState,
   setPermissionGroup,
 } from "@/lib/permissionGroups";
+
+function invalidAccessResponse(
+  value: unknown,
+  data: unknown,
+  employeeId: string,
+  employee: Parameters<typeof permissionDocumentIssues>[2],
+  path: string,
+  method: "GET" | "PUT" = "GET",
+) {
+  const metadata = responseDiagnostics(value) || responseDiagnostics(data);
+  return new ApiError(
+    502,
+    "INVALID_RESPONSE",
+    "The permission response did not match the access contract.",
+    {},
+    metadata?.requestId,
+    undefined,
+    undefined,
+    path,
+    {
+      ...metadata,
+      method: metadata?.method || method,
+      source: "validation",
+      issues: permissionDocumentIssues(data, employeeId, employee),
+    },
+  );
+}
 
 export function ManageAccess({ employee }: { employee: Person }) {
   const me = useMe();
@@ -119,23 +150,78 @@ export function ManageAccess({ employee }: { employee: Person }) {
       );
     if (catalog.isPending || (matches && query.isPending)) return <Loading />;
     return (
-      <ErrorBox>
-        {!matches
-          ? "The server permission catalog does not match this app. Access changes are unavailable until both are updated."
-          : "The server returned invalid employee permissions. Reload this panel to try again."}
-      </ErrorBox>
+      <>
+        <ErrorBox>
+          {!matches
+            ? "The server permission catalog does not match this app. Access changes are unavailable until both are updated."
+            : "The server returned invalid employee permissions. Reload this panel to try again."}
+        </ErrorBox>
+        <AccessFailure
+          error={
+            !matches
+              ? new ApiError(
+                  502,
+                  "PERMISSION_CATALOG_MISMATCH",
+                  "Permission catalog validation failed.",
+                  {},
+                  responseDiagnostics(data)?.requestId,
+                  undefined,
+                  undefined,
+                  "/permissions/catalog",
+                  {
+                    ...responseDiagnostics(data),
+                    source: "validation",
+                    method: "GET",
+                    issues: [
+                      `Expected catalog v${v2 ? 2 : 1}; received ${data?.version ?? "no version"}.`,
+                      "Check known permission keys, grant recipients and dependencies against the frontend registry.",
+                    ],
+                  },
+                )
+              : invalidAccessResponse(
+                  document,
+                  document,
+                  employee.id,
+                  policyEmployee,
+                  `/staff/${employee.id}/permissions`,
+                )
+          }
+        />
+        <Button onClick={retryRead}>Try again</Button>
+      </>
     );
   }
   const loadError =
     catalog.error ||
     query.error ||
-    (!matches || !valid
+    (!matches
       ? new ApiError(
           502,
-          "INVALID_RESPONSE",
-          "Invalid refreshed access information.",
+          "PERMISSION_CATALOG_MISMATCH",
+          "The server permission catalog does not match this app.",
+          {},
+          responseDiagnostics(data)?.requestId,
+          undefined,
+          undefined,
+          "/permissions/catalog",
+          {
+            ...responseDiagnostics(data),
+            source: "validation",
+            issues: [
+              `Expected permission catalog version ${v2 ? 2 : 1}; received ${data?.version ?? "no version"}.`,
+              "Known permissions, grant recipients and dependencies must match the frontend registry.",
+            ],
+          },
         )
-      : null);
+      : !valid
+        ? invalidAccessResponse(
+            document,
+            document,
+            employee.id,
+            policyEmployee,
+            `/staff/${employee.id}/permissions`,
+          )
+        : null);
   return (
     <AccessEditor
       key={identity}
@@ -148,10 +234,12 @@ export function ManageAccess({ employee }: { employee: Person }) {
         const result = await query.refetch();
         if (result.error) throw result.error;
         if (!validPermissionDocument(result.data, employee.id, policyEmployee))
-          throw new ApiError(
-            502,
-            "INVALID_RESPONSE",
-            "Invalid employee permissions.",
+          throw invalidAccessResponse(
+            result.data,
+            result.data,
+            employee.id,
+            policyEmployee,
+            `/staff/${employee.id}/permissions`,
           );
         return result.data;
       }}
@@ -182,6 +270,10 @@ function AccessEditor({
     reset?: boolean;
   } | null>(null);
   const [saveError, setSaveError] = useState<unknown>(null);
+  const [failureContext, setFailureContext] = useState<
+    | { employeeId: string; revision: string; overrides: PermissionOverride[] }
+    | undefined
+  >(undefined);
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState<PermissionOverride[]>(initial.overrides);
   const [now, setNow] = useState(accessNow);
@@ -199,6 +291,7 @@ function AccessEditor({
     setMessage("");
     writer.clear();
     setSaveError(null);
+    setFailureContext(undefined);
   }
   function review(next: PermissionOverride[], reset = false) {
     const expanded = expandedPermissions(draft, next, saved.baseline, employee);
@@ -224,11 +317,11 @@ function AccessEditor({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Choose what {employee.name} can use. Dates and times are in IST. Timed
-        access switches off when it ends. Role defaults are the starting
-        configuration, not a limit on owner grants. Company-wide bookings
-        require their own explicit permission; stock access covers the company
-        catalog.
+        Choose what {accountDisplayName(employee.name)} can use. Dates and times
+        are in IST. Timed access switches off when it ends. Role defaults are
+        the starting configuration, not a limit on owner grants. Company-wide
+        bookings require their own explicit permission; stock access covers the
+        company catalog.
       </p>
       {employee.status !== "active" && (
         <ErrorBox>
@@ -259,7 +352,10 @@ function AccessEditor({
       </Button>
       {loadError != null && (
         <>
-          <AccessFailure error={loadError} draft={draft} registry={registry} />
+          <p className="text-sm text-danger">
+            Access information could not be refreshed. Your draft is retained;
+            error details are beside Save access.
+          </p>
           <Button onClick={retryRead}>Retry loading access</Button>
         </>
       )}
@@ -536,16 +632,9 @@ function AccessEditor({
           </ul>
         </ErrorBox>
       )}
-      {(saveError || writer.error) != null && (
-        <AccessFailure
-          error={saveError || writer.error}
-          draft={draft}
-          registry={registry}
-        />
-      )}
       {confirmation && (
         <AccessConfirmation
-          employee={employee.name}
+          employee={accountDisplayName(employee.name)}
           labels={confirmation.labels}
           reset={confirmation.reset}
           onCancel={() => setConfirmation(null)}
@@ -587,7 +676,23 @@ function AccessEditor({
           {message}
         </p>
       )}
-      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white py-3">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white py-3">
+        {(saveError || writer.error || loadError) != null && (
+          <div className="w-full">
+            <AccessErrorDetails
+              error={saveError || writer.error || loadError}
+              context={{
+                operation:
+                  saveError || writer.error
+                    ? "Save employee access"
+                    : "Refresh employee access",
+                ...(saveError || writer.error
+                  ? failureContext || { employeeId: employee.id }
+                  : { employeeId: employee.id }),
+              }}
+            />
+          </div>
+        )}
         <p className="text-xs text-muted">
           {dirty ? "Unsaved changes" : "All changes saved"}
         </p>
@@ -597,6 +702,11 @@ function AccessEditor({
           successText="Employee access saved."
           onClick={async () => {
             setSaveError(null);
+            const submitted = {
+              employeeId: employee.id,
+              revision: saved.revision,
+              overrides: draft.map((o) => ({ ...o })),
+            };
             try {
               const result = await writer.write<{ data: PermissionDocument }>(
                 "PUT",
@@ -604,17 +714,23 @@ function AccessEditor({
                 { revision: saved.revision, overrides: draft },
               );
               if (!validPermissionDocument(result?.data, employee.id, employee))
-                throw new ApiError(
-                  502,
-                  "INVALID_RESPONSE",
-                  "Invalid saved permissions.",
+                throw invalidAccessResponse(
+                  result,
+                  result?.data,
+                  employee.id,
+                  employee,
+                  `/staff/${employee.id}/permissions`,
+                  "PUT",
                 );
               setSaved(result.data);
               setDraft(result.data.overrides);
               setMessage("Employee access saved.");
             } catch (error) {
               setSaveError(error);
-              throw error;
+              setFailureContext(submitted);
+              throw new UserInputError(
+                `${diagnosticSummary(error)}. Select View error details for the backend message.`,
+              );
             }
           }}
         >
@@ -625,53 +741,11 @@ function AccessEditor({
   );
 }
 
-function AccessFailure({
-  error,
-  draft = [],
-  registry = [],
-}: {
-  error: unknown;
-  draft?: PermissionOverride[];
-  registry?: readonly PermissionDefinition[];
-}) {
-  if (!(error instanceof ApiError)) return <Failure error={error} />;
-  const fields = Object.entries(error.fields || {}).map(([field]) => {
-    const index = field.match(/overrides(?:\[|\.)(\d+)/)?.[1];
-    const key = index === undefined ? field : draft[Number(index)]?.key;
-    const label = registry.find((p) => p.key === key)?.label;
-    return label
-      ? `${label}: check its access period and required permissions.`
-      : "Check the selected access periods and required permissions.";
-  });
+function AccessFailure({ error }: { error: unknown }) {
   return (
-    <div
-      role="alert"
-      className="space-y-2 rounded-xl bg-danger-soft p-4 text-sm text-danger"
-    >
-      <p>
-        {error.status >= 500 || error.code === "INVALID_RESPONSE"
-          ? "The server could not complete this access request. Your choices are kept. Try again; if it continues, share the reference below with support."
-          : "Access was not saved. Your choices are kept."}
-      </p>
-      {error.status < 500 && error.code !== "INVALID_RESPONSE" && (
-        <p>
-          {error.status === 409
-            ? "Access changed elsewhere. Reload the latest access before saving again."
-            : error.status === 403
-              ? "Your permission to manage access is no longer available. Sign in again."
-              : "Review the permissions and retry."}
-        </p>
-      )}
-      {!!fields.length && (
-        <ul className="list-disc pl-5">
-          {[...new Set(fields)].map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      )}
-      <p>
-        Reference: {error.requestId || `${error.code} (HTTP ${error.status})`}
-      </p>
-    </div>
+    <AccessErrorDetails
+      error={error}
+      context={{ operation: "Load employee access" }}
+    />
   );
 }

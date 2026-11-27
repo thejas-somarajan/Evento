@@ -875,7 +875,7 @@ for (const workerType of ["permanent", "temporary"] as const) {
       .fill("5");
     await page
       .locator('input[type="file"]')
-      .setInputFiles("public/icon-192.png");
+      .setInputFiles("public/golden-leaf-192.png");
     if (process.env.DESIGN_REVIEW === "1")
       await page.screenshot({
         path: `/tmp/evento-stock-add-${workerType}-${test.info().project.name}.png`,

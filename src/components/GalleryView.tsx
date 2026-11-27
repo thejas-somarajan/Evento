@@ -8,6 +8,7 @@ import { apiUrl } from "@/lib/api/client";
 import { fmtDate } from "@/lib/time";
 import styles from "./GalleryView.module.css";
 import { AtmosphereMark } from "./Atmosphere";
+import { Logo } from "./Brand";
 
 export function GalleryView({
   gallery,
@@ -53,9 +54,10 @@ export function GalleryView({
           <a
             href={`#${topId}`}
             className={styles.wordmark}
-            aria-label="Evento gallery"
+            aria-label="Golden Leaf gallery"
           >
-            Evento
+            <Logo className="size-8" />
+            Golden Leaf
           </a>
           <time dateTime={date} className={styles.headerDate}>
             {fmtDate(date)}

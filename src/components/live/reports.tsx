@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { AccountsMonth } from "@/components/AccountFilters";
 import { useState } from "react";
 import {
@@ -192,7 +193,9 @@ function cell(key: string, value: unknown): string {
     const obj = value as Record<string, unknown>;
     return String(obj.title || obj.name || "—");
   }
-  return String(value);
+  return ["name", "userName", "staffName", "workerName"].includes(key)
+    ? accountDisplayName(String(value))
+    : String(value);
 }
 function RowsReport({
   view,

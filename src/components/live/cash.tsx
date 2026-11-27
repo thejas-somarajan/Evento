@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { canOperate, companyBookings } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import { UserInputError } from "@/lib/errors";
@@ -140,7 +141,7 @@ export function CashPanel({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">
-                      {cash.workerName || "Event cash"} ·{" "}
+                      {accountDisplayName(cash.workerName) || "Event cash"} ·{" "}
                       {inr(cash.amountPaise)}
                     </p>
                     <StatusBadge status={cash.status} />
@@ -281,7 +282,7 @@ function CreateCash({
               required: true,
               options: detail.data?.assignments.map((w) => ({
                 value: w.userId,
-                label: w.name,
+                label: accountDisplayName(w.name),
               })),
             },
             {
@@ -324,7 +325,7 @@ function CashDetails({ id }: { id: string }) {
       {q.data && (
         <div className="space-y-4">
           <p className="font-semibold">
-            {q.data.workerName} · {inr(q.data.amountPaise)}
+            {accountDisplayName(q.data.workerName)} · {inr(q.data.amountPaise)}
           </p>
           <StatusBadge status={q.data.status} />
           <p className="text-sm">{q.data.reason}</p>

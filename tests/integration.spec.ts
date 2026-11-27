@@ -195,6 +195,67 @@ async function mockApi(
     });
   });
 }
+test("legacy backend account labels use Golden Leaf across greeting, profile and staff", async ({
+  page,
+}) => {
+  const legacyOwner = { ...owner, name: "Evento Owner" };
+  const legacyManager = {
+    ...owner,
+    id: "manager",
+    name: "Evento Manager",
+    role: "manager",
+  };
+  const writes: string[] = [];
+  await mockApi(page, {
+    user: legacyOwner,
+    respond: (path, method) => {
+      if (!["GET", "OPTIONS"].includes(method)) writes.push(path);
+      if (path === "/staff") return { data: [legacyManager], nextCursor: null };
+      if (path === "/alerts")
+        return {
+          data: [
+            {
+              id: "legacy-alert",
+              severity: "info",
+              type: "attendance",
+              message: "Evento Owner still has an open check-in.",
+              target: { type: "attendance", id: legacyOwner.id },
+            },
+          ],
+          nextCursor: null,
+        };
+    },
+  });
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Hello, Golden Leaf", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Golden Leaf Owner still has an open check-in.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Evento");
+  if (test.info().project.name === "desktop") {
+    await expect(
+      page.getByRole("link", { name: "Golden Leaf Owner Owner", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("EO", { exact: true })).toHaveCount(0);
+  }
+  await captureDesign(page, "golden-leaf-account");
+  await page.goto("/me");
+  await expect(
+    page.getByRole("heading", { name: "Golden Leaf Owner", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Evento");
+  await page.goto("/staff");
+  await expect(
+    page.getByRole("heading", { name: "Golden Leaf Manager", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Evento");
+  expect(writes).toEqual([]);
+});
+
 test("restores session and clears old prototype data", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("evento-demo-v2", "old-demo"),
@@ -670,7 +731,7 @@ for (const outcome of ["success", "http failure", "network failure"] as const) {
         await route.fulfill({
           headers,
           contentType: "image/png",
-          path: "public/icon-192.png",
+          path: "public/golden-leaf-192.png",
         });
       else if (outcome === "http failure")
         await route.fulfill({
@@ -734,7 +795,7 @@ test("network failures provide retry and empty results are clear", async ({
   });
   await page.goto("/stock");
   await expect(page.locator("main").getByRole("alert")).toContainText(
-    "Evento is having trouble right now. Please try again in a few minutes.",
+    "Golden Leaf is having trouble right now. Please try again in a few minutes.",
   );
   await expect(page.locator("main").getByRole("alert")).not.toContainText(
     "Reference:",
@@ -970,7 +1031,9 @@ test("private image upload follows intent, bytes, completion, then attachment", 
     },
   });
   await page.goto("/stock/item");
-  await page.getByLabel("Add image").setInputFiles("public/icon-192.png");
+  await page
+    .getByLabel("Add image")
+    .setInputFiles("public/golden-leaf-192.png");
   await page.getByRole("button", { name: "Add photos", exact: true }).click();
   await expect.poll(() => attached).toBe(true);
   expect(sequence).toEqual(["intent", "binary", "complete", "attach"]);
@@ -1549,7 +1612,9 @@ test("failed actions show a temporary failure banner and keep helpful inline err
   await button.click();
   const banner = page.locator('[data-operation-feedback="error"]');
   await expect(banner).toHaveCount(1);
-  await expect(banner).toContainText("Evento is having trouble right now.");
+  await expect(banner).toContainText(
+    "Golden Leaf is having trouble right now.",
+  );
   await expect(banner).not.toContainText(/SQLITE|D1_ERROR|req-private/);
   await expect(page.locator('[data-operation-feedback="success"]')).toHaveCount(
     0,
@@ -1588,7 +1653,7 @@ test("a failed status refresh reports failure even when the query promise resolv
     .getByRole("button", { name: "Check approval", exact: true })
     .click();
   await expect(page.locator('[data-operation-feedback="error"]')).toContainText(
-    "Evento is having trouble right now.",
+    "Golden Leaf is having trouble right now.",
   );
   await expect(page.locator('[data-operation-feedback="success"]')).toHaveCount(
     0,
@@ -2746,7 +2811,7 @@ for (const account of [
 }
 
 for (const [path, title] of [
-  ["/login", "Welcome to Evento"],
+  ["/login", "Welcome to Golden Leaf"],
   ["/signup", "Sign up as a temporary worker"],
   ["/pending", "Approval pending"],
   ["/change-password", "Change your password"],

@@ -7,7 +7,7 @@ export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang="en">
       <body>
-        <title>Something went wrong | Evento</title>
+        <title>Something went wrong | Golden Leaf</title>
         <PageError retry={retry} />
       </body>
     </html>

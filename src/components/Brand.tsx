@@ -1,32 +1,34 @@
 import clsx from "clsx";
 
-export const Logo = ({ className = "size-9" }: { className?: string }) => (
+export const Logo = ({
+  className = "size-9",
+  alt = "",
+}: {
+  className?: string;
+  alt?: string;
+}) => (
   // eslint-disable-next-line @next/next/no-img-element
-  <img src="/icon.svg" alt="" className={clsx("shrink-0", className)} />
+  <img
+    src="/golden-leaf-logo.png"
+    alt={alt}
+    width={36}
+    height={36}
+    className={clsx("shrink-0 object-contain", className)}
+  />
 );
 
-export const Brand = ({ dark, tag }: { dark?: boolean; tag?: boolean }) => (
+export const Brand = ({ dark }: { dark?: boolean }) => (
   <span className="flex items-center gap-2.5">
     <Logo />
     <span className="leading-tight">
       <span
         className={clsx(
-          "block text-lg font-semibold tracking-tight",
+          "block whitespace-nowrap text-lg font-semibold tracking-tight",
           dark ? "text-white" : "text-ink",
         )}
       >
-        Evento
+        Golden Leaf
       </span>
-      {tag && (
-        <span
-          className={clsx(
-            "block text-xs",
-            dark ? "text-white/60" : "text-muted",
-          )}
-        >
-          Kaifan Group
-        </span>
-      )}
     </span>
   </span>
 );

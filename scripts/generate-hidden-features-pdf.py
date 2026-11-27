@@ -68,7 +68,7 @@ def furniture(canvas, doc):
     canvas.line(42, 39, A4[0] - 42, 39)
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(MUTED)
-    canvas.drawString(42, 25, f"Kaifan Group | {record['displayDate']} | Register v{record['version']}")
+    canvas.drawString(42, 25, f"Golden Leaf | {record['displayDate']} | Register v{record['version']}")
     canvas.drawRightString(A4[0] - 42, 25, f"Page {doc.page}")
     canvas.restoreState()
 

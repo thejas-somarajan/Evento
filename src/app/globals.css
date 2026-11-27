@@ -411,6 +411,10 @@ textarea::placeholder {
   width: 100%;
   max-width: 480px;
 }
+.auth-content .hero-badge {
+  width: 64px;
+  height: 64px;
+}
 .auth-content > h1 {
   text-align: center;
   font-size: 30px;

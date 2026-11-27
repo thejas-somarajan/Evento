@@ -1,4 +1,5 @@
 "use client";
+import { accountDisplayName } from "@/lib/branding";
 import { canOperate } from "@/lib/permissions";
 import { ManageAccess } from "./access";
 import { useState } from "react";
@@ -101,9 +102,11 @@ export function StaffPage() {
                     key={user.id}
                     className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3"
                   >
-                    <Avatar name={user.name} />
+                    <Avatar name={accountDisplayName(user.name)} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">{user.name}</p>
+                      <p className="text-sm font-semibold">
+                        {accountDisplayName(user.name)}
+                      </p>
                       <p className="text-xs text-muted">{user.phone}</p>
                     </div>
                     <Action
@@ -161,9 +164,11 @@ export function StaffPage() {
                 <div key={user.id} className="border-b border-line">
                   <div className="space-y-3 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Avatar name={user.name} />
+                      <Avatar name={accountDisplayName(user.name)} />
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-semibold">{user.name}</h2>
+                        <h2 className="font-semibold">
+                          {accountDisplayName(user.name)}
+                        </h2>
                         <p className="text-sm text-muted">
                           {user.phone} · {roleLabel(user)}
                         </p>
@@ -255,7 +260,7 @@ export function StaffPage() {
       {access && (
         <Modal
           wide
-          title={`Manage access · ${access.name}`}
+          title={`Manage access · ${accountDisplayName(access.name)}`}
           onClose={() => setAccess(null)}
         >
           <ManageAccess employee={access} />
@@ -266,8 +271,8 @@ export function StaffPage() {
           wide
           title={
             payments.workerType === "temporary"
-              ? `Temp payments · ${payments.name}`
-              : `Salary and payments · ${payments.name}`
+              ? `Temp payments · ${accountDisplayName(payments.name)}`
+              : `Salary and payments · ${accountDisplayName(payments.name)}`
           }
           onClose={() => setPayments(null)}
         >
@@ -281,7 +286,7 @@ export function StaffPage() {
       )}
       {reset && (
         <Modal
-          title={`Reset password: ${reset.name}`}
+          title={`Reset password: ${accountDisplayName(reset.name)}`}
           onClose={() => setReset(null)}
         >
           <WriteForm

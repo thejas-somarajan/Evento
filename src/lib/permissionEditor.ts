@@ -83,60 +83,72 @@ export function expandedPermissions(
 
 const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
+/** Exact contract failures for the owner's diagnostic report. No response data is dumped. */
+export function permissionDocumentIssues(
+  value: unknown,
+  userId: string,
+  user: PermissionEmployee,
+): string[] {
+  if (!object(value)) return ["data must be a permission document object."];
+  const issues: string[] = [];
+  if (value.userId !== userId)
+    issues.push("data.userId does not match the employee being edited.");
+  if (typeof value.revision !== "string" || !value.revision.trim())
+    issues.push("data.revision must be a non-empty string.");
+  if (
+    typeof value.serverTime !== "string" ||
+    !Number.isFinite(Date.parse(value.serverTime))
+  )
+    issues.push("data.serverTime must be a valid timestamp.");
+  const registry = permissionsFor(supportsDelegation(user));
+  for (const key of ["baseline", "effective"] as const) {
+    const map = value[key];
+    if (!object(map)) {
+      issues.push(`data.${key} must be a permission map.`);
+      continue;
+    }
+    for (const [permission, enabled] of Object.entries(map))
+      if (typeof enabled !== "boolean")
+        issues.push(`data.${key}.${permission} must be boolean.`);
+    if (key === "baseline" || supportsDelegation(user)) {
+      for (const p of registry)
+        if (!(p.key in map)) issues.push(`data.${key} is missing ${p.key}.`);
+    }
+  }
+  if (!Array.isArray(value.overrides))
+    issues.push("data.overrides must be an array.");
+  else {
+    const seen = new Set<string>();
+    value.overrides.forEach((o, i) => {
+      const path = `data.overrides[${i}]`;
+      if (!object(o)) {
+        issues.push(`${path} must be an override object.`);
+        return;
+      }
+      if (typeof o.key !== "string" || !registry.some((p) => p.key === o.key))
+        issues.push(`${path}.key is unknown.`);
+      else {
+        if (seen.has(o.key)) issues.push(`${path}.key is duplicated.`);
+        seen.add(o.key);
+      }
+      if (o.mode !== "on" && o.mode !== "off")
+        issues.push(`${path}.mode must be on or off.`);
+      for (const key of ["startsAt", "endsAt"])
+        if (
+          o[key] !== null &&
+          !(typeof o[key] === "string" && Number.isFinite(Date.parse(o[key])))
+        )
+          issues.push(`${path}.${key} must be null or a valid timestamp.`);
+      if (o.mode === "off" && (o.startsAt !== null || o.endsAt !== null))
+        issues.push(`${path}: off overrides cannot have dates.`);
+    });
+  }
+  return issues;
+}
 export function validPermissionDocument(
   value: unknown,
   userId: string,
   user: PermissionEmployee,
 ): value is PermissionDocument {
-  if (
-    !object(value) ||
-    value.userId !== userId ||
-    typeof value.revision !== "string" ||
-    !value.revision.trim() ||
-    typeof value.serverTime !== "string" ||
-    !Number.isFinite(Date.parse(value.serverTime))
-  )
-    return false;
-  if (
-    !object(value.baseline) ||
-    !object(value.effective) ||
-    !Array.isArray(value.overrides)
-  )
-    return false;
-  const baseline = value.baseline,
-    effective = value.effective;
-  if (
-    [...Object.values(baseline), ...Object.values(effective)].some(
-      (v) => typeof v !== "boolean",
-    )
-  )
-    return false;
-  const registry = permissionsFor(supportsDelegation(user));
-  if (
-    registry.some(
-      (p) =>
-        typeof baseline[p.key] !== "boolean" ||
-        (supportsDelegation(user) && typeof effective[p.key] !== "boolean"),
-    )
-  )
-    return false;
-  const seen = new Set<string>();
-  return value.overrides.every((o) => {
-    if (
-      !object(o) ||
-      typeof o.key !== "string" ||
-      seen.has(o.key) ||
-      !registry.some((p) => p.key === o.key) ||
-      !["on", "off"].includes(String(o.mode))
-    )
-      return false;
-    seen.add(o.key);
-    const date = (v: unknown) =>
-      v === null || (typeof v === "string" && Number.isFinite(Date.parse(v)));
-    return (
-      date(o.startsAt) &&
-      date(o.endsAt) &&
-      (o.mode !== "off" || (o.startsAt === null && o.endsAt === null))
-    );
-  });
+  return permissionDocumentIssues(value, userId, user).length === 0;
 }

@@ -31,7 +31,7 @@ async function setup(
   options: {
     worker?: boolean;
     keys?: string[];
-    failure?: number | "malformed" | "malformed-refresh";
+    failure?: number | "malformed" | "malformed-refresh" | "html" | "network";
     badCatalog?: boolean;
   } = {},
 ) {
@@ -74,6 +74,8 @@ async function setup(
     const headers = {
       "access-control-allow-origin": `http://localhost:${process.env.PLAYWRIGHT_PORT || "3000"}`,
       "access-control-allow-credentials": "true",
+      "access-control-expose-headers": "X-Request-Id",
+      "X-Request-Id": "access-transport-reference",
       "access-control-allow-headers": "Content-Type, Idempotency-Key",
       "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     };
@@ -107,6 +109,14 @@ async function setup(
       };
     else if (path === "/staff/ansil/permissions") {
       if (method === "PUT") {
+        if (options.failure === "network") return route.abort("failed");
+        if (options.failure === "html")
+          return route.fulfill({
+            status: 502,
+            headers,
+            contentType: "text/html",
+            body: "<html><h1>Worker exception</h1><p>Upstream service failed.</p></html>",
+          });
         if (typeof options.failure === "number")
           return route.fulfill({
             status: options.failure,
@@ -118,6 +128,10 @@ async function setup(
                   options.failure === 422
                     ? "VALIDATION_FAILED"
                     : "INTERNAL_ERROR",
+                message:
+                  options.failure === 422
+                    ? "Access period is invalid."
+                    : "SQLITE_ERROR: no such column: permission_overrides.ends_at",
                 requestId: "ansil-access-reference",
                 fields:
                   options.failure === 422
@@ -356,7 +370,14 @@ test("v2 section grants confirm every sensitive function and enable view prerequ
     });
 });
 
-for (const failure of [500, 422, "malformed", "malformed-refresh"] as const)
+for (const failure of [
+  500,
+  422,
+  "malformed",
+  "malformed-refresh",
+  "html",
+  "network",
+] as const)
   test(`v2 access failure ${failure} preserves Ansil's draft and shows a useful error`, async ({
     page,
   }) => {
@@ -375,22 +396,133 @@ for (const failure of [500, 422, "malformed", "malformed-refresh"] as const)
     await expect(
       page.getByText("Unsaved changes", { exact: true }),
     ).toBeVisible();
+    const reference =
+      failure === "network"
+        ? "Reference: NETWORK_ERROR (HTTP 0)"
+        : typeof failure === "string"
+          ? "Reference: access-transport-reference"
+          : "Reference: ansil-access-reference";
     await expect(
-      page
-        .getByText(
-          typeof failure === "string"
-            ? "Reference: INVALID_RESPONSE (HTTP 502)"
-            : "Reference: ansil-access-reference",
-          { exact: true },
-        )
-        .first(),
+      page.getByText(reference, { exact: true }).first(),
     ).toBeVisible();
-    if (failure === 422)
+    const detailsButton = page.getByRole("button", {
+      name: "View error details",
+      exact: true,
+    });
+    const accessDialog = page.getByRole("dialog", {
+      name: "Manage access · Ansil",
+      exact: true,
+    });
+    await accessDialog
+      .locator("div.overflow-y-auto")
+      .first()
+      .evaluate((el) => {
+        el.scrollTop = el.scrollHeight / 2;
+      });
+    await expect(detailsButton).toBeInViewport();
+    await detailsButton.click();
+    const details = page.getByRole("dialog", {
+      name: "Access error details",
+      exact: true,
+    });
+    const report = JSON.parse(
+      await details
+        .getByLabel("Diagnostic report", { exact: true })
+        .inputValue(),
+    );
+    expect(report.method).toBe("PUT");
+    expect(report.endpoint).toMatch(/\/staff\/ansil\/permissions$/);
+    expect(report.employeeId).toBe("ansil");
+    expect(report.submittedRevision).toBe("1");
+    expect(report.submittedOverrides).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "vehicles.manage", mode: "on" }),
+      ]),
+    );
+    if (failure === 500) {
       await expect(
-        page.getByText(
-          "Add, edit and retire vehicles: check its access period and required permissions.",
+        details.getByText(
+          "SQLITE_ERROR: no such column: permission_overrides.ends_at",
+          { exact: true },
         ),
       ).toBeVisible();
+      expect(report.httpStatus).toBe(500);
+      expect(report.code).toBe("INTERNAL_ERROR");
+    } else if (failure === 422) {
+      expect(report.fields).toEqual({
+        "overrides[0].endsAt": "Invalid access period",
+      });
+      await expect(
+        details.getByText("Access period is invalid.", { exact: true }),
+      ).toBeVisible();
+    } else if (failure === "network") {
+      expect(report.httpStatus).toBeNull();
+      expect(report.source).toBe("network");
+    } else if (failure === "html") {
+      expect(report.httpStatus).toBe(502);
+      expect(report.responsePreview).toContain("Worker exception");
+      await expect(
+        details.getByRole("heading", {
+          name: "Response preview (text only)",
+          exact: true,
+        }),
+      ).toBeVisible();
+    } else {
+      expect(report.httpStatus).toBe(200);
+      expect(report.source).toBe("validation");
+      expect(report.validationIssues).toContain(
+        "data.baseline must be a permission map.",
+      );
+    }
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            (window as any).__copiedDiagnostics = text;
+          },
+        },
+      }),
+    );
+    await details
+      .getByRole("button", { name: "Copy diagnostics", exact: true })
+      .click();
+    await expect(details.getByRole("status")).toHaveText("Diagnostics copied.");
+    expect(
+      JSON.parse(
+        await page.evaluate(() => (window as any).__copiedDiagnostics),
+      ),
+    ).toEqual(report);
+    if (failure === "html") {
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: async () => {
+              throw new Error("Blocked");
+            },
+          },
+        }),
+      );
+      await details
+        .getByRole("button", { name: "Copy diagnostics", exact: true })
+        .click();
+      await expect(details.getByRole("status")).toContainText(
+        "copy it manually",
+      );
+      await expect(
+        details.getByLabel("Diagnostic report", { exact: true }),
+      ).toBeFocused();
+    }
+    if (process.env.DESIGN_REVIEW === "1" && failure === 500)
+      await page.screenshot({
+        path: `/tmp/evento-access-error-details-${test.info().project.name}.png`,
+        animations: "disabled",
+      });
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    await expect(accessDialog).toBeVisible();
+    await expect(detailsButton).toBeVisible();
   });
 
 for (const type of ["event", "rental"])
