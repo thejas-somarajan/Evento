@@ -13,7 +13,8 @@
     "test:e2e:production": "PLAYWRIGHT_TEST_PRODUCTION=1 playwright test",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "smoke:staging": "node scripts/staging-smoke.mjs",
-    "check:salary-api": "node scripts/check-salary-api.mjs"
+    "check:salary-api": "node scripts/check-salary-api.mjs",
+    "check:employee-access-api": "node scripts/check-employee-access-api.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",

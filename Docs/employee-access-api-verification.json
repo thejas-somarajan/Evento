@@ -1,0 +1,271 @@
+{
+  "checkedAt": "2026-11-27T12:59:54.887Z",
+  "base": "https://evento-backend-stage.evento-backend.workers.dev/api/v1",
+  "origins": [
+    "http://localhost:3000",
+    "https://evento.evento-backend.workers.dev"
+  ],
+  "checks": [
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/permissions/catalog",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/staff/{userId}/permissions",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "PUT",
+      "path": "/staff/{userId}/permissions",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/bookings/form-options",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/bookings",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/bookings",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/bookings/{bookingId}",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/calendar",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/rentals",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/vehicles",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/vehicles",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "GET",
+      "path": "/infrastructure/assets",
+      "passed": true
+    },
+    {
+      "check": "published operation",
+      "method": "POST",
+      "path": "/infrastructure/assets",
+      "passed": true
+    },
+    {
+      "check": "v2 flag, catalog, grant recipients, options and save document contract",
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/permissions/catalog",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/staff/__availability_check__/permissions",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/bookings/form-options",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/bookings",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/calendar",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/rentals",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/vehicles",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/infrastructure/assets",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "PUT",
+      "path": "/staff/__availability_check__/permissions",
+      "origin": "http://localhost:3000",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "POST",
+      "path": "/bookings",
+      "origin": "http://localhost:3000",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "POST",
+      "path": "/vehicles",
+      "origin": "http://localhost:3000",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "POST",
+      "path": "/infrastructure/assets",
+      "origin": "http://localhost:3000",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/permissions/catalog",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/staff/__availability_check__/permissions",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/bookings/form-options",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/bookings",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/calendar",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/rentals",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/vehicles",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "signed-out GET and credentialed CORS",
+      "path": "/infrastructure/assets",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "PUT",
+      "path": "/staff/__availability_check__/permissions",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "POST",
+      "path": "/bookings",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "POST",
+      "path": "/vehicles",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204,
+      "passed": true
+    },
+    {
+      "check": "write preflight (OPTIONS only)",
+      "method": "POST",
+      "path": "/infrastructure/assets",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204,
+      "passed": true
+    }
+  ],
+  "authenticatedFlowTested": false,
+  "operationalWrites": false,
+  "contractVersion": "1.2.0"
+}
