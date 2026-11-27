@@ -1,4 +1,5 @@
 "use client";
+import { canOperate, companyBookings } from "@/lib/permissions";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -56,7 +57,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const booking = useApi<BookingDetail>(
     `/bookings/${bookingId}`,
     {},
-    !!bookingId && !!me && me.role !== "worker",
+    !!bookingId && companyBookings(me),
   );
   useEffect(() => {
     if (
@@ -106,7 +107,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       : []),
     ...(me.role === "worker" && supportsAccess(me)
       ? office.filter(
-          (n) => !["/dashboard", "/staff", "/accounts"].includes(n.href),
+          (n) =>
+            n.href !== "/dashboard" &&
+            (n.href !== "/staff" || canOperate(me, "staff.view")) &&
+            (n.href !== "/accounts" || canOperate(me, "finance.view")),
         )
       : []),
   ].filter((n) => routeAllowed(me, n.href));

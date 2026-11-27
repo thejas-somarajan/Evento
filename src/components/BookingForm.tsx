@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useOperation } from "@/components/Feedback";
 import { features } from "@/lib/features";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui";
-import { useApi, useWrite } from "@/lib/api/hooks";
+import { supportsDelegation } from "@/lib/permissions";
+import { useApi, useMe, useWrite } from "@/lib/api/hooks";
 import type { Schema, Response } from "@/lib/api/types";
 import { Loading, Failure, compact } from "@/components/live/common";
 
@@ -22,7 +23,10 @@ export function BookingForm({
   initialType?: Booking["type"];
   onDone: (id: string) => void;
 }) {
-  const settings = useApi<Schema<"Settings">>("/settings");
+  const me = useMe();
+  const settings = useApi<Pick<Schema<"Settings">, "slots" | "timeZone">>(
+    supportsDelegation(me) ? "/bookings/form-options" : "/settings",
+  );
   if (settings.isPending) return <Loading />;
   if (settings.isError)
     return <Failure error={settings.error} retry={() => settings.refetch()} />;

@@ -509,7 +509,7 @@ test("section master respects account eligibility and includes required access",
   });
 });
 
-test("dependency validation blocks an action without viewing access", async ({
+test("enabling an action includes its required viewing access", async ({
   page,
 }) => {
   await mockAccess(page, { access: permissions({}) });
@@ -518,14 +518,11 @@ test("dependency validation blocks an action without viewing access", async ({
     .getByRole("switch", { name: "Add stock items and photos", exact: true })
     .click();
   await expect(
-    page.getByText(
-      "Add stock items and photos: enable View stock catalog for the entire access window.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+    page.getByRole("switch", { name: "View stock catalog", exact: true }),
+  ).toBeChecked();
   await expect(
     page.getByRole("button", { name: "Save access", exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
 });
 
 test("worker creates stock with photos but cannot edit, adjust, or replace photos", async ({

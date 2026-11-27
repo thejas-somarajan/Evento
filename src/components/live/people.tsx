@@ -1,4 +1,5 @@
 "use client";
+import { canOperate } from "@/lib/permissions";
 import { ManageAccess } from "./access";
 import { useState } from "react";
 import { Users, UserCheck } from "lucide-react";
@@ -45,7 +46,7 @@ export function StaffPage() {
   const pending = usePages<Person>(
     "/staff",
     { status: "pending" },
-    me?.role !== "worker",
+    canOperate(me, "staff.view"),
   );
   const [payments, setPayments] = useState<Person | null>(null);
   const [kind, setKind] = useState("");
@@ -54,9 +55,9 @@ export function StaffPage() {
   const q = usePages<Person>(
     "/staff",
     { q: search, status },
-    me?.role !== "worker",
+    canOperate(me, "staff.view"),
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!canOperate(me, "staff.view")) return <NotAllowed />;
   return (
     <>
       <PageTitle

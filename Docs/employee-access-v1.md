@@ -1,3 +1,5 @@
+> The v1 behavior below remains supported. The coordinated [employee access v2 update](employee-access-v2.md) supersedes worker eligibility and company-booking scope only when the backend advertises `features.employeeAccessV2`.
+
 # Employee access control v1 — backend handoff
 
 Status: frontend implemented; the backend team reports implementation. On 25 November 2026, the three permission operations were confirmed in staging's published OpenAPI contract and through unauthenticated endpoint checks. The permission schemas in `openapi-v1.2.json` match that published contract. Authenticated behavior, catalog values, session enablement, and end-to-end enforcement remain subject to live acceptance testing. No backend or operational records were changed by this frontend implementation or availability check.
@@ -32,7 +34,12 @@ Return `{ data: PermissionDocument }`:
     "effective": { "stock.view": true, "stock.create": true },
     "overrides": [
       { "key": "stock.view", "mode": "on", "startsAt": null, "endsAt": null },
-      { "key": "stock.create", "mode": "on", "startsAt": null, "endsAt": "2026-11-27T12:30:00.000Z" }
+      {
+        "key": "stock.create",
+        "mode": "on",
+        "startsAt": null,
+        "endsAt": "2026-11-27T12:30:00.000Z"
+      }
     ]
   }
 }

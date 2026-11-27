@@ -1,3 +1,4 @@
+import { canOperate, companyBookings } from "@/lib/permissions";
 import { routeAllowed, supportsAccess, type AccessUser } from "./permissions";
 import {
   BarChart3,
@@ -11,6 +12,7 @@ import {
   Truck,
   Users,
   UserRound,
+  CalendarPlus,
 } from "lucide-react";
 type Role = "owner" | "manager" | "worker";
 
@@ -71,17 +73,47 @@ export const moreItemsFor = (viewer: Role | AccessUser) => {
     return [
       ...(role === "worker"
         ? [
+            ...(canOperate(viewer, "bookings.create")
+              ? [
+                  {
+                    href: "/bookings/new",
+                    label: "New booking",
+                    icon: CalendarPlus,
+                    description: "Create an event booking",
+                  },
+                  {
+                    href: "/bookings/new?type=rental",
+                    label: "New rental",
+                    icon: Truck,
+                    description: "Create a rental booking",
+                  },
+                ]
+              : []),
+            ...(canOperate(viewer, "finance.view")
+              ? [
+                  {
+                    href: "/accounts",
+                    label: "Accounts",
+                    icon: UserRound,
+                    description: "Permitted accounts and payroll",
+                  },
+                ]
+              : []),
             {
               href: "/calendar",
               label: "Calendar",
               icon: CalendarDays,
-              description: "Your assigned jobs by date",
+              description: companyBookings(viewer)
+                ? "Company bookings by date"
+                : "Your assigned jobs by date",
             },
             {
               href: "/rentals",
               label: "Rentals",
               icon: Truck,
-              description: "Your assigned rental jobs",
+              description: companyBookings(viewer)
+                ? "Company rental bookings"
+                : "Your assigned rental jobs",
             },
           ]
         : []),
@@ -92,7 +124,7 @@ export const moreItemsFor = (viewer: Role | AccessUser) => {
         description: "New items, starting quantities and photos",
       },
       ...ownerMoreItems,
-    ].filter((item) => routeAllowed(viewer, item.href));
+    ].filter((item) => routeAllowed(viewer, item.href.split("?")[0]));
   return role === "worker"
     ? []
     : ownerMoreItems.filter(

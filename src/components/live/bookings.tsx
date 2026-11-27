@@ -1,4 +1,5 @@
 "use client";
+import { companyBookings } from "@/lib/permissions";
 import { can, supportsAccess } from "@/lib/permissions";
 import { UserInputError } from "@/lib/errors";
 import { useOperation } from "@/components/Feedback";
@@ -140,7 +141,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
       ? requested === "checklist"
         ? "returns"
         : requested
-      : me.role === "worker"
+      : !companyBookings(me)
         ? me.workerType === "temporary"
           ? "my-tasks"
           : "stock"
@@ -150,7 +151,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
   const [whatsApp, setWhatsApp] = useState(false);
   const [advance, setAdvance] = useState(false);
   const path = usePathname();
-  const office = me.role !== "worker" && !path.startsWith("/assignment/");
+  const office = companyBookings(me) && !path.startsWith("/assignment/");
   const open = b.status === "tentative" || b.status === "confirmed";
   const shareItems = useQueries({
     queries: detail.allocations.map((a) => ({
@@ -350,7 +351,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
                     Edit
                   </Button>
                 )}
-                {b.type === "event" && open && (
+                {b.type === "event" && open && me.role !== "worker" && (
                   <Button
                     permission="finance.create"
                     variant="secondary"

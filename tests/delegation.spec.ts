@@ -1,0 +1,562 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  permissionRegistryV2,
+  type PermissionOverride,
+} from "../src/lib/permissions";
+const API = "https://evento-backend-stage.evento-backend.workers.dev/api/v1";
+const owner = {
+  id: "owner",
+  name: "Owner",
+  phone: "+919000000001",
+  role: "owner",
+  workerType: null,
+  status: "active",
+  mustChangePassword: false,
+};
+const employee = {
+  ...owner,
+  id: "ansil",
+  name: "Ansil",
+  role: "worker",
+  workerType: "permanent",
+  createdAt: "2026-11-20T00:00:00Z",
+};
+const map = (keys: string[] = []) =>
+  Object.fromEntries(
+    permissionRegistryV2.map((p) => [p.key, keys.includes(p.key)]),
+  );
+const all = permissionRegistryV2.map((p) => p.key);
+async function setup(
+  page: Page,
+  options: {
+    worker?: boolean;
+    keys?: string[];
+    failure?: number | "malformed" | "malformed-refresh";
+    badCatalog?: boolean;
+  } = {},
+) {
+  const state = {
+    paths: [] as string[],
+    writes: [] as { path: string; body: any }[],
+    effective: map(options.keys),
+    revision: "1",
+    document: {
+      userId: employee.id,
+      revision: "1",
+      baseline: map(["bookings.view"]),
+      effective: map(["bookings.view"]),
+      overrides: [] as PermissionOverride[],
+      serverTime: new Date().toISOString(),
+    },
+    booking: {
+      id: "b",
+      title: "Company event",
+      type: "event",
+      status: "confirmed",
+      slot: "lunch",
+      startAt: "2026-12-01T05:30:00Z",
+      endAt: "2026-12-01T10:30:00Z",
+      venueName: "Company hall",
+      venueAddress: "Hall road",
+      customerName: "Customer",
+      customerPhone: "9000000003",
+      headcount: 50,
+      createdAt: "2026-11-20T00:00:00Z",
+      createdBy: "other",
+    },
+    vehicles: [] as any[],
+    assets: [] as any[],
+  };
+  await page.route(API + "/**", async (route) => {
+    const req = route.request(),
+      method = req.method(),
+      path = new URL(req.url()).pathname.replace("/api/v1", "");
+    const headers = {
+      "access-control-allow-origin": `http://localhost:${process.env.PLAYWRIGHT_PORT || "3000"}`,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "Content-Type, Idempotency-Key",
+      "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    };
+    if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+    state.paths.push(`${method} ${path}`);
+    const body = req.headers()["content-type"]?.includes("application/json")
+      ? req.postDataJSON()
+      : undefined;
+    if (method !== "GET") state.writes.push({ path, body });
+    let data: any = [],
+      status = 200,
+      paginated = false;
+    if (path === "/auth/session")
+      data = {
+        user: options.worker ? employee : owner,
+        features: { employeeAccessV2: true, salaryAdvancesV1: true },
+        accessControl: {
+          version: 1,
+          enforced: true,
+          revision: state.revision,
+          effective: state.effective,
+          serverTime: new Date().toISOString(),
+          nextChangeAt: null,
+        },
+        expiresAt: "2030-01-01T00:00:00Z",
+      };
+    else if (path === "/permissions/catalog")
+      data = {
+        version: 2,
+        permissions: options.badCatalog ? [null] : permissionRegistryV2,
+      };
+    else if (path === "/staff/ansil/permissions") {
+      if (method === "PUT") {
+        if (typeof options.failure === "number")
+          return route.fulfill({
+            status: options.failure,
+            headers,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: {
+                code:
+                  options.failure === 422
+                    ? "VALIDATION_FAILED"
+                    : "INTERNAL_ERROR",
+                requestId: "ansil-access-reference",
+                fields:
+                  options.failure === 422
+                    ? { "overrides[0].endsAt": "Invalid access period" }
+                    : {},
+              },
+            }),
+          });
+        if (
+          options.failure === "malformed" ||
+          options.failure === "malformed-refresh"
+        ) {
+          data = { userId: employee.id, overrides: [] };
+          if (options.failure === "malformed-refresh")
+            state.document = {} as typeof state.document;
+        } else {
+          state.document = { ...state.document, ...body, revision: "2" };
+          data = state.document;
+        }
+      } else data = state.document;
+    } else if (path === "/staff") {
+      data = [employee];
+      paginated = true;
+    } else if (path === "/me/today")
+      data = {
+        date: "2026-12-01",
+        assignments: [],
+        openAttendance: null,
+        checkInChoices: [],
+        canCheckIn: false,
+      };
+    else if (path === "/me/payroll")
+      data = {
+        summary: {
+          userId: employee.id,
+          name: employee.name,
+          month: "2026-11",
+          salaryPaise: 100000,
+          paidPaise: 0,
+          advancesPaise: 0,
+          balancePaise: 100000,
+          overpaidPaise: 0,
+        },
+        dueDate: "2026-11-30",
+        reminderDate: "2026-11-27",
+        canRequestAdvance: false,
+      };
+    else if (path === "/calendar")
+      data = { bookings: [state.booking], approvedLeave: [] };
+    else if (path === "/rentals") {
+      data = [
+        {
+          booking: { ...state.booking, type: "rental" },
+          dueAt: state.booking.endAt,
+          overdue: false,
+          lines: [],
+        },
+      ];
+      paginated = true;
+    } else if (path === "/bookings/form-options")
+      data = {
+        timeZone: "Asia/Kolkata",
+        slots: {
+          breakfast: { start: "06:00", end: "11:00" },
+          lunch: { start: "11:00", end: "16:00" },
+          dinner: { start: "16:00", end: "23:00" },
+        },
+      };
+    else if (path === "/bookings" && method === "POST") {
+      state.booking = { ...state.booking, ...body, createdBy: employee.id };
+      data = state.booking;
+      status = 201;
+    } else if (path === "/bookings") {
+      data = [state.booking];
+      paginated = true;
+    } else if (path === "/bookings/b")
+      data = {
+        booking: state.booking,
+        allocations: [],
+        assignments: [
+          {
+            id: "a",
+            bookingId: "b",
+            userId: "crew",
+            name: "Crew member",
+            assignmentRoleId: "r",
+            roleName: "Crew",
+            isLead: false,
+          },
+        ],
+        capabilities: {
+          canEdit: !!state.effective["bookings.edit"],
+          canAllocate: false,
+          canViewStock: false,
+          canDispatch: false,
+          canSubmitReturn: false,
+          canUploadGallery: false,
+          canManageGallery: false,
+          canViewMyTasks: false,
+          canViewTeamTasks: false,
+          canManageTasks: false,
+          canCompleteOwnTasks: false,
+          canRequestTempExpense: false,
+          canManageStaff: !!state.effective["staff.assign"],
+        },
+      };
+    else if (path === "/vehicles") {
+      if (method === "POST") {
+        state.vehicles.push({ id: "v", ...body, active: true });
+        status = 201;
+        data = state.vehicles[0];
+      } else {
+        data = state.vehicles;
+        paginated = true;
+      }
+    } else if (path === "/infrastructure/assets") {
+      if (method === "POST") {
+        state.assets.push({ id: "asset", ...body, active: true });
+        status = 201;
+        data = state.assets[0];
+      } else {
+        data = state.assets;
+        paginated = true;
+      }
+    } else if (path === "/temp-expenses/summary")
+      data = { pendingCount: 0, reviewCount: 0, awaitingSettlementPaise: 0 };
+    else if (path === "/leave-requests") {
+      data = [
+        {
+          id: "leave",
+          userId: "other",
+          name: "Other worker",
+          fromDate: "2026-12-01",
+          toDate: "2026-12-02",
+          reason: "Family",
+          status: "pending",
+        },
+      ];
+      paginated = true;
+    } else paginated = true;
+    await route.fulfill({
+      status,
+      headers,
+      contentType: "application/json",
+      body: JSON.stringify({
+        data,
+        ...(paginated ? { nextCursor: null } : {}),
+      }),
+    });
+  });
+  return state;
+}
+async function editor(page: Page) {
+  await page.goto("/staff");
+  await page
+    .getByRole("button", { name: "Manage access", exact: true })
+    .click();
+  await expect(
+    page.getByRole("switch", { name: "Create bookings", exact: true }),
+  ).toBeEnabled();
+}
+const confirm = (page: Page) =>
+  page.getByRole("dialog", { name: "Confirm expanded access", exact: true });
+
+test("v2 owner confirms booking grants and dependencies, cancels safely, and restores role defaults", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await editor(page);
+  const create = page.getByRole("switch", {
+    name: "Create bookings",
+    exact: true,
+  });
+  await create.click();
+  await expect(confirm(page)).toContainText("Ansil");
+  await expect(confirm(page)).toContainText(
+    "View all company bookings and rentals",
+  );
+  await page.keyboard.press("Escape");
+  await expect(confirm(page)).toHaveCount(0);
+  await expect(create).not.toBeChecked();
+  await expect(
+    page.getByRole("dialog", { name: "Manage access · Ansil" }),
+  ).toBeVisible();
+  await create.click();
+  await confirm(page).getByRole("button", { name: "Enable access" }).click();
+  await expect(create).toBeChecked();
+  await page.getByRole("button", { name: "Save access", exact: true }).click();
+  expect(
+    state.writes.find((w) => w.path.endsWith("/permissions"))?.body.overrides,
+  ).toEqual(
+    expect.arrayContaining([
+      {
+        key: "bookings.company.view",
+        mode: "on",
+        startsAt: null,
+        endsAt: null,
+      },
+      { key: "bookings.create", mode: "on", startsAt: null, endsAt: null },
+    ]),
+  );
+  await page
+    .getByRole("button", { name: "Reset all to role defaults" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Restore role defaults?" })
+    .getByRole("button", { name: "Restore defaults" })
+    .click();
+  await page.getByRole("button", { name: "Save access", exact: true }).click();
+  expect(state.writes.at(-1)?.body.overrides).toEqual([]);
+});
+
+test("v2 section grants confirm every sensitive function and enable view prerequisites", async ({
+  page,
+}) => {
+  await setup(page);
+  await editor(page);
+  await page
+    .getByRole("switch", {
+      name: "All Vehicles and Assets functions",
+      exact: true,
+    })
+    .click();
+  await expect(confirm(page)).toContainText("Add, edit and retire vehicles");
+  await expect(confirm(page)).toContainText("View company assets");
+  await confirm(page).getByRole("button", { name: "Enable access" }).click();
+  await expect(
+    page.getByRole("switch", {
+      name: "All Vehicles and Assets functions",
+      exact: true,
+    }),
+  ).toBeChecked();
+  if (process.env.DESIGN_REVIEW === "1")
+    await page.screenshot({
+      path: `/tmp/evento-v2-access-${test.info().project.name}.png`,
+    });
+});
+
+for (const failure of [500, 422, "malformed", "malformed-refresh"] as const)
+  test(`v2 access failure ${failure} preserves Ansil's draft and shows a useful error`, async ({
+    page,
+  }) => {
+    await setup(page, { failure });
+    await editor(page);
+    const toggle = page.getByRole("switch", {
+      name: "Add, edit and retire vehicles",
+      exact: true,
+    });
+    await toggle.click();
+    await confirm(page).getByRole("button", { name: "Enable access" }).click();
+    await page
+      .getByRole("button", { name: "Save access", exact: true })
+      .click();
+    await expect(toggle).toBeChecked();
+    await expect(
+      page.getByText("Unsaved changes", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByText(
+          typeof failure === "string"
+            ? "Reference: INVALID_RESPONSE (HTTP 502)"
+            : "Reference: ansil-access-reference",
+          { exact: true },
+        )
+        .first(),
+    ).toBeVisible();
+    if (failure === 422)
+      await expect(
+        page.getByText(
+          "Add, edit and retire vehicles: check its access period and required permissions.",
+        ),
+      ).toBeVisible();
+  });
+
+for (const type of ["event", "rental"])
+  test(`v2 permanent worker discovers and creates a company ${type} without reading settings`, async ({
+    page,
+  }) => {
+    const state = await setup(page, {
+      worker: true,
+      keys: ["bookings.view", "bookings.company.view", "bookings.create"],
+    });
+    await page.goto("/today");
+    await page
+      .getByRole("link", {
+        name: type === "event" ? "New booking" : "New rental",
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "New booking", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByLabel("Party name", { exact: true })
+      .fill(`Created ${type}`);
+    await page
+      .getByRole("button", { name: "Save booking", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/bookings\/b$/);
+    await expect(
+      page.getByRole("heading", { name: `Created ${type}`, exact: true }),
+    ).toBeVisible();
+    expect(state.writes.find((w) => w.path === "/bookings")?.body.type).toBe(
+      type,
+    );
+    expect(state.paths).toContain("GET /bookings/form-options");
+    expect(state.paths).not.toContain("GET /settings");
+    await page.goto("/more");
+    await expect(
+      page
+        .getByRole("navigation", { name: "More sections" })
+        .getByRole("link", { name: /New rental/ }),
+    ).toBeVisible();
+  });
+
+test("v2 permanent worker adds a vehicle and company asset through infrastructure", async ({
+  page,
+}) => {
+  const state = await setup(page, {
+    worker: true,
+    keys: ["vehicles.view", "vehicles.manage", "assets.view", "assets.manage"],
+  });
+  await page.goto("/more");
+  await page
+    .getByRole("navigation", { name: "More sections" })
+    .getByRole("link", { name: /Infrastructure/ })
+    .click();
+  await page.getByLabel("Vehicle name", { exact: true }).fill("Crew van");
+  await page
+    .getByLabel("Registration number", { exact: true })
+    .fill("KL01AB1234");
+  await page.getByRole("button", { name: "Add vehicle", exact: true }).click();
+  await expect.poll(() => state.vehicles.length).toBe(1);
+  await page
+    .getByRole("button", { name: "+ Add company asset", exact: true })
+    .click();
+  const modal = page.getByRole("dialog", {
+    name: "Add company asset",
+    exact: true,
+  });
+  await modal.getByLabel("Name", { exact: true }).fill("Office printer");
+  await modal.getByLabel("Category", { exact: true }).fill("Office");
+  await modal.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => state.assets.length).toBe(1);
+});
+
+test("v2 company booking scope can be granted and revoked without changing personal destinations", async ({
+  page,
+}) => {
+  const state = await setup(page, {
+    worker: true,
+    keys: ["bookings.view", "bookings.company.view"],
+  });
+  await page.goto("/calendar");
+  await page.getByLabel("Jump to date", { exact: true }).fill("2026-12-01");
+  await expect(
+    page.getByRole("link", { name: /Company event/ }),
+  ).toHaveAttribute("href", /^\/bookings\/b(?:\?|$)/);
+  expect(state.paths).toContain("GET /calendar");
+  await page.goto("/rentals");
+  await expect(
+    page.getByRole("heading", { name: "Rentals", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Company event", exact: true }),
+  ).toBeVisible();
+  expect(state.paths).toContain("GET /rentals");
+  await page.goto("/calendar");
+  state.effective = map(["bookings.view"]);
+  state.revision = "2";
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("evento:permissions-changed")),
+  );
+  await expect(
+    page.getByRole("heading", { name: "My calendar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Company event/ })).toHaveCount(
+    0,
+  );
+  expect(state.paths).toContain("GET /me/assignments");
+});
+
+test("v2 sensitive worker grants expose staff, leave decisions, payroll review and cash issuance", async ({
+  page,
+}) => {
+  const state = await setup(page, { worker: true, keys: all });
+  await page.goto("/staff");
+  await expect(
+    page.getByRole("button", { name: "Deactivate", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Manage access", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/attendance?tab=leave");
+  await expect(
+    page.getByRole("button", { name: "Approve", exact: true }),
+  ).toBeVisible();
+  await page.goto("/accounts/salaries");
+  await expect(
+    page.getByRole("heading", { name: "Salary advance requests", exact: true }),
+  ).toBeVisible();
+  await page.goto("/accounts/temp-expenses");
+  await page.getByRole("button", { name: "+ Issue cash", exact: true }).click();
+  const issue = page.getByRole("dialog", {
+    name: "Issue event cash",
+    exact: true,
+  });
+  await issue.getByRole("combobox", { name: "Booking", exact: true }).click();
+  await page
+    .getByRole("option", { name: "Company event", exact: true })
+    .click();
+  await issue
+    .getByRole("combobox", { name: "Assigned worker", exact: true })
+    .click();
+  await page.getByRole("option", { name: "Crew member", exact: true }).click();
+  await issue.getByLabel("Amount (₹)", { exact: true }).fill("100");
+  await issue.getByLabel("Reason", { exact: true }).fill("Event supplies");
+  await issue.getByRole("button", { name: "Issue cash", exact: true }).click();
+  await expect
+    .poll(() => state.writes.some((w) => w.path === "/temp-expenses/issues"))
+    .toBe(true);
+  expect(state.paths).not.toContain("GET /settings");
+});
+
+test("v2 malformed catalogs show an access error without crashing the page", async ({
+  page,
+}) => {
+  await setup(page, { badCatalog: true });
+  await page.goto("/staff");
+  await page
+    .getByRole("button", { name: "Manage access", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "The server permission catalog does not match this app. Access changes are unavailable until both are updated.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "Create bookings", exact: true }),
+  ).toHaveCount(0);
+});

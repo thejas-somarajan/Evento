@@ -1,4 +1,5 @@
 "use client";
+import { canOperate, companyBookings } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import { UserInputError } from "@/lib/errors";
 import { CalendarDays } from "lucide-react";
@@ -51,7 +52,8 @@ export function CashPanel({
   const [month, setMonth] = useState("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  const [create, setCreate] = useState(false);
+  const [create, setCreate] = useState<"request" | "issue" | null>(null);
+  const canIssue = canOperate(me, "cash.issue");
   const q = usePages<Schema<"TempExpense">>(
     "/temp-expenses",
     { bookingId, status, historyMonth: month, q: search },
@@ -69,16 +71,25 @@ export function CashPanel({
       <Card
         title="Event cash"
         action={
-          (me?.role !== "worker" ||
-            !detail ||
-            detail.capabilities.canRequestTempExpense) && (
-            <Button
-              permission={me?.role === "worker" ? "cash.request" : "cash.issue"}
-              onClick={() => setCreate(true)}
-            >
-              {me?.role === "worker" ? "+ Request cash" : "+ Issue cash"}
-            </Button>
-          )
+          <>
+            {canIssue && (
+              <Button
+                permission="cash.issue"
+                onClick={() => setCreate("issue")}
+              >
+                + Issue cash
+              </Button>
+            )}
+            {me?.role === "worker" &&
+              (!detail || detail.capabilities.canRequestTempExpense) && (
+                <Button
+                  permission="cash.request"
+                  onClick={() => setCreate("request")}
+                >
+                  + Request cash
+                </Button>
+              )}
+          </>
         }
       >
         <div className="space-y-3 p-4">
@@ -138,7 +149,7 @@ export function CashPanel({
                   <LinkButton
                     variant="soft"
                     size="compact"
-                    href={`/${me?.role === "worker" ? "assignment" : "bookings"}/${cash.bookingId}`}
+                    href={`/${companyBookings(me) ? "bookings" : "assignment"}/${cash.bookingId}`}
                   >
                     <CalendarDays size={17} aria-hidden="true" />
                     {cash.bookingTitle || "Open booking"}
@@ -172,13 +183,14 @@ export function CashPanel({
       {create && (
         <Modal
           title={
-            me?.role === "worker" ? "Request event cash" : "Issue event cash"
+            create === "request" ? "Request event cash" : "Issue event cash"
           }
-          onClose={() => setCreate(false)}
+          onClose={() => setCreate(null)}
         >
           <CreateCash
             fixedBookingId={bookingId}
-            onDone={() => setCreate(false)}
+            requesting={create === "request"}
+            onDone={() => setCreate(null)}
           />
         </Modal>
       )}
@@ -187,13 +199,14 @@ export function CashPanel({
 }
 function CreateCash({
   fixedBookingId,
+  requesting,
   onDone,
 }: {
   fixedBookingId?: string;
+  requesting: boolean;
   onDone: () => void;
 }) {
-  const me = useMe();
-  const permanent = me?.role === "worker";
+  const permanent = requesting;
   const choices = usePages<Booking | { booking: WorkerBooking }>(
     permanent ? "/me/assignments" : "/bookings",
     permanent ? {} : { status: "confirmed" },

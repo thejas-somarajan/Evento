@@ -1,4 +1,5 @@
 "use client";
+import { canOperate } from "@/lib/permissions";
 import { can, supportsAccess } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import Link from "next/link";
@@ -91,19 +92,21 @@ function AccountsDashboard() {
     validMonth(initial) ? initial : istYmd().slice(0, 7),
   );
   const [add, setAdd] = useState<"income" | "expense" | null>(null);
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!canOperate(me, "finance.view")) return <NotAllowed />;
   return (
     <>
       <PageTitle
         title="Accounts"
         action={
           <>
-            <Button
-              permission="finance.create"
-              onClick={() => setAdd("income")}
-            >
-              + Add income
-            </Button>
+            {me?.role !== "worker" && (
+              <Button
+                permission="finance.create"
+                onClick={() => setAdd("income")}
+              >
+                + Add income
+              </Button>
+            )}
             <Button
               permission="finance.create"
               variant="secondary"
@@ -176,7 +179,7 @@ function AccountsSection({ section }: { section: keyof typeof sectionTitles }) {
   const [month, setMonth] = useState(
     validMonth(initial) ? initial : istYmd().slice(0, 7),
   );
-  if (me?.role === "worker") return <NotAllowed />;
+  if (!canOperate(me, "finance.view")) return <NotAllowed />;
   const cash = section === "temp-expenses";
   return (
     <>

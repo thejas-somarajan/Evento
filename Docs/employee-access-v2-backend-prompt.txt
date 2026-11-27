@@ -1,0 +1,11 @@
+Implement the employee-access v2 update described in the attached ZIP.
+
+Read Docs/employee-access-v2.md first. Use Docs/permission-catalog-v2.json as the exact known-key catalog and Docs/openapi-v1.2.json for the updated schemas and form-options endpoint. Frontend source and tests are included as contract references.
+
+The owner must be able to grant permanent workers every listed permission, with role defaults used only as baseline/reset behavior. Company-wide booking/rental access is a separate explicit grant, required by creation. Preserve default assigned-only worker visibility and existing employee grants. Respect temporary-worker restrictions and owner-only administration.
+
+Support delegated booking/rental creation, vehicle/company-asset management, staff operations, attendance/leave decisions, cash issuance/approval and eligible payroll operations through effective permissions and server capabilities. Provide minimal booking form options without exposing settings. Keep financial rules and salary approval-versus-handover separation intact.
+
+Investigate the failed access operation for permanent worker Ansil: the frontend previously displayed its generic server-error message. Ensure permission validation produces a useful 422/409 with requestId rather than an unhandled 500, and return complete valid permission documents after successful saves.
+
+Do not change live employee grants or advertise features.employeeAccessV2 until enforcement, scoped feeds, capabilities, catalog v2 and the form-options endpoint all pass backend tests. Deploy without enabling grants automatically. Return your implementation summary, tests, deployment status and confirmation of the session capability flag so the frontend can be checked against it.

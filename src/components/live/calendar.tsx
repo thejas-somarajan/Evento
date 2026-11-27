@@ -1,4 +1,5 @@
 "use client";
+import { companyBookings } from "@/lib/permissions";
 import { can } from "@/lib/permissions";
 import clsx from "clsx";
 import {
@@ -46,7 +47,7 @@ import {
 import { BookingCards, More, Search, State } from "./common";
 export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
   const me = useMe();
-  const worker = me?.role === "worker";
+  const worker = me?.role === "worker" && !companyBookings(me);
   const allowed = can(me, "bookings.view", !worker);
   const [day, setDay] = useState(istYmd());
   const today = istYmd();
@@ -308,7 +309,7 @@ export const rentalCategories = [
 export function RentalsPage() {
   const me = useMe();
   if (!can(me, "bookings.view", me?.role !== "worker")) return <NotAllowed />;
-  return me?.role === "worker" ? <AssignedRentals /> : <OfficeRentals />;
+  return !companyBookings(me) ? <AssignedRentals /> : <OfficeRentals />;
 }
 
 function AssignedRentals() {

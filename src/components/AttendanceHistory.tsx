@@ -1,4 +1,5 @@
 "use client";
+import { canOperate } from "@/lib/permissions";
 import clsx from "clsx";
 import { CalendarDays, ChevronLeft, ChevronRight, Users } from "lucide-react";
 
@@ -56,7 +57,7 @@ export function AttendanceHistory({
     userId: person,
     limit: 100,
   });
-  const people = usePages<Person>("/staff", {}, me?.role !== "worker");
+  const people = usePages<Person>("/staff", {}, canOperate(me, "staff.view"));
   const records = q.data?.pages.flatMap((p) => p.data) || [];
   const active =
     open.data?.pages.flatMap((p) => p.data).filter((r) => !r.checkOutAt) || [];
@@ -87,7 +88,7 @@ export function AttendanceHistory({
               {open.hasNextPage ? "+" : ""}
             </Badge>
           </h2>
-          {me?.role !== "worker" && (
+          {canOperate(me, "staff.view") && (
             <Select
               aria-label="Filter by person"
               className="w-auto max-w-full"
@@ -129,7 +130,7 @@ export function AttendanceHistory({
           )}
           <More query={open} />
         </State>
-        {me?.role !== "worker" && (
+        {canOperate(me, "staff.view") && (
           <State query={people}>
             <More query={people} />
           </State>

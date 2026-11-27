@@ -1,4 +1,5 @@
 "use client";
+import { canOperate } from "@/lib/permissions";
 import { useState } from "react";
 import { Wallet } from "lucide-react";
 import { AccountsMonth } from "@/components/AccountFilters";
@@ -132,8 +133,7 @@ function AdvanceRequest({
 export function SalaryAdvanceReview() {
   const me = useMe();
   const enabled = useSalaryEnabled();
-  if (!enabled || me?.role === "worker" || !can(me, "finance.payroll", true))
-    return null;
+  if (!enabled || !canOperate(me, "finance.payroll")) return null;
   return (
     <Card title="Salary advance requests" icon={Wallet}>
       <div id="salary-advance-requests" className="space-y-3 p-4">

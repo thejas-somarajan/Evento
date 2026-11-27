@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { AccessConfirmation } from "@/components/AccessConfirmation";
+import {
+  changePermission,
+  expandedPermissions,
+  validPermissionDocument,
+} from "@/lib/permissionEditor";
+import { useEffect, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -17,7 +23,9 @@ import {
   accessNow,
   eligible,
   overrideStatus,
-  permissionRegistry,
+  permissionsFor,
+  supportsDelegation,
+  type PermissionDefinition,
   supportsAccess,
   validateOverrides,
   type PermissionCatalog,
@@ -34,6 +42,15 @@ import {
 export function ManageAccess({ employee }: { employee: Person }) {
   const me = useMe();
   const supported = me?.role === "owner" && supportsAccess(me);
+  const v2 = supportsDelegation(me);
+  const registry = permissionsFor(v2);
+  const policyEmployee = { ...employee, employeeAccessV2: v2 };
+  const remembered = useRef<{
+    key: string;
+    document: PermissionDocument;
+  } | null>(null);
+  const identity = `${employee.id}:${v2}`;
+  if (remembered.current?.key !== identity) remembered.current = null;
   const catalog = useApi<PermissionCatalog>(
     "/permissions/catalog",
     {},
@@ -47,7 +64,11 @@ export function ManageAccess({ employee }: { employee: Person }) {
   if (me?.role !== "owner" || employee.role === "owner") return null;
   const unavailable = (error: unknown) =>
     error instanceof ApiError && [404, 501].includes(error.status);
-  if (!supported || unavailable(catalog.error) || unavailable(query.error))
+  if (
+    !supported ||
+    (!remembered.current &&
+      (unavailable(catalog.error) || unavailable(query.error)))
+  )
     return (
       <div role="status" className="space-y-2 rounded-xl bg-paper p-4 text-sm">
         <p className="font-semibold">Access management is unavailable</p>
@@ -57,53 +78,81 @@ export function ManageAccess({ employee }: { employee: Person }) {
         </p>
       </div>
     );
-  if (catalog.isError)
-    return <Failure error={catalog.error} retry={catalog.refetch} />;
-  if (catalog.isPending || !catalog.data) return <Loading />;
-  const catalogData = catalog.data;
+  const data = catalog.data;
   const matches =
-    catalogData.version === 1 &&
-    Array.isArray(catalogData.permissions) &&
-    permissionRegistry.every((p) => {
-      const remote = catalogData.permissions.find((r) => r.key === p.key);
+    !!data &&
+    data.version === (v2 ? 2 : 1) &&
+    Array.isArray(data.permissions) &&
+    data.permissions.every((p) => p && typeof p.key === "string") &&
+    new Set(data.permissions.map((p) => p.key)).size ===
+      data.permissions.length &&
+    registry.every((p) => {
+      const remote = data.permissions.find((r) => r.key === p.key);
       return (
         remote &&
         Array.isArray(remote.dependencies) &&
         remote.officeOnly === p.officeOnly &&
         remote.audience === p.audience &&
+        (!v2 ||
+          (Array.isArray(remote.grantableTo) &&
+            JSON.stringify([...remote.grantableTo].sort()) ===
+              JSON.stringify([...(p.grantableTo || [])].sort()))) &&
         JSON.stringify([...remote.dependencies].sort()) ===
           JSON.stringify([...p.dependencies].sort())
       );
     });
-  if (!matches)
+  const document = query.data;
+  const valid = validPermissionDocument(document, employee.id, policyEmployee);
+  if (matches && valid && !remembered.current)
+    remembered.current = { key: identity, document };
+  async function retryRead() {
+    await catalog.refetch();
+    await query.refetch();
+  }
+  if (!remembered.current) {
+    if (catalog.isError || query.isError)
+      return (
+        <>
+          <AccessFailure error={catalog.error || query.error} />
+          <Button onClick={retryRead}>Try again</Button>
+        </>
+      );
+    if (catalog.isPending || (matches && query.isPending)) return <Loading />;
     return (
       <ErrorBox>
-        The server permission catalog does not match this app. Access changes
-        are unavailable until both are updated.
+        {!matches
+          ? "The server permission catalog does not match this app. Access changes are unavailable until both are updated."
+          : "The server returned invalid employee permissions. Reload this panel to try again."}
       </ErrorBox>
     );
-  if (query.isError)
-    return <Failure error={query.error} retry={query.refetch} />;
-  if (query.isPending || !query.data) return <Loading />;
-  if (
-    query.data.userId !== employee.id ||
-    !query.data.revision ||
-    !Array.isArray(query.data.overrides) ||
-    !query.data.baseline ||
-    !Number.isFinite(Date.parse(query.data.serverTime))
-  )
-    return (
-      <ErrorBox>The server returned invalid employee permissions.</ErrorBox>
-    );
+  }
+  const loadError =
+    catalog.error ||
+    query.error ||
+    (!matches || !valid
+      ? new ApiError(
+          502,
+          "INVALID_RESPONSE",
+          "Invalid refreshed access information.",
+        )
+      : null);
   return (
     <AccessEditor
-      key={employee.id}
+      key={identity}
       employee={employee}
-      initial={query.data}
+      v2={v2}
+      initial={remembered.current.document}
+      loadError={loadError}
+      retryRead={retryRead}
       reload={async () => {
         const result = await query.refetch();
         if (result.error) throw result.error;
-        if (!result.data) throw new Error("No permission response.");
+        if (!validPermissionDocument(result.data, employee.id, policyEmployee))
+          throw new ApiError(
+            502,
+            "INVALID_RESPONSE",
+            "Invalid employee permissions.",
+          );
         return result.data;
       }}
     />
@@ -111,14 +160,28 @@ export function ManageAccess({ employee }: { employee: Person }) {
 }
 
 function AccessEditor({
-  employee,
+  employee: person,
+  v2,
   initial,
   reload,
+  loadError,
+  retryRead,
 }: {
   employee: Person;
+  loadError: unknown;
+  retryRead: () => Promise<void>;
+  v2: boolean;
   initial: PermissionDocument;
   reload: () => Promise<PermissionDocument>;
 }) {
+  const employee = { ...person, employeeAccessV2: v2 };
+  const registry = permissionsFor(v2);
+  const [confirmation, setConfirmation] = useState<{
+    draft: PermissionOverride[];
+    labels: string[];
+    reset?: boolean;
+  } | null>(null);
+  const [saveError, setSaveError] = useState<unknown>(null);
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState<PermissionOverride[]>(initial.overrides);
   const [now, setNow] = useState(accessNow);
@@ -130,14 +193,31 @@ function AccessEditor({
   }, []);
   const errors = validateOverrides(draft, saved.baseline, employee);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved.overrides);
-  const groups = [...new Set(permissionRegistry.map((p) => p.group))];
-  function change(key: string, value?: Omit<PermissionOverride, "key">) {
-    setDraft((previous) => [
-      ...previous.filter((o) => o.key !== key),
-      ...(value ? [{ key, ...value }] : []),
-    ]);
+  const groups = [...new Set(registry.map((p) => p.group))];
+  function commit(next: PermissionOverride[]) {
+    setDraft(next);
     setMessage("");
     writer.clear();
+    setSaveError(null);
+  }
+  function review(next: PermissionOverride[], reset = false) {
+    const expanded = expandedPermissions(draft, next, saved.baseline, employee);
+    if (reset || (v2 && expanded.length))
+      setConfirmation({
+        draft: next,
+        labels: expanded.map((p) => p.label),
+        reset,
+      });
+    else commit(next);
+  }
+  function change(
+    key: string,
+    value?: Omit<PermissionOverride, "key">,
+    confirm = false,
+  ) {
+    const next = changePermission(key, value, draft, saved.baseline, employee);
+    if (confirm) review(next);
+    else commit(next);
   }
   const conflict =
     writer.error instanceof ApiError && writer.error.status === 409;
@@ -145,8 +225,10 @@ function AccessEditor({
     <div className="space-y-4">
       <p className="text-sm text-muted">
         Choose what {employee.name} can use. Dates and times are in IST. Timed
-        access switches off when it ends. Workers remain limited to assigned
-        events; stock access covers the company catalog.
+        access switches off when it ends. Role defaults are the starting
+        configuration, not a limit on owner grants. Company-wide bookings
+        require their own explicit permission; stock access covers the company
+        catalog.
       </p>
       {employee.status !== "active" && (
         <ErrorBox>
@@ -162,7 +244,26 @@ function AccessEditor({
         Section On enables all available functions and required access
         permanently. Off clears access and schedules. Save access to apply.
       </p>
-      <fieldset disabled={writer.pending} className="space-y-4">
+      {!v2 && employee.workerType === "permanent" && (
+        <p role="status" className="rounded-xl bg-info-soft p-3 text-sm">
+          The server needs the employee access v2 update to enable booking
+          creation and other expanded worker permissions.
+        </p>
+      )}
+      <Button
+        disabled={writer.pending}
+        variant="secondary"
+        onClick={() => review([], true)}
+      >
+        Reset all to role defaults
+      </Button>
+      {loadError != null && (
+        <>
+          <AccessFailure error={loadError} draft={draft} registry={registry} />
+          <Button onClick={retryRead}>Retry loading access</Button>
+        </>
+      )}
+      <fieldset disabled={writer.pending || !!loadError} className="space-y-4">
         {groups.map((group, index) => {
           const section = permissionGroupState(
             group,
@@ -195,18 +296,14 @@ function AccessEditor({
                     aria-checked={section.allOn}
                     disabled={!section.total}
                     onClick={() => {
-                      setDraft((previous) =>
+                      review(
                         setPermissionGroup(
                           group,
                           !section.allOn,
-                          previous,
+                          draft,
                           saved.baseline,
                           employee,
                         ),
-                      );
-                      writer.clear();
-                      setMessage(
-                        `${group}: all available functions ${section.allOn ? "turned off" : "enabled"} in this draft. Save access to apply.`,
                       );
                     }}
                     className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${section.allOn ? "bg-ink" : "bg-line"}`}
@@ -220,7 +317,7 @@ function AccessEditor({
               }
             >
               <div className="divide-y divide-line">
-                {permissionRegistry
+                {registry
                   .filter((p) => p.group === group)
                   .map((p) => {
                     const override = draft.find((o) => o.key === p.key);
@@ -295,9 +392,8 @@ function AccessEditor({
                                 {p.dependencies
                                   .map(
                                     (key) =>
-                                      permissionRegistry.find(
-                                        (r) => r.key === key,
-                                      )?.label,
+                                      registry.find((r) => r.key === key)
+                                        ?.label,
                                   )
                                   .join(", ")}
                                 . Actions remain blocked while prerequisites are
@@ -319,11 +415,15 @@ function AccessEditor({
                             aria-checked={checked && allowed}
                             disabled={!allowed}
                             onClick={() =>
-                              change(p.key, {
-                                mode: checked ? "off" : "on",
-                                startsAt: null,
-                                endsAt: null,
-                              })
+                              change(
+                                p.key,
+                                {
+                                  mode: checked ? "off" : "on",
+                                  startsAt: null,
+                                  endsAt: null,
+                                },
+                                true,
+                              )
                             }
                             className={`inline-flex min-h-11 min-w-14 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 ${checked && allowed ? "bg-ink" : "bg-line"}`}
                           >
@@ -412,7 +512,10 @@ function AccessEditor({
                           </div>
                         )}
                         {override && (
-                          <Button variant="ghost" onClick={() => change(p.key)}>
+                          <Button
+                            variant="ghost"
+                            onClick={() => change(p.key, undefined, true)}
+                          >
                             Use role default
                           </Button>
                         )}
@@ -433,7 +536,25 @@ function AccessEditor({
           </ul>
         </ErrorBox>
       )}
-      {writer.error != null && <Failure error={writer.error} />}
+      {(saveError || writer.error) != null && (
+        <AccessFailure
+          error={saveError || writer.error}
+          draft={draft}
+          registry={registry}
+        />
+      )}
+      {confirmation && (
+        <AccessConfirmation
+          employee={employee.name}
+          labels={confirmation.labels}
+          reset={confirmation.reset}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => {
+            commit(confirmation.draft);
+            setConfirmation(null);
+          }}
+        />
+      )}
       {conflict && (
         <div className="space-y-2">
           <p className="text-sm text-danger">
@@ -453,6 +574,7 @@ function AccessEditor({
               setSaved(latest);
               setDraft(latest.overrides);
               writer.clear();
+              setSaveError(null);
               setMessage("");
             }}
           >
@@ -470,29 +592,86 @@ function AccessEditor({
           {dirty ? "Unsaved changes" : "All changes saved"}
         </p>
         <Button
-          disabled={!dirty || !!errors.length || conflict}
+          disabled={!dirty || !!errors.length || conflict || !!loadError}
           loading={writer.pending}
           successText="Employee access saved."
           onClick={async () => {
-            const result = await writer.write<{ data: PermissionDocument }>(
-              "PUT",
-              `/staff/${employee.id}/permissions`,
-              { revision: saved.revision, overrides: draft },
-            );
-            if (
-              !result?.data ||
-              result.data.userId !== employee.id ||
-              !Array.isArray(result.data.overrides)
-            )
-              throw new Error("Invalid saved permissions.");
-            setSaved(result.data);
-            setDraft(result.data.overrides);
-            setMessage("Employee access saved.");
+            setSaveError(null);
+            try {
+              const result = await writer.write<{ data: PermissionDocument }>(
+                "PUT",
+                `/staff/${employee.id}/permissions`,
+                { revision: saved.revision, overrides: draft },
+              );
+              if (!validPermissionDocument(result?.data, employee.id, employee))
+                throw new ApiError(
+                  502,
+                  "INVALID_RESPONSE",
+                  "Invalid saved permissions.",
+                );
+              setSaved(result.data);
+              setDraft(result.data.overrides);
+              setMessage("Employee access saved.");
+            } catch (error) {
+              setSaveError(error);
+              throw error;
+            }
           }}
         >
           Save access
         </Button>
       </div>
+    </div>
+  );
+}
+
+function AccessFailure({
+  error,
+  draft = [],
+  registry = [],
+}: {
+  error: unknown;
+  draft?: PermissionOverride[];
+  registry?: readonly PermissionDefinition[];
+}) {
+  if (!(error instanceof ApiError)) return <Failure error={error} />;
+  const fields = Object.entries(error.fields || {}).map(([field]) => {
+    const index = field.match(/overrides(?:\[|\.)(\d+)/)?.[1];
+    const key = index === undefined ? field : draft[Number(index)]?.key;
+    const label = registry.find((p) => p.key === key)?.label;
+    return label
+      ? `${label}: check its access period and required permissions.`
+      : "Check the selected access periods and required permissions.";
+  });
+  return (
+    <div
+      role="alert"
+      className="space-y-2 rounded-xl bg-danger-soft p-4 text-sm text-danger"
+    >
+      <p>
+        {error.status >= 500 || error.code === "INVALID_RESPONSE"
+          ? "The server could not complete this access request. Your choices are kept. Try again; if it continues, share the reference below with support."
+          : "Access was not saved. Your choices are kept."}
+      </p>
+      {error.status < 500 && error.code !== "INVALID_RESPONSE" && (
+        <p>
+          {error.status === 409
+            ? "Access changed elsewhere. Reload the latest access before saving again."
+            : error.status === 403
+              ? "Your permission to manage access is no longer available. Sign in again."
+              : "Review the permissions and retry."}
+        </p>
+      )}
+      {!!fields.length && (
+        <ul className="list-disc pl-5">
+          {[...new Set(fields)].map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      )}
+      <p>
+        Reference: {error.requestId || `${error.code} (HTTP ${error.status})`}
+      </p>
     </div>
   );
 }

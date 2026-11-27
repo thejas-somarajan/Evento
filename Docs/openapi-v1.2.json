@@ -187,6 +187,18 @@
           },
           "officeOnly": {
             "type": "boolean"
+          },
+          "grantableTo": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "manager",
+                "permanent_worker",
+                "temporary_worker"
+              ]
+            },
+            "description": "Required for catalog v2. audience describes defaults only; officeOnly is legacy metadata."
           }
         },
         "required": [
@@ -204,7 +216,8 @@
           "version": {
             "type": "number",
             "enum": [
-              1
+              1,
+              2
             ]
           },
           "permissions": {
@@ -730,6 +743,10 @@
         "properties": {
           "salaryAdvancesV1": {
             "type": "boolean"
+          },
+          "employeeAccessV2": {
+            "type": "boolean",
+            "description": "Permission catalog v2, explicit company booking scope and delegated permanent-worker operations are fully enforced."
           }
         }
       },
@@ -5482,6 +5499,24 @@
           "data",
           "nextCursor"
         ]
+      },
+      "BookingFormOptions": {
+        "type": "object",
+        "required": [
+          "timeZone",
+          "slots"
+        ],
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "enum": [
+              "Asia/Kolkata"
+            ]
+          },
+          "slots": {
+            "$ref": "#/components/schemas/SlotsConfig"
+          }
+        }
       }
     },
     "parameters": {}
@@ -12876,6 +12911,31 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VehicleFuelReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/form-options": {
+      "get": {
+        "summary": "Minimal booking form configuration; requires bookings.create or bookings.edit and employeeAccessV2",
+        "responses": {
+          "200": {
+            "description": "Only slot times and timezone; never company settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BookingFormOptions"
+                    }
+                  }
                 }
               }
             }

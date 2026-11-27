@@ -68,6 +68,7 @@ function accessIdentity(session: Session | null | undefined) {
     session?.user.id,
     session?.user.status,
     session?.user.mustChangePassword,
+    session?.features?.employeeAccessV2,
     session?.accessControl?.revision,
     session?.accessControl?.effective,
     session?.accessControl?.nextChangeAt,
@@ -77,7 +78,11 @@ function asAccessUser(
   session: Session | null | undefined,
 ): AccessUser | undefined {
   return session
-    ? { ...session.user, accessControl: session.accessControl }
+    ? {
+        ...session.user,
+        accessControl: session.accessControl,
+        employeeAccessV2: session.features?.employeeAccessV2 === true,
+      }
     : undefined;
 }
 function AccessSession({ children }: { children: React.ReactNode }) {

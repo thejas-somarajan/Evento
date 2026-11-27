@@ -5523,6 +5523,44 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/bookings/form-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Minimal booking form configuration; requires bookings.create or bookings.edit and employeeAccessV2 */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Only slot times and timezone; never company settings */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: components["schemas"]["BookingFormOptions"];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5573,10 +5611,12 @@ export interface components {
       audience: "office" | "staff" | "permanent";
       dependencies: string[];
       officeOnly: boolean;
+      /** @description Required for catalog v2. audience describes defaults only; officeOnly is legacy metadata. */
+      grantableTo?: ("manager" | "permanent_worker" | "temporary_worker")[];
     };
     PermissionCatalog: {
       /** @enum {number} */
-      version: 1;
+      version: 1 | 2;
       permissions: components["schemas"]["PermissionDefinition"][];
     };
     PermissionCatalogResponse: {
@@ -5709,6 +5749,8 @@ export interface components {
     };
     SessionFeatures: {
       salaryAdvancesV1?: boolean;
+      /** @description Permission catalog v2, explicit company booking scope and delegated permanent-worker operations are fully enforced. */
+      employeeAccessV2?: boolean;
     };
     Session: {
       user: components["schemas"]["SessionUser"];
@@ -7038,6 +7080,11 @@ export interface components {
     VehicleFuelReportResponse: {
       data: components["schemas"]["VehicleFuelReportRow"][];
       nextCursor: string | null;
+    };
+    BookingFormOptions: {
+      /** @enum {string} */
+      timeZone: "Asia/Kolkata";
+      slots: components["schemas"]["SlotsConfig"];
     };
   };
   responses: never;

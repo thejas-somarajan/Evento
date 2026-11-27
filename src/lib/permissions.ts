@@ -249,7 +249,61 @@ export const permissionRegistry = [
     ["assets.view"],
   ),
 ] as const;
-export type PermissionKey = (typeof permissionRegistry)[number]["key"];
+export type PermissionKey =
+  (typeof permissionRegistry)[number]["key"] | "bookings.company.view";
+export type GrantAudience = "manager" | "permanent_worker" | "temporary_worker";
+export type PermissionDefinition = {
+  key: string;
+  label: string;
+  group: string;
+  audience: Audience;
+  dependencies: readonly string[];
+  officeOnly: boolean;
+  grantableTo?: readonly GrantAudience[];
+};
+export const permissionRegistryV2: readonly PermissionDefinition[] = [
+  ...permissionRegistry.map((p): PermissionDefinition => ({
+    ...p,
+    dependencies:
+      p.key === "bookings.create" ? ["bookings.company.view"] : p.dependencies,
+    grantableTo: [
+      ...(p.key === "leave.request" ? [] : ["manager" as const]),
+      "permanent_worker",
+      ...(!p.officeOnly && !/^(finance|cash|leave)\./.test(p.key)
+        ? ["temporary_worker" as const]
+        : []),
+    ],
+  })),
+  {
+    key: "bookings.company.view",
+    label: "View all company bookings and rentals",
+    group: "Bookings and Rentals",
+    audience: "office",
+    dependencies: ["bookings.view"],
+    officeOnly: false,
+    grantableTo: ["manager", "permanent_worker"],
+  },
+];
+export const permissionsFor = (v2 = false): readonly PermissionDefinition[] =>
+  v2 ? permissionRegistryV2 : permissionRegistry;
+export type PermissionEmployee = Pick<AccessUser, "role" | "workerType"> & {
+  employeeAccessV2?: boolean;
+};
+export const supportsDelegation = (user?: { employeeAccessV2?: boolean }) =>
+  user?.employeeAccessV2 === true;
+/** Office destinations require an explicit effective grant for delegated workers. */
+export const canOperate = (user: AccessUser | undefined, key: string) =>
+  !!user &&
+  (user.role !== "worker" ||
+    (supportsAccess(user) && supportsDelegation(user))) &&
+  can(user, key, user.role !== "worker");
+export const companyBookings = (user?: AccessUser) =>
+  !!user &&
+  (user.role !== "worker" ||
+    (supportsAccess(user) &&
+      supportsDelegation(user) &&
+      can(user, "bookings.company.view")));
+
 export type PermissionMap = Record<string, boolean>;
 export type PermissionOverride = {
   key: string;
@@ -267,6 +321,7 @@ export type AccessControl = {
 };
 export type AccessUser = Schema<"SessionUser"> & {
   accessControl?: AccessControl;
+  employeeAccessV2?: boolean;
 };
 export type PermissionDocument = {
   userId: string;
@@ -277,8 +332,8 @@ export type PermissionDocument = {
   serverTime: string;
 };
 export type PermissionCatalog = {
-  version: 1;
-  permissions: (typeof permissionRegistry)[number][];
+  version: 1 | 2;
+  permissions: PermissionDefinition[];
 };
 let serverOffset = 0;
 let activeUser: AccessUser | undefined;
@@ -294,12 +349,9 @@ export function supportsAccess(user?: AccessUser) {
     user?.accessControl?.version === 1 && user.accessControl.enforced === true
   );
 }
-export function baselinePermission(
-  user: Pick<AccessUser, "role" | "workerType">,
-  key: string,
-) {
+export function baselinePermission(user: PermissionEmployee, key: string) {
   if (user.role === "owner") return true;
-  const p = permissionRegistry.find((p) => p.key === key);
+  const p = permissionsFor(supportsDelegation(user)).find((p) => p.key === key);
   return (
     !!p &&
     (p.audience === "staff" ||
@@ -307,12 +359,18 @@ export function baselinePermission(
       (p.audience === "permanent" && user.workerType === "permanent"))
   );
 }
-export function eligible(
-  user: Pick<AccessUser, "role" | "workerType">,
-  key: string,
-) {
-  const p = permissionRegistry.find((p) => p.key === key);
+export function eligible(user: PermissionEmployee, key: string) {
+  const p = permissionsFor(supportsDelegation(user)).find((p) => p.key === key);
   if (!p || user.role === "owner") return false;
+  if (supportsDelegation(user)) {
+    const target =
+      user.role === "manager"
+        ? "manager"
+        : user.workerType === "permanent"
+          ? "permanent_worker"
+          : "temporary_worker";
+    return p.grantableTo?.includes(target) === true;
+  }
   if (p.officeOnly && user.role !== "manager") return false;
   if (key === "leave.request")
     return user.role === "worker" && user.workerType === "permanent";
@@ -348,7 +406,8 @@ export function can(
     return false;
   seen.add(key);
   return (
-    permissionRegistry.find((p) => p.key === key)?.dependencies || []
+    permissionsFor(supportsDelegation(user)).find((p) => p.key === key)
+      ?.dependencies || []
   ).every((dep) => can(user, dep, false, now, new Set(seen)));
 }
 export function overrideStatus(
@@ -366,13 +425,14 @@ export function overrideStatus(
 export function validateOverrides(
   overrides: PermissionOverride[],
   baseline: PermissionMap,
-  user: Pick<AccessUser, "role" | "workerType">,
+  user: PermissionEmployee,
 ): string[] {
   const errors: string[] = [];
   const keys = new Set<string>();
   const byKey = new Map(overrides.map((o) => [o.key, o]));
+  const registry = permissionsFor(supportsDelegation(user));
   for (const o of overrides) {
-    const p = permissionRegistry.find((p) => p.key === o.key);
+    const p = registry.find((p) => p.key === o.key);
     if (!p || keys.has(o.key) || !eligible(user, o.key)) {
       errors.push(`Invalid or ineligible permission: ${o.key}.`);
       continue;
@@ -408,7 +468,7 @@ export function validateOverrides(
         (d?.endsAt && Date.parse(d.endsAt) < end)
       )
         errors.push(
-          `${p.label}: enable ${permissionRegistry.find((p) => p.key === dep)?.label || dep} for the entire access window.`,
+          `${p.label}: enable ${registry.find((p) => p.key === dep)?.label || dep} for the entire access window.`,
         );
     }
   }
@@ -568,6 +628,11 @@ export function canRequest(
       !user.mustChangePassword
     );
   if (!supportsAccess(user)) return true;
+  if (url === "/bookings/form-options")
+    return (
+      supportsDelegation(user) &&
+      (can(user, "bookings.create") || can(user, "bookings.edit"))
+    );
   const key = requestPermission(method, path, body);
   return (
     key === undefined ||
@@ -584,6 +649,7 @@ export const canActiveRequest = (
   body?: unknown,
 ) => canRequest(activeUser, method, path, body);
 export function routeAllowed(user: AccessUser, path: string) {
+  path = path.split("?")[0];
   if (!supportsAccess(user)) return true;
   if (/^\/(reports|settings)(\/|$)/.test(path)) return user.role === "owner";
   if (/^\/(me|today|schedule|dashboard|more)$/.test(path)) return true;

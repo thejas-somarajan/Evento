@@ -12,6 +12,19 @@ export function validateScreenData(path: string, value: unknown): void {
         "The screen data did not match the verified API contract.",
       );
   };
+  if (route === "/bookings/form-options") {
+    const slots = object(value) && object(value.slots) ? value.slots : {};
+    const time = (v: unknown) =>
+      typeof v === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
+    require(
+      object(value) &&
+        typeof value.timeZone === "string" &&
+        ["breakfast", "lunch", "dinner"].every((k) => {
+          const slot = slots[k];
+          return object(slot) && time(slot.start) && time(slot.end);
+        }),
+    );
+  }
   if (route === "/dashboard")
     require(
       object(value) &&

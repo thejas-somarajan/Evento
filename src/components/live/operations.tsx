@@ -1,4 +1,5 @@
 "use client";
+import { canOperate } from "@/lib/permissions";
 import { can } from "@/lib/permissions";
 import Link from "next/link";
 import { Suspense, useState } from "react";
@@ -277,6 +278,25 @@ export function TodayPage() {
         sub="Your assignments, check-in and daily essentials."
         icon={CalendarCheck}
       />
+      {(can(me, "bookings.create", me?.role === "manager") ||
+        canOperate(me, "vehicles.manage") ||
+        canOperate(me, "assets.manage")) && (
+        <div className="quick-actions">
+          <LinkButton permission="bookings.create" href="/bookings/new">
+            New booking
+          </LinkButton>
+          <LinkButton
+            permission="bookings.create"
+            href="/bookings/new?type=rental"
+          >
+            New rental
+          </LinkButton>
+          {(canOperate(me, "vehicles.manage") ||
+            canOperate(me, "assets.manage")) && (
+            <LinkButton href="/infrastructure">Infrastructure</LinkButton>
+          )}
+        </div>
+      )}
       {can(me, "stock.view", me?.role === "manager") && (
         <Card title="Stock" icon={Boxes}>
           <div className="flex flex-wrap gap-2 p-4">
@@ -422,7 +442,8 @@ export function AttendancePage() {
 }
 function AttendancePageContent() {
   const me = useMe();
-  const office = me?.role !== "worker";
+  const office =
+    canOperate(me, "attendance.edit") || canOperate(me, "leave.decide");
   const params = useSearchParams();
   const [tab, setTab] = useState(
     params.get("tab") === "leave" ? "leave" : "records",
@@ -565,7 +586,7 @@ export function LeavePanel() {
                 {row.reason && (
                   <p className="text-sm text-muted">{row.reason}</p>
                 )}
-                {row.status === "pending" && me?.role !== "worker" && (
+                {row.status === "pending" && canOperate(me, "leave.decide") && (
                   <div className="flex gap-2">
                     <Action
                       path={`/leave-requests/${row.id}/decision`}
