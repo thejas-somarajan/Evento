@@ -2,6 +2,25 @@
 
 The frontend is a Next.js App Router application with dynamic gallery, booking, stock, and assignment routes. The prepared deployment target is a Node.js server. The existing `stage.evento.pages.dev` gallery origin is a backend configuration value, not evidence that this repository has a configured Cloudflare Pages deployment.
 
+## Cloudflare Worker identity
+
+The existing Cloudflare Workers Builds project is named `evento`. Keep the internal npm package name in `package.json` and both root name entries in `package-lock.json` set to `evento`. Golden Leaf is the displayed product brand; it does not require renaming the existing Worker.
+
+This checkout does not contain a Wrangler/OpenNext configuration. When Workers Builds automatically configures Next.js through OpenNext, OpenNext derives the generated Worker name and self-reference binding from the package name. Changing that name to `golden-leaf` while deploying to the existing `evento` project produces the observed deployment failure: `WORKER_SELF_REFERENCE` references a `golden-leaf` Worker that does not exist. The application build can succeed before this deployment validation fails.
+
+The package metadata now matches the existing Worker. On the next fresh build, confirm the generated binding reads `WORKER_SELF_REFERENCE (evento)` and deployment targets `evento`. If a persistent/generated Wrangler configuration is supplied elsewhere in CI, ensure both its top-level `name` and the `WORKER_SELF_REFERENCE` service target are `evento`. The corresponding configuration fragment is:
+
+```json
+{
+  "name": "evento",
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "evento" }]
+}
+```
+
+This fragment is not a complete deployment configuration. Preserve the adapter's entrypoint, assets, images, compatibility settings and any existing bindings. Do not create a second Worker merely to satisfy the stale self-reference.
+
+Sources: [OpenNext configuration generator](https://github.com/opennextjs/opennextjs-cloudflare/blob/main/packages/cloudflare/src/cli/utils/create-wrangler-config.ts), [Cloudflare automatic configuration](https://developers.cloudflare.com/workers/framework-guides/automatic-configuration/).
+
 ## Build and verify
 
 Use Node.js matching `^22.12.0 || ^24.0.0 || >=26.0.0`, the installed test runner's supported range (Next.js itself requires at least 20.9). Build on the target operating system/architecture when shipping the standalone bundle.

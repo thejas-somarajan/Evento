@@ -36,6 +36,8 @@ See [the integration guide](Docs/integration-v1.2.md) for endpoint coverage, res
 
 The build uses Next's Webpack path. Plus Jakarta Sans and its OFL license are bundled locally, so builds do not need Google Fonts access.
 
+The internal npm package/Cloudflare Worker identifier remains `evento` to match the existing Workers Builds project and its generated self-reference binding. The displayed app brand is Golden Leaf. See [deployment identity notes](Docs/deployment.md#cloudflare-worker-identity) before changing infrastructure names.
+
 The [salary-advance integration](Docs/salary-advances-v1.md) follows the published permanent-worker request, office approval/handover and salary alert APIs. Controls require `Session.features.salaryAdvancesV1` in the authenticated session. Run `npm run check:salary-api` for read-only contract/auth/CORS checks; it makes no financial writes. The original proposed OpenAPI and backend ZIP are historical artifacts; the handoff builder leaves them unchanged now that the operations are published. Authenticated salary accounting and reminder delivery still need live acceptance testing.
 
 `npm run build` produces a complete Next.js server bundle in `.next/standalone`, including public files and browser assets. Start it with `HOSTNAME=0.0.0.0 PORT=3000 npm start`. Set `NEXT_PUBLIC_API_BASE_URL` **before building**; changing it at runtime does not change the browser bundle. See [deployment instructions](Docs/deployment.md) for hosting, packaging, and the backend origin handoff. No hosted deployment has been performed.
