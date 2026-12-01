@@ -525,6 +525,33 @@ test("enabling an action includes its required viewing access", async ({
   ).toBeEnabled();
 });
 
+test("stock metadata editing does not grant quantity adjustment", async ({
+  page,
+}) => {
+  await mockAccess(page, {
+    user: {
+      ...employee,
+      role: "worker",
+      workerType: "permanent",
+      mustChangePassword: false,
+    },
+    access: permissions({
+      "stock.view": true,
+      "stock.edit": true,
+      "stock.adjust": false,
+    }),
+  });
+  await page.goto("/stock/chair");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Edit stock" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Change quantity", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("spinbutton", { name: /^Total quantity/ }),
+  ).toHaveCount(0);
+});
+
 test("worker creates stock with photos but cannot edit, adjust, or replace photos", async ({
   page,
 }) => {
@@ -555,7 +582,7 @@ test("worker creates stock with photos but cannot edit, adjust, or replace photo
     page.getByRole("heading", { name: "Chairs", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Edit item", exact: true }),
+    page.getByRole("button", { name: "Edit stock", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Add photos", exact: true }),

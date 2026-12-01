@@ -3,12 +3,13 @@ import { UserInputError } from "@/lib/errors";
 import { can, canMaintainStockPrices } from "@/lib/permissions";
 import { pricePaise, type StockPrice } from "@/lib/invoices";
 import { inr } from "@/lib/format";
+import { stockUnit } from "@/lib/stockUnits";
 import { usePermission } from "@/components/AccessContext";
 import { features } from "@/lib/features";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarSearch, Package } from "lucide-react";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -25,6 +26,7 @@ import {
   Tabs,
 } from "@/components/ui";
 import { useApi, useMe, usePages, useWrite } from "@/lib/api/hooks";
+import { errorText, getData } from "@/lib/api/client";
 import { uploadImages, type SelectedImage } from "@/lib/api/media";
 import type { Response, Schema, StockItem, Unit } from "@/lib/api/types";
 import {
@@ -243,6 +245,25 @@ export function StockPage() {
     </>
   );
 }
+function StockUnitField({ unit = "pcs" }: { unit?: string }) {
+  const current = stockUnit(unit);
+  return (
+    <div className="space-y-1">
+      <p className="text-sm text-muted">Unit: {current}</p>
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
+          Change unit (optional)
+        </summary>
+        <Field
+          label="Unit"
+          hint="For example: pcs, sets or metres. Leave blank to keep the current unit."
+        >
+          <Input name="unit" defaultValue={current} maxLength={40} />
+        </Field>
+      </details>
+    </div>
+  );
+}
 function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
   const a = useWrite();
   const me = useMe();
@@ -258,11 +279,7 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
       submitDisabled={stockPricing && !!item && (!price.data || price.isError)}
       permission={item ? "stock.edit" : "stock.create"}
       onSubmit={async (data) => {
-        const unit = text(data, "unit");
-        if (/^[\d\s.,+-]+$/.test(unit))
-          throw new UserInputError(
-            "Enter a unit such as pcs or sets here. Use the quantity fields for numbers.",
-          );
+        const unit = stockUnit(text(data, "unit"), item?.unit);
         const individualTracking =
           features.individualStockTracking && data.get("isSerialised") === "on";
         const body = compact({
@@ -315,14 +332,6 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
             maxLength: 80,
           },
           {
-            name: "unit",
-            label: "Counted in",
-            required: true,
-            value: item?.unit || "pcs",
-            maxLength: 40,
-            hint: "For example: pcs, sets or metres. Use the quantity field for the number.",
-          },
-          {
             name: "lowStockThreshold",
             label: "Low-stock reminder",
             type: "number",
@@ -356,6 +365,7 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
             : []),
         ]}
       />
+      <StockUnitField unit={item?.unit} />
       {stockPricing && (!item || price.data) && (
         <FormFields
           key={price.data?.revision || "new-price"}
@@ -420,6 +430,12 @@ export function StockDetailPage({
     can(me, "stock.view", me?.role !== "worker"),
   );
   const [edit, setEdit] = useState(false);
+  const [saved, setSaved] = useState("");
+  const editable =
+    can(me, "stock.edit", me?.role !== "worker") ||
+    can(me, "stock.adjust", me?.role !== "worker") ||
+    can(me, "stock.photos", me?.role !== "worker") ||
+    canMaintainStockPrices(me);
   if (!can(me, "stock.view", me?.role !== "worker")) return <NotAllowed />;
   return (
     <State query={q}>
@@ -429,50 +445,56 @@ export function StockDetailPage({
             title={q.data.name}
             sub={`${q.data.category} · ${q.data.unit}`}
             action={
-              <Button
-                permission="stock.edit"
-                variant="secondary"
-                onClick={() => setEdit(true)}
-              >
-                Edit item
-              </Button>
+              editable && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSaved("");
+                    setEdit(true);
+                  }}
+                >
+                  Edit stock
+                </Button>
+              )
             }
           />
+          {saved && (
+            <p
+              role="status"
+              className="rounded-2xl border border-ok/30 bg-white p-4 text-sm text-ok"
+            >
+              {saved}
+            </p>
+          )}
           <Card>
             <div className="p-4">
               <p className="text-lg font-semibold">
                 Total {q.data.totalStock} · In repair {q.data.inRepair}
               </p>
               <StatusBadge status={q.data.active ? "active" : "inactive"} />
-              <div className="mt-3">
-                <Action
-                  method="PATCH"
-                  path={`/stock/items/${id}`}
-                  body={{ active: !q.data.active }}
-                >
-                  {q.data.active ? "Retire item" : "Restore item"}
-                </Action>
-              </div>
             </div>
           </Card>
           <StockPhotos item={q.data} />
           {canMaintainStockPrices(me) && <StockClientPrice id={id} />}
-          {q.data.isSerialised && features.individualStockTracking ? (
-            <Units item={q.data} />
-          ) : q.data.isSerialised ? (
+          {q.data.isSerialised && !features.individualStockTracking && (
             <Card title="Stock quantity">
               <p className="p-4 text-sm text-muted">
                 Quantity updates aren’t available for this existing item. Create
                 a new stock item to start recording quantities.
               </p>
             </Card>
-          ) : (
-            <Movements item={q.data} />
           )}
           <MovementHistory id={id} />
           {edit && (
-            <Modal title="Edit stock item" onClose={() => setEdit(false)}>
-              <ItemForm item={q.data} onDone={() => setEdit(false)} />
+            <Modal title="Edit stock" wide onClose={() => setEdit(false)}>
+              <StockEditor
+                item={q.data}
+                onStale={() => q.refetch()}
+                onDone={() => {
+                  setEdit(false);
+                  setSaved("Stock changes saved.");
+                }}
+              />
             </Modal>
           )}
         </>
@@ -482,61 +504,302 @@ export function StockDetailPage({
 }
 function StockClientPrice({ id }: { id: string }) {
   const q = useApi<StockPrice>(`/pricing/stock-items/${id}`);
-  const a = useWrite();
-  const [editing, setEditing] = useState(false);
   return (
     <Card title="Client price">
       <State query={q}>
         {q.data && (
-          <div className="space-y-3 p-4">
-            <p>
-              {q.data.unitPricePaise === null
-                ? "Not priced"
-                : `${inr(q.data.unitPricePaise)} per piece · once per booking`}
-            </p>
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              {q.data.unitPricePaise === null
-                ? "Add stock price"
-                : "Edit stock price"}
-            </Button>
-          </div>
+          <p className="p-4">
+            {q.data.unitPricePaise === null
+              ? "Not priced"
+              : `${inr(q.data.unitPricePaise)} per piece · once per booking`}
+          </p>
         )}
       </State>
-      {editing && q.data && (
-        <Modal title="Stock price" onClose={() => setEditing(false)}>
-          <Form
-            submit="Save stock price"
-            onSubmit={async (data) => {
-              await a.write("PATCH", `/pricing/stock-items/${id}`, {
-                unitPricePaise: pricePaise(text(data, "unitPrice"), true),
-                revision: q.data!.revision,
-              });
-              setEditing(false);
-            }}
-          >
-            <FormFields
-              fields={[
-                {
-                  name: "unitPrice",
-                  label: "Price per piece (₹)",
-                  type: "number",
-                  min: 0,
-                  step: 0.01,
-                  value:
-                    q.data.unitPricePaise === null
-                      ? ""
-                      : q.data.unitPricePaise / 100,
-                  hint: "Charged once per booking. Leave blank for Not priced; enter 0 for free. Issued invoices keep their original rates.",
-                },
-              ]}
-            />
-          </Form>
-        </Modal>
-      )}
     </Card>
   );
 }
-function StockPhotos({ item }: { item: StockItem }) {
+function StockEditor({
+  item,
+  onStale,
+  onDone,
+}: {
+  item: StockItem;
+  onStale: () => Promise<unknown>;
+  onDone: () => void;
+}) {
+  const me = useMe();
+  const [tab, setTab] = useState("details");
+  const pricing = canMaintainStockPrices(me);
+  const price = useApi<StockPrice>(
+    `/pricing/stock-items/${item.id}`,
+    {},
+    pricing,
+  );
+  const photos = can(me, "stock.photos", me?.role !== "worker");
+  const adjust = can(me, "stock.adjust", me?.role !== "worker");
+  return (
+    <div className="space-y-4">
+      <Tabs
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "details", label: "Details" },
+          ...(photos ? [{ id: "photos", label: "Photos" }] : []),
+          ...(adjust && !item.isSerialised
+            ? [{ id: "repairs", label: "Repairs" }]
+            : []),
+          ...(adjust && item.isSerialised && features.individualStockTracking
+            ? [{ id: "units", label: "Units" }]
+            : []),
+        ]}
+      />
+      {/* Keep unsaved details mounted when moving between editor sections. */}
+      <div hidden={tab !== "details"}>
+        {pricing ? (
+          <State query={price}>
+            {price.data && (
+              <StockEditDetails
+                item={item}
+                price={price.data}
+                onStale={onStale}
+                onDone={onDone}
+              />
+            )}
+          </State>
+        ) : (
+          <StockEditDetails item={item} onStale={onStale} onDone={onDone} />
+        )}
+      </div>
+      {photos && (
+        <div hidden={tab !== "photos"}>
+          <StockPhotos item={item} editable />
+        </div>
+      )}
+      {adjust && !item.isSerialised && (
+        <div hidden={tab !== "repairs"}>
+          <Movements item={item} />
+        </div>
+      )}
+      {adjust && item.isSerialised && features.individualStockTracking && (
+        <div hidden={tab !== "units"}>
+          <Units item={item} />
+        </div>
+      )}
+    </div>
+  );
+}
+function StockEditDetails({
+  item,
+  price,
+  onStale,
+  onDone,
+}: {
+  item: StockItem;
+  price?: StockPrice;
+  onStale: () => Promise<unknown>;
+  onDone: () => void;
+}) {
+  const me = useMe();
+  const a = useWrite();
+  const metadata = can(me, "stock.edit", me?.role !== "worker");
+  const quantity =
+    !item.isSerialised && can(me, "stock.adjust", me?.role !== "worker");
+  // Advance each baseline only after acknowledgement, so a partial save can be retried safely.
+  const baseline = useRef({ ...item });
+  const rate = useRef(price);
+  const [progress, setProgress] = useState("");
+  const [total, setTotal] = useState(String(item.totalStock));
+  if (!metadata && !quantity && !price)
+    return (
+      <p className="text-sm text-muted">
+        Use the available sections to edit this stock item.
+      </p>
+    );
+  return (
+    <Form
+      submit="Save stock"
+      onSubmit={async (data) => {
+        const base = baseline.current;
+        const changes: Record<string, unknown> = {};
+        if (metadata) {
+          const unit = stockUnit(text(data, "unit"), base.unit);
+          const values = {
+            name: text(data, "name"),
+            category: text(data, "category"),
+            unit,
+            lowStockThreshold: num(data, "lowStockThreshold"),
+            active: text(data, "active") === "true",
+          };
+          for (const [key, value] of Object.entries(values))
+            if (value !== base[key as keyof StockItem]) changes[key] = value;
+        }
+        const nextPrice = price
+          ? pricePaise(text(data, "unitPrice"), true)
+          : undefined;
+        const nextTotal = quantity ? num(data, "totalStock") : base.totalStock;
+        const delta = nextTotal - base.totalStock;
+        if (
+          quantity &&
+          (!text(data, "totalStock") ||
+            !Number.isSafeInteger(nextTotal) ||
+            nextTotal < 0)
+        )
+          throw new UserInputError(
+            "Enter a whole-number quantity of zero or more.",
+          );
+        if (delta) {
+          const latest = await getData<StockItem>(`/stock/items/${item.id}`);
+          if (
+            latest.isSerialised ||
+            latest.totalStock !== base.totalStock ||
+            latest.inRepair !== base.inRepair
+          ) {
+            await onStale();
+            throw new UserInputError(
+              "Stock changed while you were editing. Close this form and review the latest total before trying again.",
+            );
+          }
+          if (nextTotal < latest.inRepair)
+            throw new UserInputError(
+              "The total cannot be less than the quantity in repair. Resolve repairs first.",
+            );
+        }
+        if (Object.keys(changes).length) {
+          await a.write("PATCH", `/stock/items/${item.id}`, changes);
+          Object.assign(base, changes);
+          setProgress(
+            "Item details saved. Any remaining changes will be saved next; if saving fails, retry to finish them.",
+          );
+        }
+        if (price && nextPrice !== rate.current?.unitPricePaise) {
+          const result = await a.write<Response<StockPrice>>(
+            "PATCH",
+            `/pricing/stock-items/${item.id}`,
+            { unitPricePaise: nextPrice, revision: rate.current!.revision },
+          );
+          rate.current = result?.data || {
+            ...rate.current!,
+            unitPricePaise: nextPrice!,
+          };
+          setProgress(
+            "Price saved. Any remaining changes will be saved next; if saving fails, retry to finish them.",
+          );
+        }
+        if (delta) {
+          await a.write("POST", `/stock/items/${item.id}/movements`, {
+            reason: "adjust",
+            qtyDelta: delta,
+            note:
+              text(data, "quantityNote") ||
+              `Stock total corrected from ${base.totalStock} to ${nextTotal}.`,
+          });
+          base.totalStock = nextTotal;
+        }
+        onDone();
+      }}
+    >
+      {metadata && (
+        <FormFields
+          fields={[
+            {
+              name: "name",
+              label: "Item name",
+              required: true,
+              value: item.name,
+              maxLength: 160,
+            },
+            {
+              name: "category",
+              label: "Category",
+              required: true,
+              value: item.category,
+              maxLength: 80,
+            },
+            {
+              name: "lowStockThreshold",
+              label: "Low-stock reminder",
+              type: "number",
+              min: 0,
+              step: 1,
+              required: true,
+              value: item.lowStockThreshold,
+            },
+            {
+              name: "active",
+              label: "Stock status",
+              type: "select",
+              required: true,
+              value: String(item.active),
+              options: [
+                { value: "true", label: "Active" },
+                { value: "false", label: "Retired" },
+              ],
+            },
+          ]}
+        />
+      )}
+      {metadata && <StockUnitField unit={item.unit} />}
+      {quantity && (
+        <>
+          <Field
+            label="Total quantity"
+            hint={`Unit: ${stockUnit(item.unit)} · Current total: ${item.totalStock} · In repair: ${item.inRepair}. Include items in repair or out at bookings.`}
+          >
+            <Input
+              name="totalStock"
+              type="number"
+              min={0}
+              step={1}
+              required
+              value={total}
+              onChange={(e) => setTotal(e.target.value)}
+            />
+          </Field>
+          {Number(total) !== baseline.current.totalStock && (
+            <FormFields
+              fields={[
+                {
+                  name: "quantityNote",
+                  label: "Quantity change note (optional)",
+                  maxLength: 500,
+                  hint: "A stock adjustment is recorded automatically when the total changes.",
+                },
+              ]}
+            />
+          )}
+        </>
+      )}
+      {price && (
+        <FormFields
+          fields={[
+            {
+              name: "unitPrice",
+              label: "Price per piece (₹)",
+              type: "number",
+              min: 0,
+              step: 0.01,
+              value:
+                price.unitPricePaise == null ? "" : price.unitPricePaise / 100,
+              hint: "Charged once per booking. Leave blank for Not priced; enter 0 for free.",
+            },
+          ]}
+        />
+      )}
+      {progress && (
+        <p role="status" className="text-sm text-muted">
+          {progress}
+        </p>
+      )}
+    </Form>
+  );
+}
+function StockPhotos({
+  item,
+  editable = false,
+}: {
+  item: StockItem;
+  editable?: boolean;
+}) {
   const a = useWrite();
   const [files, setFiles] = useState<SelectedImage[]>([]);
   return (
@@ -546,56 +809,60 @@ function StockPhotos({ item }: { item: StockItem }) {
           {item.photos.map((p, i) => (
             <div key={p.id}>
               <PrivateImage src={p.contentUrl} alt={item.name} />
-              <div className="mt-2 flex flex-wrap gap-1">
-                <Action
-                  method="PUT"
-                  path={`/stock/items/${item.id}/photos`}
-                  body={{
-                    photoIds: item.photos
-                      .filter((x) => x.id !== p.id)
-                      .map((x) => x.id),
-                  }}
-                >
-                  Remove
-                </Action>
-                {i > 0 && (
+              {editable && (
+                <div className="mt-2 flex flex-wrap gap-1">
                   <Action
                     method="PUT"
                     path={`/stock/items/${item.id}/photos`}
                     body={{
-                      photoIds: [
-                        p.id,
-                        ...item.photos
-                          .filter((x) => x.id !== p.id)
-                          .map((x) => x.id),
-                      ],
+                      photoIds: item.photos
+                        .filter((x) => x.id !== p.id)
+                        .map((x) => x.id),
                     }}
                   >
-                    Make first
+                    Remove
                   </Action>
-                )}
-              </div>
+                  {i > 0 && (
+                    <Action
+                      method="PUT"
+                      path={`/stock/items/${item.id}/photos`}
+                      body={{
+                        photoIds: [
+                          p.id,
+                          ...item.photos
+                            .filter((x) => x.id !== p.id)
+                            .map((x) => x.id),
+                        ],
+                      }}
+                    >
+                      Make first
+                    </Action>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
-        <Form
-          permission="stock.photos"
-          submit="Add photos"
-          onSubmit={async () => {
-            if (!files.length)
-              throw new UserInputError("Choose a photo before saving.");
-            const ids = await uploadImages(files, {
-              purpose: "stock",
-              stockItemId: item.id,
-            });
-            await a.write("PUT", `/stock/items/${item.id}/photos`, {
-              photoIds: [...item.photos.map((p) => p.id), ...ids],
-            });
-            setFiles([]);
-          }}
-        >
-          <FilePicker multiple value={files} onChange={setFiles} />
-        </Form>
+        {editable && (
+          <Form
+            permission="stock.photos"
+            submit="Add photos"
+            onSubmit={async () => {
+              if (!files.length)
+                throw new UserInputError("Choose a photo before saving.");
+              const ids = await uploadImages(files, {
+                purpose: "stock",
+                stockItemId: item.id,
+              });
+              await a.write("PUT", `/stock/items/${item.id}/photos`, {
+                photoIds: [...item.photos.map((p) => p.id), ...ids],
+              });
+              setFiles([]);
+            }}
+          >
+            <FilePicker multiple value={files} onChange={setFiles} />
+          </Form>
+        )}
       </div>
     </Card>
   );
@@ -665,7 +932,7 @@ function Units({ item }: { item: StockItem }) {
 }
 function Movements({ item }: { item: StockItem }) {
   return (
-    <Card title="Adjust quantity or resolve repairs">
+    <Card title="Resolve repairs">
       <div className="p-4">
         <WriteForm
           path={`/stock/items/${item.id}/movements`}
@@ -675,16 +942,16 @@ function Movements({ item }: { item: StockItem }) {
               label: "Action",
               type: "select",
               required: true,
-              value: "adjust",
+              value: "repaired",
               options: [
-                { value: "adjust", label: "Adjust stock" },
                 { value: "repaired", label: "Mark repaired" },
                 { value: "write_off", label: "Write off repair stock" },
               ],
             },
             {
               name: "qty",
-              label: "Quantity (signed for adjustment)",
+              label: "Repair quantity",
+              min: 1,
               type: "number",
               required: true,
               step: 1,

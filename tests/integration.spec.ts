@@ -1031,6 +1031,8 @@ test("private image upload follows intent, bytes, completion, then attachment", 
     },
   });
   await page.goto("/stock/item");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await page.getByRole("tab", { name: "Photos", exact: true }).click();
   await page
     .getByLabel("Add image")
     .setInputFiles("public/golden-leaf-192.png");
@@ -1270,17 +1272,11 @@ test("new stock uses a clear starting quantity and never enables individual trac
   await page.getByRole("button", { name: "+ Add item", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
-  await expect(dialog.getByLabel("Counted in")).toHaveValue("pcs");
+  await expect(dialog.locator('input[name="unit"]')).toHaveValue("pcs");
+  await expect(dialog.locator('input[name="unit"]')).toBeHidden();
   await dialog.getByLabel("Item name", { exact: true }).fill("Chairs");
   await dialog.getByLabel("Category", { exact: true }).fill("Furniture");
   await dialog.getByLabel("Starting quantity").fill("50");
-  await dialog.getByLabel("Counted in").fill("50");
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText(
-    "Enter a unit such as pcs or sets here.",
-  );
-  expect(saved).toBeUndefined();
-  await dialog.getByLabel("Counted in").fill("pcs");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect
     .poll(() => saved)
@@ -1337,6 +1333,411 @@ test("existing individually tracked stock stays visible without unit management 
     0,
   );
   expect(paths).not.toContain("/stock/items/legacy/units");
+});
+
+test("stock quantity changes from 3 to 6 through a single audited movement with lasting feedback", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 3 };
+  const writes: any[] = [];
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await mockApi(page, {
+    respond: (path, method, body) => {
+      if (path === "/stock/items/item") return { data: item };
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        writes.push(body);
+        item.totalStock += body.qtyDelta;
+        return { status: 201, data: { id: "adjustment", ...body } };
+      }
+    },
+  });
+  await page.route(API + "/stock/items/item/movements", async (route) => {
+    if (route.request().method() === "POST") await wait;
+    await route.fallback();
+  });
+  await page.goto("/stock/item");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit stock" });
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("6");
+  await dialog
+    .getByLabel("Quantity change note (optional)")
+    .fill("Physical stock count corrected");
+  await captureDesign(page, "stock-quantity-form");
+  const save = dialog.getByRole("button", {
+    name: "Save stock",
+    exact: true,
+  });
+  await save.click();
+  await expect(save).toBeDisabled();
+  await dialog
+    .locator("form:visible")
+    .evaluate((form) =>
+      form.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      ),
+    );
+  release();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toEqual([
+    { reason: "adjust", qtyDelta: 3, note: "Physical stock count corrected" },
+  ]);
+  await expect(
+    page.getByText("Total 6 · In repair 0", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Stock changes saved.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-operation-feedback="success"]')).toHaveCount(
+    0,
+    { timeout: 4000 },
+  );
+  await expect(
+    page.getByText("Stock changes saved.", { exact: true }),
+  ).toBeVisible();
+  expect(item.unit).toBe("pcs");
+  await page.reload();
+  await expect(
+    page.getByText("Total 6 · In repair 0", { exact: true }),
+  ).toBeVisible();
+  await captureDesign(page, "stock-quantity-saved");
+});
+
+test("stock repairs are managed inside Edit stock without detail-page edit controls", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 6, inRepair: 2 };
+  const movements: any[] = [];
+  await mockApi(page, {
+    respond: (path, method, body) => {
+      if (path === "/stock/items/item") return { data: item };
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        movements.push(body);
+        item.inRepair -= body.qty;
+        return { status: 201, data: { id: "repair", ...body } };
+      }
+    },
+  });
+  await page.goto("/stock/item");
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit stock" });
+  await dialog.getByRole("tab", { name: "Repairs", exact: true }).click();
+  await dialog.getByLabel("Repair quantity").fill("1");
+  await dialog.getByLabel("Note", { exact: true }).fill("Repair completed");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(() => movements)
+    .toEqual([{ reason: "repaired", qty: 1, note: "Repair completed" }]);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(
+    page.getByText("Total 6 · In repair 1", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+});
+
+test("one stock editor saves details, price and quantity and retries only unfinished changes", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 3 };
+  let price = 10000;
+  let rejectQuantity = true;
+  const writes: { path: string; body: any }[] = [];
+  await mockApi(page, {
+    respond: (path, method, body) => {
+      if (path === "/auth/session")
+        return { data: { user: owner, features: { invoicingV1: true } } };
+      if (path === "/stock/items/item") {
+        if (method === "PATCH") {
+          writes.push({ path, body });
+          Object.assign(item, body);
+        }
+        return { data: item };
+      }
+      if (path === "/pricing/stock-items/item") {
+        if (method === "PATCH") {
+          writes.push({ path, body });
+          price = body.unitPricePaise;
+        }
+        return {
+          data: {
+            stockItemId: "item",
+            unitPricePaise: price,
+            revision: "rate-1",
+          },
+        };
+      }
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        writes.push({ path, body });
+        if (rejectQuantity)
+          return {
+            status: 503,
+            error: { code: "UNAVAILABLE", message: "Try again" },
+          };
+        item.totalStock += body.qtyDelta;
+        return { status: 201, data: { id: "adjustment", ...body } };
+      }
+    },
+  });
+  await page.goto("/stock/item");
+  await expect(
+    page.getByRole("button", { name: "Edit stock", exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("button", {
+      name: /Change quantity|stock price|Retire item|Add photos|Remove/,
+    }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit stock" });
+  await dialog.getByLabel("Item name", { exact: true }).fill("Waste stand");
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("6");
+  await dialog.getByLabel("Price per piece (₹)").fill("125");
+  await dialog.getByRole("tab", { name: "Photos", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Details", exact: true }).click();
+  await expect(dialog.getByLabel("Item name", { exact: true })).toHaveValue(
+    "Waste stand",
+  );
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(
+    dialog.getByText(/Price saved\. Any remaining changes/),
+  ).toBeVisible();
+  expect(item.name).toBe("Waste stand");
+  expect(item.totalStock).toBe(3);
+  expect(price).toBe(12500);
+  rejectQuantity = false;
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes.filter((w) => w.path === "/stock/items/item")).toHaveLength(1);
+  expect(
+    writes.filter((w) => w.path === "/pricing/stock-items/item"),
+  ).toHaveLength(1);
+  expect(
+    writes.filter((w) => w.path.endsWith("/movements")).map((w) => w.body),
+  ).toEqual([
+    {
+      reason: "adjust",
+      qtyDelta: 3,
+      note: "Stock total corrected from 3 to 6.",
+    },
+    {
+      reason: "adjust",
+      qtyDelta: 3,
+      note: "Stock total corrected from 3 to 6.",
+    },
+  ]);
+  await expect(
+    page.getByRole("heading", { name: "Waste stand", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Total 6 · In repair 0", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("₹125 per piece · once per booking", { exact: true }),
+  ).toBeVisible();
+});
+
+test("stock quantity saves with the current unit and supports optional unit changes", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 3, unit: "6 pcs" };
+  const writes: any[] = [];
+  await mockApi(page, {
+    respond: (path, method, body) => {
+      if (path === "/stock/items/item") {
+        if (method === "PATCH") {
+          writes.push(body);
+          Object.assign(item, body);
+        }
+        return { data: item };
+      }
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        item.totalStock += body.qtyDelta;
+        return { status: 201, data: { id: "adjustment", ...body } };
+      }
+    },
+  });
+  await page.goto("/stock/item");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit stock" });
+  await expect(dialog.locator('input[name="unit"]')).toBeHidden();
+  await expect(dialog.getByText("Unit: pcs", { exact: true })).toBeVisible();
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("6");
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toEqual([{ unit: "pcs" }]);
+  expect(item.totalStock).toBe(6);
+  await expect(
+    page.getByText("Total 6 · In repair 0", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await dialog.getByText("Change unit (optional)", { exact: true }).click();
+  await dialog.getByRole("textbox", { name: /^Unit / }).fill("sets");
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(item.unit).toBe("sets");
+  expect(item.totalStock).toBe(6);
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await dialog.getByText("Change unit (optional)", { exact: true }).click();
+  await dialog.getByRole("textbox", { name: /^Unit / }).fill("");
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("8");
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(item.unit).toBe("sets");
+  expect(item.totalStock).toBe(8);
+});
+
+test("stock quantity failures preserve entered values and explain repair underflow", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 3, inRepair: 2 };
+  let writes = 0;
+  await mockApi(page, {
+    respond: (path, method) => {
+      if (path === "/stock/items/item") return { data: item };
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        writes++;
+        return {
+          status: 409,
+          error: {
+            code: "STOCK_UNDERFLOW",
+            message: "Not enough stock for this adjustment.",
+            requestId: "stock-test",
+          },
+        };
+      }
+    },
+  });
+  await page.goto("/stock/item");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("1");
+  await dialog
+    .getByLabel("Quantity change note (optional)")
+    .fill("Physical count");
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "cannot be less than the quantity in repair",
+  );
+  expect(writes).toBe(0);
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("2");
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "This can’t be changed right now",
+  );
+  await expect(
+    dialog.getByRole("spinbutton", { name: /^Total quantity/ }),
+  ).toHaveValue("2");
+  await expect(
+    dialog.getByRole("button", { name: "Save stock", exact: true }),
+  ).toBeEnabled();
+  expect(writes).toBe(1);
+  await expect(
+    page.getByText("Total 3 · In repair 2", { exact: true }),
+  ).toBeVisible();
+});
+
+test("stock quantity refresh failure keeps the form and supports a successful retry", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 3 };
+  let failRead = false;
+  let writes = 0;
+  await mockApi(page, {
+    respond: (path, method, body) => {
+      if (path === "/stock/items/item")
+        return failRead
+          ? {
+              status: 503,
+              error: {
+                code: "UNAVAILABLE",
+                message: "Temporarily unavailable",
+              },
+            }
+          : { data: item };
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        writes++;
+        item.totalStock += body.qtyDelta;
+        return { status: 201, data: { id: "adjustment", ...body } };
+      }
+    },
+  });
+  await page.goto("/stock/item");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("6");
+  await dialog
+    .getByLabel("Quantity change note (optional)")
+    .fill("Physical count");
+  failRead = true;
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Golden Leaf is having trouble",
+  );
+  await expect(
+    dialog.getByRole("spinbutton", { name: /^Total quantity/ }),
+  ).toHaveValue("6");
+  await expect(
+    dialog.getByLabel("Quantity change note (optional)"),
+  ).toHaveValue("Physical count");
+  expect(writes).toBe(0);
+  failRead = false;
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByText("Total 6 · In repair 0", { exact: true }),
+  ).toBeVisible();
+  expect(writes).toBe(1);
+});
+
+test("stock quantity reduction sends a signed delta and refuses a stale count", async ({
+  page,
+}) => {
+  const item = { ...feedbackItem(), totalStock: 6 };
+  const writes: any[] = [];
+  await mockApi(page, {
+    respond: (path, method, body) => {
+      if (path === "/stock/items/item") return { data: item };
+      if (path === "/stock/items/item/movements" && method === "POST") {
+        writes.push(body);
+        item.totalStock += body.qtyDelta;
+        return { status: 201, data: { id: "adjustment", ...body } };
+      }
+    },
+  });
+  await page.goto("/stock/item");
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("3");
+  await dialog
+    .getByLabel("Quantity change note (optional)")
+    .fill("Correct count");
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes[0].qtyDelta).toBe(-3);
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await dialog.getByRole("spinbutton", { name: /^Total quantity/ }).fill("6");
+  await dialog
+    .getByLabel("Quantity change note (optional)")
+    .fill("Later count");
+  item.totalStock = 4;
+  await dialog.getByRole("button", { name: "Save stock", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Stock changed while you were editing",
+  );
+  expect(writes).toHaveLength(1);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(
+    page.getByText("Total 4 · In repair 0", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await expect(
+    dialog.getByRole("spinbutton", { name: /^Total quantity/ }),
+  ).toHaveValue("4");
 });
 test("booking allocation offers quantity stock and hides individual-unit choices", async ({
   page,
@@ -1514,7 +1915,10 @@ test("an action spins until acknowledged and shows one success banner for two se
     await route.fallback();
   });
   await page.goto("/stock/item");
-  const button = page.getByRole("button", { name: "Retire item", exact: true });
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await page.getByLabel("Stock status").click();
+  await page.getByRole("option", { name: "Retired", exact: true }).click();
+  const button = page.getByRole("button", { name: "Save stock", exact: true });
   await button.click();
   await expect(button).toHaveAttribute("aria-busy", "true");
   await expect(button).toBeDisabled();
@@ -1524,10 +1928,8 @@ test("an action spins until acknowledged and shows one success banner for two se
   release();
   const banner = page.locator('[data-operation-feedback="success"]');
   await expect(banner).toHaveCount(1);
-  await expect(banner).toHaveText("Item retired.");
-  await expect(
-    page.getByRole("button", { name: "Restore item", exact: true }),
-  ).toBeEnabled();
+  await expect(banner).toHaveText("Changes saved.");
+  await expect(page.getByText("Inactive", { exact: true })).toBeVisible();
   const shownAt = Date.now();
   await expect(banner).toHaveCount(0, { timeout: 3500 });
   expect(Date.now() - shownAt).toBeGreaterThan(1500);
@@ -1608,7 +2010,10 @@ test("failed actions show a temporary failure banner and keep helpful inline err
         : undefined,
   });
   await page.goto("/stock/item");
-  const button = page.getByRole("button", { name: "Retire item", exact: true });
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
+  await page.getByLabel("Stock status").click();
+  await page.getByRole("option", { name: "Retired", exact: true }).click();
+  const button = page.getByRole("button", { name: "Save stock", exact: true });
   await button.click();
   const banner = page.locator('[data-operation-feedback="error"]');
   await expect(banner).toHaveCount(1);

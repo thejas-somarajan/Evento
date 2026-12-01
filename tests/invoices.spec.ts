@@ -470,14 +470,14 @@ test("owner configures rates, billing profile and stock per-piece pricing", asyn
     .click();
   expect(state.billing.address).toBe("New billing address");
   await page.goto("/stock/chairs");
-  await page.getByRole("button", { name: "Edit item", exact: true }).click();
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByLabel("Price per piece (₹)")
     .fill("75.29");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Save", exact: true })
+    .getByRole("button", { name: "Save stock", exact: true })
     .click();
   expect(state.price).toBe(7529);
 });
@@ -551,45 +551,36 @@ for (const role of ["owner", "manager", "worker"] as const)
   }) => {
     const state = await setup(page, { role, unpriced: true });
     await page.goto("/stock/chairs");
-    await page
-      .getByRole("button", { name: "Add stock price", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Edit stock", exact: true }).click();
     await page.getByRole("dialog").getByLabel("Price per piece (₹)").fill("0");
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Save stock price", exact: true })
+      .getByRole("button", { name: "Save stock", exact: true })
       .click();
     await expect(
       page.getByText("₹0 per piece · once per booking", { exact: true }),
     ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Edit stock price", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Edit stock", exact: true }).click();
     await page
       .getByRole("dialog")
       .getByLabel("Price per piece (₹)")
       .fill("75.29");
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Save stock price", exact: true })
+      .getByRole("button", { name: "Save stock", exact: true })
       .click();
     await expect(
       page.getByText("₹75.29 per piece · once per booking", { exact: true }),
     ).toBeVisible();
-    if (role === "worker")
-      await expect(
-        page.getByRole("button", { name: "Edit item", exact: true }),
-      ).not.toBeVisible();
-    await page
-      .getByRole("button", { name: "Edit stock price", exact: true })
-      .click();
+
+    await page.getByRole("button", { name: "Edit stock", exact: true }).click();
     await page.getByRole("dialog").getByLabel("Price per piece (₹)").fill("");
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Save stock price", exact: true })
+      .getByRole("button", { name: "Save stock", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: "Add stock price", exact: true }),
+      page.getByRole("button", { name: "Edit stock", exact: true }),
     ).toBeVisible();
     const writes = state.writes.filter(
       (w) => w.path === "/pricing/stock-items/chairs",
@@ -630,7 +621,7 @@ test("temporary worker with stock-edit grants still has no pricing controls", as
     stockAccess: true,
   });
   await page.goto("/stock/chairs");
-  await page.getByRole("button", { name: "Edit item", exact: true }).click();
+  await page.getByRole("button", { name: "Edit stock", exact: true }).click();
   await expect(
     page.getByRole("dialog").getByLabel("Item name", { exact: true }),
   ).toBeVisible();
@@ -651,7 +642,7 @@ test("stock pricing appears after the real session flag is enabled and refreshed
     page.getByRole("heading", { name: "Banquet chairs", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Edit stock price", exact: true }),
+    page.getByRole("button", { name: "Edit stock", exact: true }),
   ).not.toBeVisible();
   expect(state.requests.some((path) => path.startsWith("/pricing"))).toBe(
     false,
@@ -661,7 +652,7 @@ test("stock pricing appears after the real session flag is enabled and refreshed
     window.dispatchEvent(new Event("evento:permissions-changed")),
   );
   await expect(
-    page.getByRole("button", { name: "Edit stock price", exact: true }),
+    page.getByRole("button", { name: "Edit stock", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("₹50 per piece · once per booking", { exact: true }),
