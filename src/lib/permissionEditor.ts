@@ -1,6 +1,6 @@
 import {
   eligible,
-  permissionsFor,
+  registryFor,
   supportsDelegation,
   type PermissionEmployee,
   type PermissionMap,
@@ -19,7 +19,7 @@ export function changePermission(
   const next = new Map(draft.map((o) => [o.key, o]));
   if (!value) next.delete(key);
   else next.set(key, { key, ...value });
-  const registry = permissionsFor(supportsDelegation(user));
+  const registry = registryFor(user);
   const include = (
     key: string,
     grant: Omit<PermissionOverride, "key">,
@@ -62,7 +62,7 @@ export function expandedPermissions(
   baseline: PermissionMap,
   user: PermissionEmployee,
 ) {
-  return permissionsFor(supportsDelegation(user)).filter((p) => {
+  return registryFor(user).filter((p) => {
     const a = after.find((o) => o.key === p.key);
     const b = before.find((o) => o.key === p.key);
     const enabled = a ? a.mode === "on" : baseline[p.key] === true;
@@ -100,7 +100,7 @@ export function permissionDocumentIssues(
     !Number.isFinite(Date.parse(value.serverTime))
   )
     issues.push("data.serverTime must be a valid timestamp.");
-  const registry = permissionsFor(supportsDelegation(user));
+  const registry = registryFor(user);
   for (const key of ["baseline", "effective"] as const) {
     const map = value[key];
     if (!object(map)) {

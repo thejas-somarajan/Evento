@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   permissionRegistryV2,
+  permissionRegistryV3,
+  baselinePermission,
+  type AccessUser,
   type PermissionOverride,
 } from "../src/lib/permissions";
 const API = "https://evento-backend-stage.evento-backend.workers.dev/api/v1";
@@ -30,21 +33,74 @@ async function setup(
   page: Page,
   options: {
     worker?: boolean;
+    manager?: boolean;
+    v3?: boolean;
+    denied?: string[];
     keys?: string[];
     failure?: number | "malformed" | "malformed-refresh" | "html" | "network";
     badCatalog?: boolean;
   } = {},
 ) {
+  const viewer = options.worker
+    ? employee
+    : options.manager
+      ? { ...owner, role: "manager" }
+      : owner;
+  const registry = options.v3 ? permissionRegistryV3 : permissionRegistryV2;
+  const baseline = Object.fromEntries(
+    registry.map((p) => [
+      p.key,
+      options.v3
+        ? baselinePermission(
+            { ...employee, employeeAccessV3: true } as AccessUser,
+            p.key,
+          )
+        : p.key === "bookings.view",
+    ]),
+  );
+  const effective = Object.fromEntries(
+    registry.map((p) => [
+      p.key,
+      options.keys
+        ? options.keys.includes(p.key)
+        : options.v3
+          ? baselinePermission(
+              { ...viewer, employeeAccessV3: true } as AccessUser,
+              p.key,
+            )
+          : false,
+    ]),
+  );
+  for (const key of options.denied || []) effective[key] = false;
+  let salaryAdvance = {
+    id: "advance",
+    revision: "1",
+    userId: employee.id,
+    workerName: employee.name,
+    payrollMonth: "2026-12",
+    amountPaise: 50000,
+    reason: "School fees",
+    status: "pending",
+    decisionNote: null,
+    paidAt: null,
+    createdAt: "2026-12-01T00:00:00Z",
+    capabilities: {
+      canApprove: true,
+      canReject: true,
+      canPay: false,
+      canCancel: false,
+    },
+  };
   const state = {
     paths: [] as string[],
     writes: [] as { path: string; body: any }[],
-    effective: map(options.keys),
+    effective,
     revision: "1",
     document: {
       userId: employee.id,
       revision: "1",
-      baseline: map(["bookings.view"]),
-      effective: map(["bookings.view"]),
+      baseline,
+      effective: { ...baseline },
       overrides: [] as PermissionOverride[],
       serverTime: new Date().toISOString(),
     },
@@ -90,8 +146,12 @@ async function setup(
       paginated = false;
     if (path === "/auth/session")
       data = {
-        user: options.worker ? employee : owner,
-        features: { employeeAccessV2: true, salaryAdvancesV1: true },
+        user: viewer,
+        features: {
+          employeeAccessV2: true,
+          salaryAdvancesV1: true,
+          ...(options.v3 ? { employeeAccessV3: true } : {}),
+        },
         accessControl: {
           version: 1,
           enforced: true,
@@ -104,8 +164,8 @@ async function setup(
       };
     else if (path === "/permissions/catalog")
       data = {
-        version: 2,
-        permissions: options.badCatalog ? [null] : permissionRegistryV2,
+        version: options.v3 ? 3 : 2,
+        permissions: options.badCatalog ? [null] : registry,
       };
     else if (path === "/staff/ansil/permissions") {
       if (method === "PUT") {
@@ -153,7 +213,12 @@ async function setup(
         }
       } else data = state.document;
     } else if (path === "/staff") {
-      data = [employee];
+      data = [
+        {
+          ...employee,
+          ...(options.v3 ? { monthlySalaryPaise: 987654321 } : {}),
+        },
+      ];
       paginated = true;
     } else if (path === "/me/today")
       data = {
@@ -178,6 +243,19 @@ async function setup(
         dueDate: "2026-11-30",
         reminderDate: "2026-11-27",
         canRequestAdvance: false,
+        ...(options.v3
+          ? {
+              payments: [
+                {
+                  id: "personal-payment",
+                  entryDate: "2026-11-30",
+                  category: "salary",
+                  amountPaise: 10000,
+                  paymentMethod: "cash",
+                },
+              ],
+            }
+          : {}),
       };
     else if (path === "/calendar")
       data = { bookings: [state.booking], approvedLeave: [] };
@@ -256,6 +334,48 @@ async function setup(
         data = state.assets;
         paginated = true;
       }
+    } else if (options.v3 && path === "/salary-advances") {
+      data = [salaryAdvance];
+      paginated = true;
+    } else if (options.v3 && path.startsWith("/salary-advances/advance/")) {
+      salaryAdvance = {
+        ...salaryAdvance,
+        revision: String(Number(salaryAdvance.revision) + 1),
+        status: path.endsWith("/payment")
+          ? "paid"
+          : body.action === "approve"
+            ? "approved"
+            : "rejected",
+        capabilities: {
+          ...salaryAdvance.capabilities,
+          canApprove: false,
+          canReject: false,
+          canPay: !path.endsWith("/payment"),
+        },
+      };
+      data = salaryAdvance;
+    } else if (options.v3 && path === "/ledger/entries") {
+      const row = {
+        id: "mine",
+        type: "expense",
+        category: "event_expense",
+        amountPaise: 12345,
+        entryDate: "2026-12-01",
+        createdAt: new Date().toISOString(),
+        createdBy: employee.id,
+        note: "My receipt",
+      };
+      data = [
+        row,
+        {
+          ...row,
+          id: "foreign",
+          createdBy: "other",
+          amountPaise: 987654321,
+          note: "Hidden colleague receipt",
+        },
+      ];
+      paginated = true;
     } else if (path === "/temp-expenses/summary")
       data = { pendingCount: 0, reviewCount: 0, awaitingSettlementPaise: 0 };
     else if (path === "/leave-requests") {
@@ -295,6 +415,165 @@ async function editor(page: Page) {
 }
 const confirm = (page: Page) =>
   page.getByRole("dialog", { name: "Confirm expanded access", exact: true });
+
+test("v3 defaults expose operations while private expenses and staff omit company finances", async ({
+  page,
+}) => {
+  const state = await setup(page, { worker: true, v3: true });
+  await page.goto("/today");
+  await expect(
+    page.getByRole("link", { name: "New booking", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "New rental", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", {
+      name: "My salary payment history",
+      exact: true,
+    }),
+  ).toContainText("Salary payment");
+  await page.goto("/staff");
+  await expect(
+    page.getByRole("heading", { name: "Ansil", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("98,76,543.21");
+  await expect(
+    page.getByRole("button", { name: "Salary and payments", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/expenses");
+  await expect(page.getByText(/₹123\.45$/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Log event expense", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(
+    "Hidden colleague receipt",
+  );
+  await expect(
+    page.getByRole("button", { name: "Income", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/accounts");
+  await expect(
+    page.getByRole("heading", { name: "Accounts", exact: true }),
+  ).toHaveCount(0);
+  expect(state.paths).not.toContain("GET /accounts/dashboard");
+  expect(state.paths).not.toContain("GET /payroll");
+  expect(state.paths).not.toContain("GET /temp-expenses/summary");
+  if (process.env.DESIGN_REVIEW === "1") {
+    await page.goto("/today");
+    await page.screenshot({
+      path: `/tmp/golden-leaf-v3-worker-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+  }
+});
+
+test("v3 effective Off blocks default creation until the server grants it again", async ({
+  page,
+}) => {
+  const state = await setup(page, {
+    worker: true,
+    v3: true,
+    denied: ["bookings.create"],
+  });
+  await page.goto("/today");
+  await expect(
+    page.getByRole("heading", { name: "Hello, Ansil", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "New booking", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/bookings/new");
+  await expect(
+    page.getByRole("button", { name: "Save booking", exact: true }),
+  ).toHaveCount(0);
+  expect(state.paths).not.toContain("GET /bookings/form-options");
+});
+
+test("v3 manager approvals keep decisions separate from money handover without full payroll", async ({
+  page,
+}) => {
+  const state = await setup(page, { manager: true, v3: true });
+  await page.goto("/approvals");
+  await expect(
+    page.getByRole("heading", { name: "Approvals", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Approve advance", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Approve request", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("article", { name: "Salary advance advance", exact: true })
+      .getByText("Approved · awaiting payment", { exact: true }),
+  ).toBeVisible();
+  expect(state.writes.some((w) => w.path.endsWith("/payment"))).toBe(false);
+  await page
+    .getByRole("button", { name: "Record money handover", exact: true })
+    .click();
+  await page
+    .getByRole("checkbox", { name: "I have given this money to the worker." })
+    .check();
+  await page
+    .getByRole("button", { name: "Confirm money handed over", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("article", { name: "Salary advance advance", exact: true })
+      .getByText("Paid", { exact: true }),
+  ).toBeVisible();
+  expect(state.writes.filter((w) => w.path.endsWith("/payment"))).toHaveLength(
+    1,
+  );
+  expect(state.paths).not.toContain("GET /payroll");
+  expect(state.paths).not.toContain("GET /accounts/dashboard");
+  expect(state.paths).not.toContain("GET /temp-expenses/summary");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  if (test.info().project.name === "mobile") {
+    const dock = page.getByRole("navigation", { name: "Mobile navigation" });
+    await expect(dock.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(
+      dock.getByRole("link", { name: "Approvals", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+  }
+  if (process.env.DESIGN_REVIEW === "1")
+    await page.screenshot({
+      path: `/tmp/golden-leaf-v3-approvals-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+});
+
+test("v3 owner editor accepts catalog 3 and restores permanent-worker baseline defaults", async ({
+  page,
+}) => {
+  const state = await setup(page, { v3: true });
+  await editor(page);
+  const create = page.getByRole("switch", {
+    name: "Create bookings",
+    exact: true,
+  });
+  await expect(create).toBeChecked();
+  await create.click();
+  await expect(create).not.toBeChecked();
+  await page
+    .getByRole("button", { name: "Reset all to role defaults", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Restore role defaults?", exact: true })
+    .getByRole("button", { name: "Restore defaults", exact: true })
+    .click();
+  await expect(create).toBeChecked();
+  await expect(
+    page.getByText("All changes saved", { exact: true }),
+  ).toBeVisible();
+  expect(state.document.baseline["bookings.create"]).toBe(true);
+});
 
 test("v2 owner confirms booking grants and dependencies, cancels safely, and restores role defaults", async ({
   page,
@@ -525,46 +804,50 @@ for (const failure of [
     await expect(detailsButton).toBeVisible();
   });
 
-for (const type of ["event", "rental"])
-  test(`v2 permanent worker discovers and creates a company ${type} without reading settings`, async ({
-    page,
-  }) => {
-    const state = await setup(page, {
-      worker: true,
-      keys: ["bookings.view", "bookings.company.view", "bookings.create"],
+for (const v3 of [false, true])
+  for (const type of ["event", "rental"])
+    test(`v${v3 ? 3 : 2} permanent worker discovers and creates a company ${type} without reading settings`, async ({
+      page,
+    }) => {
+      const state = await setup(page, {
+        worker: true,
+        v3,
+        keys: v3
+          ? undefined
+          : ["bookings.view", "bookings.company.view", "bookings.create"],
+      });
+      await page.goto("/today");
+      await page
+        .getByRole("link", {
+          name: type === "event" ? "New booking" : "New rental",
+          exact: true,
+        })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "New booking", exact: true }),
+      ).toBeVisible();
+      await page
+        .getByLabel("Party name", { exact: true })
+        .fill(`Created ${type}`);
+      await page
+        .getByRole("button", { name: "Save booking", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/bookings\/b$/);
+      await expect(
+        page.getByRole("heading", { name: `Created ${type}`, exact: true }),
+      ).toBeVisible();
+      expect(state.writes.find((w) => w.path === "/bookings")?.body.type).toBe(
+        type,
+      );
+      expect(state.paths).toContain("GET /bookings/form-options");
+      expect(state.paths).not.toContain("GET /settings");
+      await page.goto("/more");
+      await expect(
+        page
+          .getByRole("navigation", { name: "More sections" })
+          .getByRole("link", { name: /New rental/ }),
+      ).toBeVisible();
     });
-    await page.goto("/today");
-    await page
-      .getByRole("link", {
-        name: type === "event" ? "New booking" : "New rental",
-        exact: true,
-      })
-      .click();
-    await expect(
-      page.getByRole("heading", { name: "New booking", exact: true }),
-    ).toBeVisible();
-    await page
-      .getByLabel("Party name", { exact: true })
-      .fill(`Created ${type}`);
-    await page
-      .getByRole("button", { name: "Save booking", exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/bookings\/b$/);
-    await expect(
-      page.getByRole("heading", { name: `Created ${type}`, exact: true }),
-    ).toBeVisible();
-    expect(state.writes.find((w) => w.path === "/bookings")?.body.type).toBe(
-      type,
-    );
-    expect(state.paths).toContain("GET /bookings/form-options");
-    expect(state.paths).not.toContain("GET /settings");
-    await page.goto("/more");
-    await expect(
-      page
-        .getByRole("navigation", { name: "More sections" })
-        .getByRole("link", { name: /New rental/ }),
-    ).toBeVisible();
-  });
 
 test("v2 permanent worker adds a vehicle and company asset through infrastructure", async ({
   page,

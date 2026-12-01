@@ -28,5 +28,6 @@ export function salaryAdvanceInput(input: {
 
 /** Published staging contract verified on 26 November 2026. */
 export type SalaryAdvance = Schema<"SalaryAdvance">;
+/** Published personal payroll response, including optional scoped payment history. */
 export type MyPayroll = Schema<"MyPayroll">;
 export type SalaryAlert = Schema<"AlertView">;

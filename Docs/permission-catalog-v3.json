@@ -1,0 +1,623 @@
+{
+  "data": {
+    "version": 3,
+    "permissions": [
+      {
+        "key": "stock.view",
+        "label": "View stock catalog",
+        "group": "Stock",
+        "audience": "permanent",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "stock.create",
+        "label": "Add stock items and photos",
+        "group": "Stock",
+        "audience": "office",
+        "dependencies": [
+          "stock.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "stock.edit",
+        "label": "Edit and retire stock items",
+        "group": "Stock",
+        "audience": "office",
+        "dependencies": [
+          "stock.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "stock.photos",
+        "label": "Replace existing stock photos",
+        "group": "Stock",
+        "audience": "office",
+        "dependencies": [
+          "stock.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "stock.adjust",
+        "label": "Adjust quantities and repairs",
+        "group": "Stock",
+        "audience": "office",
+        "dependencies": [
+          "stock.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.view",
+        "label": "View bookings and rentals",
+        "group": "Bookings and Rentals",
+        "audience": "staff",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.create",
+        "label": "Create bookings",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.company.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "bookings.edit",
+        "label": "Edit booking details",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.status",
+        "label": "Confirm and cancel bookings",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.items",
+        "label": "View assigned booking stock",
+        "group": "Bookings and Rentals",
+        "audience": "staff",
+        "dependencies": [
+          "bookings.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.allocate",
+        "label": "Allocate stock",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.items",
+          "stock.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.dispatch",
+        "label": "Dispatch stock",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.items"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.return",
+        "label": "Submit returns and damage evidence",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.items"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "galleries.view",
+        "label": "View event photos and galleries",
+        "group": "Galleries",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "galleries.upload",
+        "label": "Upload gallery photos",
+        "group": "Galleries",
+        "audience": "permanent",
+        "dependencies": [
+          "galleries.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "galleries.work",
+        "label": "Upload work photos",
+        "group": "Galleries",
+        "audience": "permanent",
+        "dependencies": [
+          "galleries.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "galleries.publish",
+        "label": "Select, publish and revoke galleries",
+        "group": "Galleries",
+        "audience": "office",
+        "dependencies": [
+          "galleries.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "tasks.view",
+        "label": "View tasks",
+        "group": "Tasks",
+        "audience": "staff",
+        "dependencies": [
+          "bookings.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "tasks.manage",
+        "label": "Assign, edit and reopen tasks",
+        "group": "Tasks",
+        "audience": "permanent",
+        "dependencies": [
+          "tasks.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "tasks.complete",
+        "label": "Complete own tasks",
+        "group": "Tasks",
+        "audience": "staff",
+        "dependencies": [
+          "tasks.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "attendance.view",
+        "label": "View attendance",
+        "group": "Attendance and Leave",
+        "audience": "staff",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "attendance.clock",
+        "label": "Check in and out",
+        "group": "Attendance and Leave",
+        "audience": "staff",
+        "dependencies": [
+          "attendance.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "attendance.edit",
+        "label": "Correct attendance",
+        "group": "Attendance and Leave",
+        "audience": "office",
+        "dependencies": [
+          "attendance.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "leave.view",
+        "label": "View leave requests",
+        "group": "Attendance and Leave",
+        "audience": "permanent",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "leave.request",
+        "label": "Request leave",
+        "group": "Attendance and Leave",
+        "audience": "permanent",
+        "dependencies": [
+          "leave.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "leave.decide",
+        "label": "Approve and reject leave",
+        "group": "Attendance and Leave",
+        "audience": "office",
+        "dependencies": [
+          "leave.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "finance.view",
+        "label": "View own expense records",
+        "group": "Cash and Expenses",
+        "audience": "permanent",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "finance.create",
+        "label": "Submit expenses",
+        "group": "Cash and Expenses",
+        "audience": "permanent",
+        "dependencies": [
+          "finance.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "finance.edit",
+        "label": "Edit and delete eligible own entries",
+        "group": "Cash and Expenses",
+        "audience": "permanent",
+        "dependencies": [
+          "finance.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "finance.payroll",
+        "label": "View and pay eligible worker payroll",
+        "group": "Cash and Expenses",
+        "audience": "office",
+        "dependencies": [
+          "finance.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": []
+      },
+      {
+        "key": "cash.view",
+        "label": "View event cash",
+        "group": "Cash and Expenses",
+        "audience": "permanent",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "cash.request",
+        "label": "Request event cash",
+        "group": "Cash and Expenses",
+        "audience": "permanent",
+        "dependencies": [
+          "cash.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "cash.issue",
+        "label": "Issue, pay and reject event cash",
+        "group": "Cash and Expenses",
+        "audience": "office",
+        "dependencies": [
+          "cash.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager"
+        ]
+      },
+      {
+        "key": "cash.settle",
+        "label": "Submit cash settlements",
+        "group": "Cash and Expenses",
+        "audience": "permanent",
+        "dependencies": [
+          "cash.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "cash.approve",
+        "label": "Approve and reopen settlements",
+        "group": "Cash and Expenses",
+        "audience": "office",
+        "dependencies": [
+          "cash.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager"
+        ]
+      },
+      {
+        "key": "staff.view",
+        "label": "View staff directory",
+        "group": "Staff Operations",
+        "audience": "permanent",
+        "dependencies": [],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "staff.status",
+        "label": "Approve and activate staff",
+        "group": "Staff Operations",
+        "audience": "office",
+        "dependencies": [
+          "staff.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "staff.assign",
+        "label": "Manage event staff assignments",
+        "group": "Staff Operations",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.view",
+          "staff.view"
+        ],
+        "officeOnly": true,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "vehicles.view",
+        "label": "View eligible vehicles",
+        "group": "Vehicles and Assets",
+        "audience": "permanent",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "vehicles.manage",
+        "label": "Add, edit and retire vehicles",
+        "group": "Vehicles and Assets",
+        "audience": "office",
+        "dependencies": [
+          "vehicles.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "assets.view",
+        "label": "View company assets",
+        "group": "Vehicles and Assets",
+        "audience": "office",
+        "dependencies": [],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "assets.manage",
+        "label": "Add, edit and retire assets",
+        "group": "Vehicles and Assets",
+        "audience": "office",
+        "dependencies": [
+          "assets.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker",
+          "temporary_worker"
+        ]
+      },
+      {
+        "key": "bookings.company.view",
+        "label": "View all company bookings and rentals",
+        "group": "Bookings and Rentals",
+        "audience": "permanent",
+        "dependencies": [
+          "bookings.view"
+        ],
+        "officeOnly": false,
+        "grantableTo": [
+          "manager",
+          "permanent_worker"
+        ]
+      },
+      {
+        "key": "salary_advances.manage",
+        "label": "Approve and pay salary advances",
+        "group": "Cash and Expenses",
+        "audience": "office",
+        "officeOnly": true,
+        "dependencies": [],
+        "grantableTo": [
+          "manager"
+        ]
+      }
+    ]
+  }
+}

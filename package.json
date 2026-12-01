@@ -8,13 +8,14 @@
     "start": "node .next/standalone/server.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit --incremental false",
-    "api:generate": "openapi-typescript Docs/openapi-v1.2.json -o src/lib/api-schema.d.ts && prettier --write src/lib/api-schema.d.ts",
+    "api:generate": "openapi-typescript Docs/openapi-published-2026-12-01.json -o src/lib/api-schema.d.ts && prettier --write src/lib/api-schema.d.ts",
     "test:e2e": "playwright test",
     "test:e2e:production": "PLAYWRIGHT_TEST_PRODUCTION=1 playwright test",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "smoke:staging": "node scripts/staging-smoke.mjs",
     "check:salary-api": "node scripts/check-salary-api.mjs",
-    "check:employee-access-api": "node scripts/check-employee-access-api.mjs"
+    "check:employee-access-api": "node scripts/check-employee-access-api.mjs",
+    "check:backend-api": "node scripts/check-backend-api.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",
@@ -22,10 +23,12 @@
     "@fullcalendar/interaction": "^6.1.22",
     "@fullcalendar/react": "^6.1.22",
     "@fullcalendar/timegrid": "^6.1.22",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@tanstack/react-query": "^5.108.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.66.0",
     "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

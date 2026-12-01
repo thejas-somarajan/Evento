@@ -235,6 +235,7 @@ export type FormField = {
     | "month"
     | "password"
     | "tel"
+    | "email"
     | "url"
     | "time"
     | "datetime-local"

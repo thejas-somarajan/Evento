@@ -67,8 +67,11 @@ function accessIdentity(session: Session | null | undefined) {
   return JSON.stringify([
     session?.user.id,
     session?.user.status,
+    session?.user.role,
     session?.user.mustChangePassword,
     session?.features?.employeeAccessV2,
+    session?.features?.employeeAccessV3,
+    session?.features?.invoicingV1,
     session?.accessControl?.revision,
     session?.accessControl?.effective,
     session?.accessControl?.nextChangeAt,
@@ -82,6 +85,8 @@ function asAccessUser(
         ...session.user,
         accessControl: session.accessControl,
         employeeAccessV2: session.features?.employeeAccessV2 === true,
+        employeeAccessV3: session.features?.employeeAccessV3 === true,
+        invoicingV1: session.features?.invoicingV1 === true,
       }
     : undefined;
 }
@@ -148,6 +153,12 @@ export function useSession(enabled = true) {
       try {
         const next = await getData<Session>("/auth/session", signal);
         const access = next.accessControl;
+        if (next.features?.employeeAccessV3 && !access)
+          throw new ApiError(
+            502,
+            "INVALID_RESPONSE",
+            "The v3 session is missing enforced access permissions.",
+          );
         if (
           !access &&
           client.getQueryData<Session>(["session"])?.accessControl
@@ -231,6 +242,7 @@ export function useApi<T>(
     queryKey: [
       "api",
       user?.id,
+      user?.employeeAccessV3,
       user?.accessControl?.revision,
       JSON.stringify(user?.accessControl?.effective),
       path,
@@ -261,6 +273,7 @@ export function usePages<T>(
     queryKey: [
       "api",
       user?.id,
+      user?.employeeAccessV3,
       user?.accessControl?.revision,
       JSON.stringify(user?.accessControl?.effective),
       path,

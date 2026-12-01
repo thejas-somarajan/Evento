@@ -63,6 +63,7 @@ export function Login() {
                 ...value.user,
                 accessControl: value.accessControl,
                 employeeAccessV2: value.features?.employeeAccessV2 === true,
+                employeeAccessV3: value.features?.employeeAccessV3 === true,
               });
               client.setQueryData(["session"], value);
               router.replace(destination(value));
@@ -283,6 +284,7 @@ export function PasswordForm({ forced = false }: { forced?: boolean }) {
           ...session.user,
           accessControl: session.accessControl,
           employeeAccessV2: session.features?.employeeAccessV2 === true,
+          employeeAccessV3: session.features?.employeeAccessV3 === true,
         });
         client.setQueryData(["session"], session);
         if (forced) router.replace(destination(session));

@@ -29,6 +29,7 @@ import {
   eligible,
   overrideStatus,
   permissionsFor,
+  permissionVersion,
   supportsDelegation,
   supportsAccess,
   validateOverrides,
@@ -74,13 +75,18 @@ export function ManageAccess({ employee }: { employee: Person }) {
   const me = useMe();
   const supported = me?.role === "owner" && supportsAccess(me);
   const v2 = supportsDelegation(me);
-  const registry = permissionsFor(v2);
-  const policyEmployee = { ...employee, employeeAccessV2: v2 };
+  const version = permissionVersion(me);
+  const registry = permissionsFor(version);
+  const policyEmployee = {
+    ...employee,
+    employeeAccessV2: v2,
+    employeeAccessV3: version === 3,
+  };
   const remembered = useRef<{
     key: string;
     document: PermissionDocument;
   } | null>(null);
-  const identity = `${employee.id}:${v2}`;
+  const identity = `${employee.id}:${version}`;
   if (remembered.current?.key !== identity) remembered.current = null;
   const catalog = useApi<PermissionCatalog>(
     "/permissions/catalog",
@@ -112,7 +118,7 @@ export function ManageAccess({ employee }: { employee: Person }) {
   const data = catalog.data;
   const matches =
     !!data &&
-    data.version === (v2 ? 2 : 1) &&
+    data.version === version &&
     Array.isArray(data.permissions) &&
     data.permissions.every((p) => p && typeof p.key === "string") &&
     new Set(data.permissions.map((p) => p.key)).size ===
@@ -173,7 +179,7 @@ export function ManageAccess({ employee }: { employee: Person }) {
                     source: "validation",
                     method: "GET",
                     issues: [
-                      `Expected catalog v${v2 ? 2 : 1}; received ${data?.version ?? "no version"}.`,
+                      `Expected catalog v${version}; received ${data?.version ?? "no version"}.`,
                       "Check known permission keys, grant recipients and dependencies against the frontend registry.",
                     ],
                   },
@@ -208,7 +214,7 @@ export function ManageAccess({ employee }: { employee: Person }) {
             ...responseDiagnostics(data),
             source: "validation",
             issues: [
-              `Expected permission catalog version ${v2 ? 2 : 1}; received ${data?.version ?? "no version"}.`,
+              `Expected permission catalog version ${version}; received ${data?.version ?? "no version"}.`,
               "Known permissions, grant recipients and dependencies must match the frontend registry.",
             ],
           },
@@ -227,6 +233,7 @@ export function ManageAccess({ employee }: { employee: Person }) {
       key={identity}
       employee={employee}
       v2={v2}
+      version={version}
       initial={remembered.current.document}
       loadError={loadError}
       retryRead={retryRead}
@@ -250,6 +257,7 @@ export function ManageAccess({ employee }: { employee: Person }) {
 function AccessEditor({
   employee: person,
   v2,
+  version,
   initial,
   reload,
   loadError,
@@ -259,11 +267,16 @@ function AccessEditor({
   loadError: unknown;
   retryRead: () => Promise<void>;
   v2: boolean;
+  version: 1 | 2 | 3;
   initial: PermissionDocument;
   reload: () => Promise<PermissionDocument>;
 }) {
-  const employee = { ...person, employeeAccessV2: v2 };
-  const registry = permissionsFor(v2);
+  const employee = {
+    ...person,
+    employeeAccessV2: v2,
+    employeeAccessV3: version === 3,
+  };
+  const registry = permissionsFor(version);
   const [confirmation, setConfirmation] = useState<{
     draft: PermissionOverride[];
     labels: string[];
@@ -319,9 +332,11 @@ function AccessEditor({
       <p className="text-sm text-muted">
         Choose what {accountDisplayName(employee.name)} can use. Dates and times
         are in IST. Timed access switches off when it ends. Role defaults are
-        the starting configuration, not a limit on owner grants. Company-wide
-        bookings require their own explicit permission; stock access covers the
-        company catalog.
+        the starting configuration.{" "}
+        {version === 3
+          ? "Permanent workers receive company operations by default. Company finances and full payroll remain owner-only; managers have separate payment approval permissions."
+          : "Owner grants can expand role defaults. Company-wide bookings require their own explicit permission."}{" "}
+        Stock access covers the company catalog.
       </p>
       {employee.status !== "active" && (
         <ErrorBox>

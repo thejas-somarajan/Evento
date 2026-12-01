@@ -1,8 +1,15 @@
+import { supportsWorkerPolicy, type AccessUser } from "./permissions";
 import type { Alert } from "./api/types";
 import { validMonth } from "./time";
 
-export function alertHref(alert: Alert) {
+export function alertHref(alert: Alert, user?: AccessUser) {
   const target = alert.target;
+  if (
+    supportsWorkerPolicy(user) &&
+    user?.role === "manager" &&
+    ["salary_advances", "temp_expenses"].includes(target.type)
+  )
+    return "/approvals";
   const id = encodeURIComponent(target.id || "");
   switch (target.type) {
     case "stock_item":

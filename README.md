@@ -1,6 +1,6 @@
 # Golden Leaf
 
-Golden Leaf is an event-management frontend, integrated with the Contract v1.2 staging API. It uses real HttpOnly-cookie sessions and backend data. There is no offline demo database.
+Golden Leaf is an event-management frontend integrated with the staging API, including its published v3 employee policy and pricing/invoice contract captured on 1 December 2026. It uses real HttpOnly-cookie sessions and backend data. There is no offline demo database.
 
 ```bash
 npm ci
@@ -32,7 +32,7 @@ For a real, read-only staging browser smoke, start the app on localhost:3000, se
 
 The API URL is configured with `NEXT_PUBLIC_API_BASE_URL`; it defaults to the supplied staging endpoint. This is a public address, not a credential. Backend data and sessions are kept out of localStorage. The old `evento-demo-v2` key is removed on startup.
 
-See [the integration guide](Docs/integration-v1.2.md) for endpoint coverage, response conventions, and verified backend fixes. [The OpenAPI snapshot](Docs/openapi-v1.2.json), refreshed on 2026-11-26, is the source for generated TypeScript types, including screen responses and stock shortages. Run `npm run api:generate` after deliberately updating that snapshot. The shortage reader accepts both the current quantity fields and previous staging fields, with optional holder details.
+See [the integration guide](Docs/integration-v1.2.md) for endpoint coverage, response conventions, and verified backend fixes. [The published OpenAPI snapshot](Docs/openapi-published-2026-12-01.json), captured on 2026-12-01, is the source for generated TypeScript types, including pricing/invoices, session flags and personal payroll history. The older [v1.2 baseline](Docs/openapi-v1.2.json) remains historical. Run `npm run api:generate` after deliberately updating the published snapshot. The shortage reader accepts both the current quantity fields and previous staging fields, with optional holder details.
 
 The build uses Next's Webpack path. Plus Jakarta Sans and its OFL license are bundled locally, so builds do not need Google Fonts access.
 
@@ -43,3 +43,21 @@ The [salary-advance integration](Docs/salary-advances-v1.md) follows the publish
 ## Employee access controls
 
 Owners can open **Staff → Manage access** for individual feature switches and timed grants. Controls remain unavailable until the API advertises access-control v1 enforcement and returns a matching catalog. The three permission endpoints and published contract were checked on staging on 2026-11-25; authenticated behavior remains for manual live acceptance testing. See [the backend handoff](Docs/employee-access-v1.md) for permission semantics, rollout requirements, validation, and verification limits.
+
+## Permanent-worker operations policy v3
+
+The frontend supports server-advertised `employeeAccessV3`: permanent-worker event/rental defaults, private personal expenses, owner-only company finances, and a manager Approvals screen. The backend now publishes the v3 session/catalog schema; authenticated policy enforcement and actual flag activation still require acceptance. See [the v3 backend handoff](Docs/employee-access-v3.md), including migration and authenticated acceptance requirements. The bundled proposed OpenAPI is not a verified deployment snapshot. Changes remain local until explicitly pushed.
+
+## Client prices and invoices
+
+`Session.features.invoicingV1` enables stock per-piece prices managed by owners, managers and permanent workers, **Settings → Pricing & invoices** for fixed additional charges and billing details, and an **Invoice** tab in event/rental details for owners and managers. Drafts use server-calculated rates and quantities; issuance locks prices, while each new sharing preview refreshes booking payments. The same authenticated export snapshot supplies WhatsApp text and an actual Golden Leaf PDF, rendered locally with the bundled logo/font. PDF sharing supports native file sharing and download/manual attachment. Permanent workers can add/edit stock prices through a dedicated price-only control even without inventory-edit permission. Additional-charge rates remain owner-controlled. Temporary workers cannot access prices; invoice preparation/sharing remains owner/manager-only, and managers retain no company-account access through this feature.
+
+The backend is external and now publishes the required pricing/invoice operations. Complete [the authenticated acceptance checklist](Docs/invoicing-v1.md) before treating the flag as activated and the feature as live. Generate the complete proposed contract with `node scripts/build-invoicing-handoff.mjs`; it extends the proposed v3 contract without changing the published API snapshot. Browser tests mock the new API and do not verify deployed backend accounting or authorization.
+
+The [original full backend ZIP](output/golden-leaf-backend-handoff.zip) and [original implementation prompt](Docs/golden-leaf-backend-prompt.txt) are retained as historical handoff artifacts. Use the focused follow-up below for remaining work after the API publication. Rebuild the package with `python3 scripts/build-backend-handoff.py`; it includes pricing/invoices, v3 access policy, exact contracts/catalogs, fictitious examples and a verified SHA-256 manifest. Earlier v2/salary ZIPs remain historical.
+
+## Published API integration and backend follow-up
+
+The frontend now uses the actual published API definitions, with strict validation of issued invoice records. Pricing, price types, billing, invoices/exports, v3 access and personal payroll history are wired behind the real server session flags. The frontend does not override absent/disabled flags. Run `npm run check:backend-api -- Docs/backend-api-verification-2026-12-01.json` for read-only contract, signed-out authorization and CORS checks.
+
+Use [the integration status](Docs/backend-integration-status-2026-12-01.md), [focused follow-up ZIP](output/golden-leaf-backend-followup-2026-12-01.zip) and [developer prompt](Docs/golden-leaf-backend-followup-prompt.txt) for the remaining schema/branding corrections and authenticated rollout verification. Rebuild it with `python3 scripts/build-backend-followup.py`. The original full handoff ZIP is retained; do not ask to rebuild the already published endpoints solely because authenticated checks remain pending.

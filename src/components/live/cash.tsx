@@ -1,6 +1,11 @@
 "use client";
 import { accountDisplayName } from "@/lib/branding";
-import { canOperate, companyBookings } from "@/lib/permissions";
+import {
+  canOperate,
+  companyBookings,
+  companyFinance,
+  supportsWorkerPolicy,
+} from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import { UserInputError } from "@/lib/errors";
 import { CalendarDays } from "lucide-react";
@@ -42,9 +47,11 @@ import { FilePicker, PrivateImage } from "./media";
 export function CashPanel({
   bookingId,
   detail,
+  personal = false,
 }: {
   bookingId?: string;
   detail?: BookingDetail;
+  personal?: boolean;
 }) {
   const me = useMe();
   const visible = usePermission("cash.view");
@@ -54,16 +61,23 @@ export function CashPanel({
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [create, setCreate] = useState<"request" | "issue" | null>(null);
-  const canIssue = canOperate(me, "cash.issue");
+  const canIssue =
+    canOperate(me, "cash.issue") && !(supportsWorkerPolicy(me) && personal);
   const q = usePages<Schema<"TempExpense">>(
     "/temp-expenses",
-    { bookingId, status, historyMonth: month, q: search },
+    {
+      bookingId,
+      status,
+      historyMonth: month,
+      q: search,
+      ...(supportsWorkerPolicy(me) && personal ? { workerId: me?.id } : {}),
+    },
     allowed,
   );
   const summary = useApi<Schema<"CashSummary">>(
     "/temp-expenses/summary",
     { bookingId },
-    allowed,
+    allowed && (!supportsWorkerPolicy(me) || me?.role === "owner"),
   );
   if (!visible) return null;
   if (!allowed) return <NotAllowed />;
@@ -94,15 +108,18 @@ export function CashPanel({
         }
       >
         <div className="space-y-3 p-4">
-          <State query={summary}>
-            {summary.data && (
-              <p className="text-sm">
-                Across all months: {summary.data.pendingCount} requests ·{" "}
-                {summary.data.reviewCount} awaiting review ·{" "}
-                {inr(summary.data.awaitingSettlementPaise)} awaiting settlement
-              </p>
-            )}
-          </State>
+          {(!supportsWorkerPolicy(me) || me?.role === "owner") && (
+            <State query={summary}>
+              {summary.data && (
+                <p className="text-sm">
+                  Across all months: {summary.data.pendingCount} requests ·{" "}
+                  {summary.data.reviewCount} awaiting review ·{" "}
+                  {inr(summary.data.awaitingSettlementPaise)} awaiting
+                  settlement
+                </p>
+              )}
+            </State>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Status">
               <Select
@@ -207,7 +224,8 @@ function CreateCash({
   requesting: boolean;
   onDone: () => void;
 }) {
-  const permanent = requesting;
+  const me = useMe();
+  const permanent = requesting && !companyBookings(me);
   const choices = usePages<Booking | { booking: WorkerBooking }>(
     permanent ? "/me/assignments" : "/bookings",
     permanent ? {} : { status: "confirmed" },

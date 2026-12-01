@@ -242,6 +242,145 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/pricing/stock-items/{itemId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get client per-piece price for a stock item */
+    get: operations["getStockClientPrice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update or clear client per-piece price for a stock item */
+    patch: operations["updateStockClientPrice"];
+    trace?: never;
+  };
+  "/pricing/price-types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List additional-charge price types */
+    get: operations["listInvoicePriceTypes"];
+    put?: never;
+    /** Create a new additional-charge price type (Owner only) */
+    post: operations["createInvoicePriceType"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/pricing/price-types/{priceTypeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update or retire an additional-charge price type (Owner only) */
+    patch: operations["updateInvoicePriceType"];
+    trace?: never;
+  };
+  "/pricing/billing-profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get owner billing profile (Owner only) */
+    get: operations["getInvoiceBillingProfile"];
+    /** Update owner billing profile (Owner only) */
+    put: operations["updateInvoiceBillingProfile"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get client invoices, active draft, and history for a booking */
+    get: operations["getBookingClientInvoices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/invoices/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Prepare or refresh client invoice draft preview */
+    put: operations["previewClientInvoice"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/invoices/draft/issue": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Issue client invoice atomically with sequential GL-YYYY-000001 number */
+    post: operations["issueClientInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/invoices/{invoiceId}/exports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create authenticated immutable export snapshot with current booking payments */
+    post: operations["exportClientInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/me/payroll": {
     parameters: {
       query?: never;
@@ -2037,6 +2176,60 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bookings/form-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Minimal booking form configuration; requires bookings.create or bookings.edit and employeeAccessV2 */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Only slot times and timezone; never company settings */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["BookingFormOptionsResponse"];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -5523,44 +5716,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/bookings/form-options": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Minimal booking form configuration; requires bookings.create or bookings.edit and employeeAccessV2 */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Only slot times and timezone; never company settings */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              data: components["schemas"]["BookingFormOptions"];
-            };
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5611,12 +5766,10 @@ export interface components {
       audience: "office" | "staff" | "permanent";
       dependencies: string[];
       officeOnly: boolean;
-      /** @description Required for catalog v2. audience describes defaults only; officeOnly is legacy metadata. */
       grantableTo?: ("manager" | "permanent_worker" | "temporary_worker")[];
     };
     PermissionCatalog: {
-      /** @enum {number} */
-      version: 1 | 2;
+      version: 1 | 2 | 3;
       permissions: components["schemas"]["PermissionDefinition"][];
     };
     PermissionCatalogResponse: {
@@ -5650,6 +5803,160 @@ export interface components {
       revision: string;
       overrides: components["schemas"]["PermissionOverride"][];
     };
+    StockClientPrice: {
+      stockItemId: string;
+      unitPricePaise: number | null;
+      revision: string;
+    };
+    StockClientPriceEnvelope: {
+      data: components["schemas"]["StockClientPrice"];
+    };
+    StockClientPricePatch: {
+      unitPricePaise: number | null;
+      revision: string;
+    };
+    InvoicePriceType: {
+      id: string;
+      name: string;
+      unitLabel: string;
+      unitPricePaise: number;
+      active: boolean;
+      revision: string;
+    };
+    InvoicePriceTypesEnvelope: {
+      data: components["schemas"]["InvoicePriceType"][];
+      nextCursor: string | null;
+    };
+    InvoicePriceTypeEnvelope: {
+      data: components["schemas"]["InvoicePriceType"];
+    };
+    CreateInvoicePriceTypeRequest: {
+      name: string;
+      unitLabel: string;
+      unitPricePaise: number;
+    };
+    PatchInvoicePriceTypeRequest: {
+      name?: string;
+      unitLabel?: string;
+      unitPricePaise?: number;
+      active?: boolean;
+      revision: string;
+    };
+    InvoiceBillingProfile: {
+      /** @enum {string} */
+      businessName: "Golden Leaf";
+      address: string;
+      phone: string;
+      email: string;
+      paymentInstructions: string;
+      terms: string;
+      revision: string;
+    };
+    InvoiceBillingProfileEnvelope: {
+      data: components["schemas"]["InvoiceBillingProfile"];
+    };
+    InvoiceChargeSelection: {
+      priceTypeId: string;
+      quantity: number;
+    };
+    InvoiceLine: {
+      /** @enum {string} */
+      kind: "stock" | "additional";
+      sourceId: string;
+      description: string;
+      quantity: number;
+      unitLabel: string;
+      unitPricePaise: number | null;
+      amountPaise: number | null;
+    };
+    ClientInvoiceDraft: {
+      revision: string;
+      bookingId: string;
+      replacesInvoiceId: string | null;
+      additionalCharges: components["schemas"]["InvoiceChargeSelection"][];
+      lines: components["schemas"]["InvoiceLine"][];
+      totalPaise: number | null;
+      issues: string[];
+    } | null;
+    ClientInvoiceSummary: {
+      id: string;
+      number: string;
+      /** @enum {string} */
+      status: "issued" | "superseded";
+      /** Format: date-time */
+      issuedAt: string;
+      totalPaise: number;
+      replacesInvoiceId: string | null;
+    } | null;
+    BookingClientInvoices: {
+      draft: components["schemas"]["ClientInvoiceDraft"];
+      current: components["schemas"]["ClientInvoiceSummary"];
+      history: components["schemas"]["ClientInvoiceSummary"][];
+      allocationChanged: boolean;
+    };
+    BookingClientInvoicesEnvelope: {
+      data: components["schemas"]["BookingClientInvoices"];
+    };
+    ClientInvoiceDraftEnvelope: {
+      data: components["schemas"]["ClientInvoiceDraft"];
+    };
+    ClientInvoiceDraftInput: {
+      bookingId: string;
+      revision: string | null;
+      replacesInvoiceId: string | null;
+      additionalCharges: components["schemas"]["InvoiceChargeSelection"][];
+    };
+    ClientInvoiceEnvelope: {
+      data: components["schemas"]["ClientInvoiceSummary"];
+    };
+    ClientInvoiceIssueInput: {
+      bookingId: string;
+      revision: string;
+    };
+    ClientInvoiceExportCustomer: {
+      name: string;
+      phone: string;
+    };
+    ClientInvoiceExportBooking: {
+      id: string;
+      title: string;
+      /** @enum {string} */
+      type: "event" | "rental";
+      /** Format: date-time */
+      startAt: string;
+      /** Format: date-time */
+      endAt: string;
+      venue: string;
+    };
+    IssuedInvoiceLine: {
+      /** @enum {string} */
+      kind: "stock" | "additional";
+      sourceId: string;
+      description: string;
+      quantity: number;
+      unitLabel: string;
+      unitPricePaise: number;
+      amountPaise: number;
+    };
+    ClientInvoiceExportPayments: {
+      paidPaise: number;
+      balancePaise: number;
+      excessPaise: number;
+      /** Format: date-time */
+      asOf: string;
+    };
+    ClientInvoiceExport: {
+      exportId: string;
+      invoice: components["schemas"]["ClientInvoiceSummary"];
+      seller: components["schemas"]["InvoiceBillingProfile"];
+      customer: components["schemas"]["ClientInvoiceExportCustomer"];
+      booking: components["schemas"]["ClientInvoiceExportBooking"];
+      lines: components["schemas"]["IssuedInvoiceLine"][];
+      payments: components["schemas"]["ClientInvoiceExportPayments"];
+    };
+    ClientInvoiceExportEnvelope: {
+      data: components["schemas"]["ClientInvoiceExport"];
+    };
     PermanentPay: {
       userId: string;
       name: string;
@@ -5665,6 +5972,16 @@ export interface components {
       dueDate: string;
       reminderDate: string;
       canRequestAdvance: boolean;
+      payments?: {
+        id: string;
+        entryDate: string;
+        /** @enum {string} */
+        category: "salary" | "staff_advance";
+        amountPaise: number;
+        /** @enum {string} */
+        paymentMethod?: "cash" | "bank_transfer";
+        reference?: string;
+      }[];
     };
     MyPayrollResponse: {
       data: components["schemas"]["MyPayroll"];
@@ -5749,8 +6066,9 @@ export interface components {
     };
     SessionFeatures: {
       salaryAdvancesV1?: boolean;
-      /** @description Permission catalog v2, explicit company booking scope and delegated permanent-worker operations are fully enforced. */
       employeeAccessV2?: boolean;
+      employeeAccessV3?: boolean;
+      invoicingV1?: boolean;
     };
     Session: {
       user: components["schemas"]["SessionUser"];
@@ -5938,6 +6256,7 @@ export interface components {
       lowStockThreshold: number;
       openingQty?: number;
       photoIds?: string[];
+      unitPricePaise?: number | null;
     };
     PatchStockItemRequest: {
       name?: string;
@@ -5945,6 +6264,8 @@ export interface components {
       unit?: string;
       lowStockThreshold?: number;
       active?: boolean;
+      unitPricePaise?: number | null;
+      priceRevision?: string;
     };
     StockItemPhotosRequest: {
       photoIds: string[];
@@ -6080,6 +6401,14 @@ export interface components {
        * @enum {string}
        */
       status: "tentative" | "confirmed";
+    };
+    BookingFormOptions: {
+      /** @enum {string} */
+      timeZone: "Asia/Kolkata";
+      slots: components["schemas"]["SlotsConfig"];
+    };
+    BookingFormOptionsResponse: {
+      data: components["schemas"]["BookingFormOptions"];
     };
     WorkerBooking: {
       id: string;
@@ -7081,11 +7410,6 @@ export interface components {
       data: components["schemas"]["VehicleFuelReportRow"][];
       nextCursor: string | null;
     };
-    BookingFormOptions: {
-      /** @enum {string} */
-      timeZone: "Asia/Kolkata";
-      slots: components["schemas"]["SlotsConfig"];
-    };
   };
   responses: never;
   parameters: never;
@@ -7095,6 +7419,627 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getStockClientPrice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Stock client price details */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockClientPriceEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateStockClientPrice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["StockClientPricePatch"];
+      };
+    };
+    responses: {
+      /** @description Updated stock client price details */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockClientPriceEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listInvoicePriceTypes: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated list of price types */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoicePriceTypesEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  createInvoicePriceType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["CreateInvoicePriceTypeRequest"];
+      };
+    };
+    responses: {
+      /** @description Created price type */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoicePriceTypeEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateInvoicePriceType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        priceTypeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchInvoicePriceTypeRequest"];
+      };
+    };
+    responses: {
+      /** @description Updated price type */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoicePriceTypeEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getInvoiceBillingProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Owner billing profile */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoiceBillingProfileEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateInvoiceBillingProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["InvoiceBillingProfile"];
+      };
+    };
+    responses: {
+      /** @description Updated owner billing profile */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoiceBillingProfileEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Revision conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getBookingClientInvoices: {
+    parameters: {
+      query: {
+        bookingId: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Booking invoice collection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingClientInvoicesEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Booking not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  previewClientInvoice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ClientInvoiceDraftInput"];
+      };
+    };
+    responses: {
+      /** @description Calculated client invoice draft preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientInvoiceDraftEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Booking not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Draft revision conflict or booking status conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  issueClientInvoice: {
+    parameters: {
+      query?: never;
+      header?: {
+        "idempotency-key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ClientInvoiceIssueInput"];
+      };
+    };
+    responses: {
+      /** @description Issued client invoice summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientInvoiceEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Booking or draft not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Draft revision conflict or state conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unpriced items or issues preventing issuance */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  exportClientInvoice: {
+    parameters: {
+      query?: never;
+      header?: {
+        "idempotency-key"?: string;
+      };
+      path: {
+        invoiceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authenticated export snapshot */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientInvoiceExportEnvelope"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invoice not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   getMyPayroll: {
     parameters: {
       query: {

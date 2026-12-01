@@ -1,6 +1,11 @@
 "use client";
 import { accountDisplayName } from "@/lib/branding";
-import { canOperate, companyBookings } from "@/lib/permissions";
+import {
+  canOperate,
+  companyBookings,
+  supportsWorkerPolicy,
+  canReviewPayments,
+} from "@/lib/permissions";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -100,6 +105,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ];
   const nav = [
     ...baseNav,
+    ...(supportsWorkerPolicy(me) && me.role === "manager"
+      ? [
+          ...(canReviewPayments(me)
+            ? [{ href: "/approvals", label: "Approvals", icon: ClipboardList }]
+            : []),
+          { href: "/expenses", label: "Expenses", icon: Receipt },
+        ]
+      : []),
     ...(me.role === "manager" &&
     supportsAccess(me) &&
     !can(me, "finance.view") &&
@@ -136,20 +149,29 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ]
       : [
           ...nav.filter((n) =>
-            [
-              "/dashboard",
-              "/calendar",
-              "/rentals",
-              "/accounts",
-              "/expenses",
-            ].includes(n.href),
+            (supportsWorkerPolicy(me) && me.role === "manager"
+              ? ["/dashboard", "/calendar", "/rentals", "/approvals"]
+              : [
+                  "/dashboard",
+                  "/calendar",
+                  "/rentals",
+                  "/accounts",
+                  "/expenses",
+                ]
+            ).includes(n.href),
           ),
           { href: "/more", label: "More", icon: Menu },
         ];
   const active = (href: string) =>
     path === href ||
     path.startsWith(`${href}/`) ||
-    (href === "/more" && isMorePath(path, me)) ||
+    (href === "/more" &&
+      isMorePath(path, me) &&
+      !mobileNav.some(
+        (n) =>
+          n.href !== "/more" &&
+          (path === n.href || path.startsWith(`${n.href}/`)),
+      )) ||
     (path.startsWith("/bookings/") &&
       href ===
         (booking.data?.booking?.type === "rental"

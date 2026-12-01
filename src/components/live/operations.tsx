@@ -73,6 +73,7 @@ import { CategoryIcon, PageHero } from "@/components/Atmosphere";
 import { MySalary } from "./salary";
 import { alertHref } from "@/lib/alerts";
 export function Alerts({ title = "Alerts" }: { title?: string }) {
+  const me = useMe();
   const q = usePages<Alert>("/alerts");
   return (
     <Card title={title} icon={TriangleAlert} hint="Tap one to deal with it.">
@@ -88,7 +89,7 @@ export function Alerts({ title = "Alerts" }: { title?: string }) {
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4"
               >
                 <Link
-                  href={alertHref(a)}
+                  href={alertHref(a, me)}
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-sm font-semibold"
                 >
                   <span

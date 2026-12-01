@@ -1,4 +1,5 @@
-import { canActiveRequest } from "../permissions";
+import { policyResponse, PolicyResponseError } from "./privacy";
+import { canActiveRequest, currentAccessUser } from "../permissions";
 import { validateScreenData } from "./adapters";
 import type { Page, Response, Schema } from "./types";
 import { friendlyApiError, GENERIC_ERROR, UserInputError } from "../errors";
@@ -147,6 +148,7 @@ export async function request<T>(
   } = {},
 ): Promise<T> {
   const method = options.method || "GET";
+  const requestUser = currentAccessUser();
   const annotate = (
     error: ApiError,
     diagnostics: Partial<ApiDiagnostics> = {},
@@ -244,6 +246,23 @@ export async function request<T>(
         ],
       },
     );
+  }
+  if (response.ok && !options.public && !path.startsWith("/auth/")) {
+    try {
+      value = policyResponse(path, value, requestUser);
+    } catch (error) {
+      if (!(error instanceof PolicyResponseError)) throw error;
+      throw annotate(
+        new ApiError(
+          error.kind === "contract" ? 502 : 403,
+          error.kind === "contract" ? "INVALID_RESPONSE" : "PERMISSION_DENIED",
+          error.message,
+          {},
+          metadata.requestId,
+        ),
+        { ...metadata, source: "validation", issues: [error.message] },
+      );
+    }
   }
   if (value && typeof value === "object") {
     responseMetadata.set(value, metadata);

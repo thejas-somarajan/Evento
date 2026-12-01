@@ -1,4 +1,9 @@
-import { canOperate, companyBookings } from "@/lib/permissions";
+import {
+  canOperate,
+  companyBookings,
+  supportsWorkerPolicy,
+  canReviewPayments,
+} from "@/lib/permissions";
 import { routeAllowed, supportsAccess, type AccessUser } from "./permissions";
 import {
   BarChart3,
@@ -71,6 +76,26 @@ export const moreItemsFor = (viewer: Role | AccessUser) => {
   const role = typeof viewer === "string" ? viewer : viewer.role;
   if (typeof viewer !== "string" && supportsAccess(viewer))
     return [
+      ...(role === "manager" && supportsWorkerPolicy(viewer)
+        ? [
+            ...(canReviewPayments(viewer)
+              ? [
+                  {
+                    href: "/approvals",
+                    label: "Approvals",
+                    icon: ClipboardList,
+                    description: "Requests and money handovers",
+                  },
+                ]
+              : []),
+            {
+              href: "/expenses",
+              label: "Expenses",
+              icon: UserRound,
+              description: "Your own expenses and cash",
+            },
+          ]
+        : []),
       ...(role === "worker"
         ? [
             ...(canOperate(viewer, "bookings.create")

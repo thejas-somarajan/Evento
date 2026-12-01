@@ -2,6 +2,7 @@ import type { components, paths } from "../api-schema";
 export type Schema<K extends keyof components["schemas"]> =
   components["schemas"][K];
 export type { paths };
+/** Published backend session flags include employeeAccessV3 and invoicingV1. */
 export type Session = Schema<"Session">;
 export type Person = Schema<"Staff">;
 export type Booking = Schema<"Booking">;

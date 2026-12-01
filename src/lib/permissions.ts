@@ -250,7 +250,9 @@ export const permissionRegistry = [
   ),
 ] as const;
 export type PermissionKey =
-  (typeof permissionRegistry)[number]["key"] | "bookings.company.view";
+  | (typeof permissionRegistry)[number]["key"]
+  | "bookings.company.view"
+  | "salary_advances.manage";
 export type GrantAudience = "manager" | "permanent_worker" | "temporary_worker";
 export type PermissionDefinition = {
   key: string;
@@ -284,13 +286,86 @@ export const permissionRegistryV2: readonly PermissionDefinition[] = [
     grantableTo: ["manager", "permanent_worker"],
   },
 ];
-export const permissionsFor = (v2 = false): readonly PermissionDefinition[] =>
-  v2 ? permissionRegistryV2 : permissionRegistry;
+export const permanentOperations = new Set([
+  "bookings.view",
+  "bookings.company.view",
+  "bookings.create",
+  "bookings.edit",
+  "bookings.status",
+  "bookings.items",
+  "bookings.allocate",
+  "bookings.dispatch",
+  "bookings.return",
+  "stock.view",
+  "staff.view",
+  "staff.assign",
+  "tasks.view",
+  "tasks.manage",
+  "tasks.complete",
+  "galleries.view",
+  "galleries.upload",
+  "galleries.work",
+]);
+export const permissionRegistryV3: readonly PermissionDefinition[] = [
+  ...permissionRegistryV2.map((p) => ({
+    ...p,
+    audience:
+      permanentOperations.has(p.key) && p.audience === "office"
+        ? ("permanent" as const)
+        : p.audience,
+    ...(p.key === "finance.payroll" ? { grantableTo: [] } : {}),
+    ...(["cash.issue", "cash.approve"].includes(p.key)
+      ? { grantableTo: ["manager" as const] }
+      : {}),
+    ...(p.key === "finance.view" ? { label: "View own expense records" } : {}),
+    ...(p.key === "finance.create" ? { label: "Submit expenses" } : {}),
+  })),
+  {
+    key: "salary_advances.manage",
+    label: "Approve and pay salary advances",
+    group: "Cash and Expenses",
+    audience: "office",
+    officeOnly: true,
+    dependencies: [],
+    grantableTo: ["manager"],
+  },
+];
+export const permissionsFor = (
+  version: boolean | number = false,
+): readonly PermissionDefinition[] =>
+  version === 3
+    ? permissionRegistryV3
+    : version === true || version === 2
+      ? permissionRegistryV2
+      : permissionRegistry;
+export const supportsWorkerPolicy = (user?: { employeeAccessV3?: boolean }) =>
+  user?.employeeAccessV3 === true;
+export const permissionVersion = (user?: PermissionEmployee): 1 | 2 | 3 =>
+  supportsWorkerPolicy(user) ? 3 : supportsDelegation(user) ? 2 : 1;
+export const registryFor = (user?: PermissionEmployee) =>
+  permissionsFor(permissionVersion(user));
+export const companyFinance = (user?: AccessUser) =>
+  !!user &&
+  user.status === "active" &&
+  !user.mustChangePassword &&
+  (user.role === "owner" ||
+    (!supportsWorkerPolicy(user) && canOperate(user, "finance.view")));
+export const advancePermission = (user?: AccessUser) =>
+  supportsWorkerPolicy(user) ? "salary_advances.manage" : "finance.payroll";
+export const canReviewPayments = (user?: AccessUser) =>
+  !!user &&
+  (user.role === "owner" || user.role === "manager") &&
+  (canOperate(user, advancePermission(user)) ||
+    canOperate(user, "cash.issue") ||
+    canOperate(user, "cash.approve"));
 export type PermissionEmployee = Pick<AccessUser, "role" | "workerType"> & {
   employeeAccessV2?: boolean;
+  employeeAccessV3?: boolean;
 };
-export const supportsDelegation = (user?: { employeeAccessV2?: boolean }) =>
-  user?.employeeAccessV2 === true;
+export const supportsDelegation = (user?: {
+  employeeAccessV2?: boolean;
+  employeeAccessV3?: boolean;
+}) => user?.employeeAccessV2 === true || supportsWorkerPolicy(user);
 /** Office destinations require an explicit effective grant for delegated workers. */
 export const canOperate = (user: AccessUser | undefined, key: string) =>
   !!user &&
@@ -322,6 +397,8 @@ export type AccessControl = {
 export type AccessUser = Schema<"SessionUser"> & {
   accessControl?: AccessControl;
   employeeAccessV2?: boolean;
+  employeeAccessV3?: boolean;
+  invoicingV1?: boolean;
 };
 export type PermissionDocument = {
   userId: string;
@@ -332,11 +409,12 @@ export type PermissionDocument = {
   serverTime: string;
 };
 export type PermissionCatalog = {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   permissions: PermissionDefinition[];
 };
 let serverOffset = 0;
 let activeUser: AccessUser | undefined;
+export const currentAccessUser = () => activeUser;
 export function setAccessUser(user: AccessUser | undefined) {
   activeUser = user;
   serverOffset = user?.accessControl
@@ -351,7 +429,16 @@ export function supportsAccess(user?: AccessUser) {
 }
 export function baselinePermission(user: PermissionEmployee, key: string) {
   if (user.role === "owner") return true;
-  const p = permissionsFor(supportsDelegation(user)).find((p) => p.key === key);
+  if (supportsWorkerPolicy(user)) {
+    if (!eligible(user, key)) return false;
+    if (
+      user.role === "worker" &&
+      user.workerType === "permanent" &&
+      permanentOperations.has(key)
+    )
+      return true;
+  }
+  const p = registryFor(user).find((p) => p.key === key);
   return (
     !!p &&
     (p.audience === "staff" ||
@@ -360,7 +447,7 @@ export function baselinePermission(user: PermissionEmployee, key: string) {
   );
 }
 export function eligible(user: PermissionEmployee, key: string) {
-  const p = permissionsFor(supportsDelegation(user)).find((p) => p.key === key);
+  const p = registryFor(user).find((p) => p.key === key);
   if (!p || user.role === "owner") return false;
   if (supportsDelegation(user)) {
     const target =
@@ -393,7 +480,9 @@ export function can(
   if (!user || user.status !== "active" || user.mustChangePassword)
     return false;
   if (user.role === "owner") return true;
+  if (supportsWorkerPolicy(user) && !supportsAccess(user)) return false;
   if (!supportsAccess(user)) return legacy ?? baselinePermission(user, key);
+  if (supportsWorkerPolicy(user) && key === "finance.payroll") return false;
   const access = user.accessControl!;
   if (
     !Number.isFinite(Date.parse(access.serverTime)) ||
@@ -406,8 +495,7 @@ export function can(
     return false;
   seen.add(key);
   return (
-    permissionsFor(supportsDelegation(user)).find((p) => p.key === key)
-      ?.dependencies || []
+    registryFor(user).find((p) => p.key === key)?.dependencies || []
   ).every((dep) => can(user, dep, false, now, new Set(seen)));
 }
 export function overrideStatus(
@@ -430,7 +518,7 @@ export function validateOverrides(
   const errors: string[] = [];
   const keys = new Set<string>();
   const byKey = new Map(overrides.map((o) => [o.key, o]));
-  const registry = permissionsFor(supportsDelegation(user));
+  const registry = registryFor(user);
   for (const o of overrides) {
     const p = registry.find((p) => p.key === o.key);
     if (!p || keys.has(o.key) || !eligible(user, o.key)) {
@@ -479,12 +567,22 @@ export function requestPermission(
   method: string,
   path: string,
   body?: unknown,
+  version: 1 | 2 | 3 = 1,
 ): string | null | undefined {
   const pathname = /^https?:\/\//.test(path)
     ? new URL(path).pathname
     : path.split("?")[0];
   const url = pathname.replace(/^\/api\/v1/, "");
   const read = method === "GET";
+  if (version === 3) {
+    if (
+      /^\/(accounts|payroll|reports)(?:\/|$)/.test(url) ||
+      /\/accounts$|\/damage-payments$/.test(url) ||
+      url === "/temp-expenses/summary"
+    )
+      return null;
+    if (/^\/salary-advances(?:\/|$)/.test(url)) return "salary_advances.manage";
+  }
   if (url.startsWith("/auth/") || url.startsWith("/public/")) return undefined;
   if (
     url === "/permissions/catalog" ||
@@ -618,6 +716,29 @@ export function canRequest(
   const url = (
     /^https?:\/\//.test(path) ? new URL(path).pathname : path.split("?")[0]
   ).replace(/^\/api\/v1/, "");
+  // Client invoices are a role-bound exception, never delegated company finance access.
+  if (/^\/pricing\/stock-items\/[^/]+$/.test(url))
+    return (
+      canMaintainStockPrices(user) && (method === "GET" || method === "PATCH")
+    );
+  if (/^\/(pricing|invoices)(?:\/|$)/.test(url)) {
+    if (!canInvoice(user)) return false;
+    if (url.startsWith("/pricing/"))
+      return (
+        user?.role === "owner" ||
+        (method === "GET" && !url.startsWith("/pricing/billing-profile"))
+      );
+    return true;
+  }
+  if (
+    method !== "GET" &&
+    /^\/stock\/items(?:\/[^/]+)?$/.test(url) &&
+    body &&
+    typeof body === "object" &&
+    "unitPricePaise" in body &&
+    !canMaintainStockPrices(user)
+  )
+    return false;
   // Own salary is a permanent-worker benefit, independent of office finance access.
   if (url === "/me/payroll" || /^\/me\/salary-advances(?:\/|$)/.test(url))
     return (
@@ -627,13 +748,65 @@ export function canRequest(
       user.status === "active" &&
       !user.mustChangePassword
     );
-  if (!supportsAccess(user)) return true;
+  if (supportsWorkerPolicy(user) && user?.role !== "owner") {
+    if (
+      /^\/(accounts|payroll|reports)(?:\/|$)/.test(url) ||
+      /\/accounts$|\/damage-payments$/.test(url) ||
+      url === "/temp-expenses/summary"
+    )
+      return false;
+    if (/^\/salary-advances(?:\/|$)/.test(url))
+      return can(user, "salary_advances.manage");
+    if (url.startsWith("/ledger")) {
+      const query = new URL(path, "https://local.invalid").searchParams;
+      if (
+        method === "GET" &&
+        (["createdBy", "userId", "staffUserId"].some(
+          (key) => query.has(key) && query.get(key) !== user?.id,
+        ) ||
+          (query.has("type") && query.get("type") !== "expense") ||
+          (query.has("category") &&
+            !["petrol", "event_expense", "other"].includes(
+              query.get("category")!,
+            )))
+      )
+        return false;
+      const b = body as
+        | {
+            type?: string;
+            category?: string;
+            staffUserId?: string;
+            userId?: string;
+            createdBy?: string;
+          }
+        | undefined;
+      if (
+        method !== "GET" &&
+        ((method === "POST" &&
+          url === "/ledger/entries" &&
+          b?.type !== "expense") ||
+          (b?.type && b.type !== "expense") ||
+          b?.staffUserId ||
+          b?.userId ||
+          b?.createdBy ||
+          (b?.category &&
+            !["petrol", "event_expense", "other"].includes(b.category)))
+      )
+        return false;
+    }
+  }
+  if (!supportsAccess(user))
+    return (
+      !supportsWorkerPolicy(user) ||
+      url.startsWith("/auth/") ||
+      url.startsWith("/public/")
+    );
   if (url === "/bookings/form-options")
     return (
       supportsDelegation(user) &&
       (can(user, "bookings.create") || can(user, "bookings.edit"))
     );
-  const key = requestPermission(method, path, body);
+  const key = requestPermission(method, path, body, permissionVersion(user));
   return (
     key === undefined ||
     (key === null
@@ -648,8 +821,33 @@ export const canActiveRequest = (
   path: string,
   body?: unknown,
 ) => canRequest(activeUser, method, path, body);
+export function canInvoice(user: AccessUser | undefined) {
+  return (
+    !!user &&
+    user.invoicingV1 === true &&
+    user.status === "active" &&
+    !user.mustChangePassword &&
+    (user.role === "owner" || user.role === "manager")
+  );
+}
+/** Stock client rates are operational data; this does not grant invoice or catalog access. */
+export function canMaintainStockPrices(user: AccessUser | undefined) {
+  return (
+    !!user &&
+    user.invoicingV1 === true &&
+    user.status === "active" &&
+    !user.mustChangePassword &&
+    (user.role === "owner" ||
+      user.role === "manager" ||
+      (user.role === "worker" && user.workerType === "permanent"))
+  );
+}
 export function routeAllowed(user: AccessUser, path: string) {
   path = path.split("?")[0];
+  if (supportsWorkerPolicy(user)) {
+    if (/^\/accounts(?:\/|$)/.test(path)) return user.role === "owner";
+    if (path === "/approvals") return canReviewPayments(user);
+  }
   if (!supportsAccess(user)) return true;
   if (/^\/(reports|settings)(\/|$)/.test(path)) return user.role === "owner";
   if (/^\/(me|today|schedule|dashboard|more)$/.test(path)) return true;

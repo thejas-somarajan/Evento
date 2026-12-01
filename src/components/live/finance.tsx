@@ -1,6 +1,10 @@
 "use client";
 import { accountDisplayName } from "@/lib/branding";
-import { canOperate } from "@/lib/permissions";
+import {
+  companyFinance,
+  supportsWorkerPolicy,
+  canOperate,
+} from "@/lib/permissions";
 import { can, supportsAccess } from "@/lib/permissions";
 import { usePermission } from "@/components/AccessContext";
 import Link from "next/link";
@@ -93,7 +97,7 @@ function AccountsDashboard() {
     validMonth(initial) ? initial : istYmd().slice(0, 7),
   );
   const [add, setAdd] = useState<"income" | "expense" | null>(null);
-  if (!canOperate(me, "finance.view")) return <NotAllowed />;
+  if (!companyFinance(me)) return <NotAllowed />;
   return (
     <>
       <PageTitle
@@ -180,7 +184,7 @@ function AccountsSection({ section }: { section: keyof typeof sectionTitles }) {
   const [month, setMonth] = useState(
     validMonth(initial) ? initial : istYmd().slice(0, 7),
   );
-  if (!canOperate(me, "finance.view")) return <NotAllowed />;
+  if (!companyFinance(me)) return <NotAllowed />;
   const cash = section === "temp-expenses";
   return (
     <>
@@ -241,7 +245,7 @@ function AccountsSection({ section }: { section: keyof typeof sectionTitles }) {
           />
         </>
       ) : cash ? (
-        <CashPanel />
+        <CashPanel personal />
       ) : (
         <Vehicles />
       )}
@@ -634,7 +638,7 @@ export function ExpensesPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageTitle title="My expenses" />
-      <CashPanel />
+      <CashPanel personal />
       <div className="grid grid-cols-2 gap-2">
         <Button permission="finance.create" onClick={() => setLog("petrol")}>
           Log petrol
@@ -668,10 +672,14 @@ export function ExpensesPage() {
   );
 }
 export function BookingMoney({ booking }: { booking: Booking }) {
+  const me = useMe();
   const [add, setAdd] = useState<"income" | "expense" | null>(null);
   const q = useApi<Schema<"BookingAccounts">>(
     `/bookings/${booking.id}/accounts`,
+    {},
+    companyFinance(me),
   );
+  if (!companyFinance(me)) return <NotAllowed />;
   return (
     <div className="space-y-4">
       <State query={q}>
@@ -752,14 +760,18 @@ export function LedgerList({
 }) {
   const me = useMe();
   const [period, setPeriod] = useState<string>();
-  const [type, setType] = useState(monthFilter ? "income" : "");
+  const ownOnly = supportsWorkerPolicy(me) && me?.role !== "owner";
+  const [type, setType] = useState(
+    ownOnly ? "expense" : monthFilter ? "income" : "",
+  );
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const q = usePages<LedgerEntry>("/ledger/entries", {
     month: period ?? month,
     bookingId,
-    type,
+    type: ownOnly ? "expense" : type,
     category,
+    ...(ownOnly ? { createdBy: me?.id } : {}),
     q: search,
   });
   const [edit, setEdit] = useState<LedgerEntry | null>(null);
@@ -772,11 +784,15 @@ export function LedgerList({
       <div className="space-y-3 p-4">
         <div className="grid gap-2 sm:grid-cols-2">
           <Tabs
-            tabs={[
-              { id: "income", label: "Income" },
-              { id: "expense", label: "Expenses" },
-              { id: "", label: "All" },
-            ]}
+            tabs={
+              ownOnly
+                ? [{ id: "expense", label: "Expenses" }]
+                : [
+                    { id: "income", label: "Income" },
+                    { id: "expense", label: "Expenses" },
+                    { id: "", label: "All" },
+                  ]
+            }
             active={type}
             onChange={(v) => {
               setType(v);
@@ -797,14 +813,17 @@ export function LedgerList({
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">All categories</option>
-            {[
-              ...incomeCategories,
-              ...expenseCategories,
-              "salary",
-              "temp_wage",
-              "staff_advance",
-              "temp_expense",
-            ].map((c) => (
+            {(ownOnly
+              ? ["petrol", "event_expense", "other"]
+              : [
+                  ...incomeCategories,
+                  ...expenseCategories,
+                  "salary",
+                  "temp_wage",
+                  "staff_advance",
+                  "temp_expense",
+                ]
+            ).map((c) => (
               <option key={c} value={c}>
                 {label(c)}
               </option>
@@ -983,6 +1002,7 @@ export function LedgerForm({
 }) {
   const me = useMe();
   const a = useWrite();
+  const ownOnly = supportsWorkerPolicy(me) && me?.role !== "owner";
   const allowed =
     categories ||
     (type === "income"
@@ -1027,6 +1047,13 @@ export function LedgerForm({
     "damage_payment",
     "event_expense",
   ].includes(category);
+  if (
+    ownOnly &&
+    (type !== "expense" ||
+      staffUserId ||
+      allowed.some((c) => !["petrol", "event_expense", "other"].includes(c)))
+  )
+    return <NotAllowed />;
   return (
     <Form
       permission={staffUserId ? "finance.payroll" : "finance.create"}

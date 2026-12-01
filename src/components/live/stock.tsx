@@ -1,6 +1,8 @@
 "use client";
 import { UserInputError } from "@/lib/errors";
-import { can } from "@/lib/permissions";
+import { can, canMaintainStockPrices } from "@/lib/permissions";
+import { pricePaise, type StockPrice } from "@/lib/invoices";
+import { inr } from "@/lib/format";
 import { usePermission } from "@/components/AccessContext";
 import { features } from "@/lib/features";
 import Link from "next/link";
@@ -243,9 +245,17 @@ export function StockPage() {
 }
 function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
   const a = useWrite();
+  const me = useMe();
+  const stockPricing = canMaintainStockPrices(me);
+  const price = useApi<StockPrice>(
+    `/pricing/stock-items/${item?.id || "new"}`,
+    {},
+    stockPricing && !!item,
+  );
   const [files, setFiles] = useState<SelectedImage[]>([]);
   return (
     <Form
+      submitDisabled={stockPricing && !!item && (!price.data || price.isError)}
       permission={item ? "stock.edit" : "stock.create"}
       onSubmit={async (data) => {
         const unit = text(data, "unit");
@@ -260,6 +270,12 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
           category: text(data, "category"),
           unit,
           lowStockThreshold: num(data, "lowStockThreshold"),
+          ...(stockPricing
+            ? {
+                unitPricePaise: pricePaise(text(data, "unitPrice"), true),
+                ...(item ? { priceRevision: price.data!.revision } : {}),
+              }
+            : {}),
           ...(item
             ? {}
             : {
@@ -340,6 +356,30 @@ function ItemForm({ item, onDone }: { item?: StockItem; onDone: () => void }) {
             : []),
         ]}
       />
+      {stockPricing && (!item || price.data) && (
+        <FormFields
+          key={price.data?.revision || "new-price"}
+          fields={[
+            {
+              name: "unitPrice",
+              label: "Price per piece (₹)",
+              type: "number",
+              min: 0,
+              step: 0.01,
+              value:
+                price.data?.unitPricePaise == null
+                  ? ""
+                  : price.data.unitPricePaise / 100,
+              hint: "Client price charged once per booking. Leave blank for Not priced; enter 0 for free.",
+            },
+          ]}
+        />
+      )}
+      {stockPricing && !!item && (
+        <State query={price}>
+          <span />
+        </State>
+      )}
       {!item && <FilePicker multiple value={files} onChange={setFiles} />}
     </Form>
   );
@@ -416,6 +456,7 @@ export function StockDetailPage({
             </div>
           </Card>
           <StockPhotos item={q.data} />
+          {canMaintainStockPrices(me) && <StockClientPrice id={id} />}
           {q.data.isSerialised && features.individualStockTracking ? (
             <Units item={q.data} />
           ) : q.data.isSerialised ? (
@@ -437,6 +478,62 @@ export function StockDetailPage({
         </>
       )}
     </State>
+  );
+}
+function StockClientPrice({ id }: { id: string }) {
+  const q = useApi<StockPrice>(`/pricing/stock-items/${id}`);
+  const a = useWrite();
+  const [editing, setEditing] = useState(false);
+  return (
+    <Card title="Client price">
+      <State query={q}>
+        {q.data && (
+          <div className="space-y-3 p-4">
+            <p>
+              {q.data.unitPricePaise === null
+                ? "Not priced"
+                : `${inr(q.data.unitPricePaise)} per piece · once per booking`}
+            </p>
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              {q.data.unitPricePaise === null
+                ? "Add stock price"
+                : "Edit stock price"}
+            </Button>
+          </div>
+        )}
+      </State>
+      {editing && q.data && (
+        <Modal title="Stock price" onClose={() => setEditing(false)}>
+          <Form
+            submit="Save stock price"
+            onSubmit={async (data) => {
+              await a.write("PATCH", `/pricing/stock-items/${id}`, {
+                unitPricePaise: pricePaise(text(data, "unitPrice"), true),
+                revision: q.data!.revision,
+              });
+              setEditing(false);
+            }}
+          >
+            <FormFields
+              fields={[
+                {
+                  name: "unitPrice",
+                  label: "Price per piece (₹)",
+                  type: "number",
+                  min: 0,
+                  step: 0.01,
+                  value:
+                    q.data.unitPricePaise === null
+                      ? ""
+                      : q.data.unitPricePaise / 100,
+                  hint: "Charged once per booking. Leave blank for Not priced; enter 0 for free. Issued invoices keep their original rates.",
+                },
+              ]}
+            />
+          </Form>
+        </Modal>
+      )}
+    </Card>
   );
 }
 function StockPhotos({ item }: { item: StockItem }) {

@@ -7,6 +7,7 @@ export function appearanceForPath(path: string): {
 } {
   const module = path.split("/")[1];
   const labels: Record<string, string> = {
+    approvals: "Payment approvals",
     dashboard: "Your workspace",
     today: "Your day",
     calendar: "Bookings calendar",
@@ -27,7 +28,14 @@ export function appearanceForPath(path: string): {
     more: "Explore",
   };
   return {
-    tone: ["accounts", "expenses", "reports", "galleries", "g"].includes(module)
+    tone: [
+      "approvals",
+      "accounts",
+      "expenses",
+      "reports",
+      "galleries",
+      "g",
+    ].includes(module)
       ? "apricot"
       : [
             "dashboard",

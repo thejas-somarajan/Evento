@@ -1,6 +1,12 @@
 "use client";
+import { PricingSettings } from "./invoices";
+import { canInvoice } from "@/lib/permissions";
 import { accountDisplayName } from "@/lib/branding";
-import { canOperate } from "@/lib/permissions";
+import {
+  companyFinance,
+  supportsWorkerPolicy,
+  canOperate,
+} from "@/lib/permissions";
 import { ManageAccess } from "./access";
 import { useState } from "react";
 import { Users, UserCheck } from "lucide-react";
@@ -47,7 +53,8 @@ export function StaffPage() {
   const pending = usePages<Person>(
     "/staff",
     { status: "pending" },
-    canOperate(me, "staff.view"),
+    canOperate(me, "staff.view") &&
+      (!supportsWorkerPolicy(me) || canOperate(me, "staff.status")),
   );
   const [payments, setPayments] = useState<Person | null>(null);
   const [kind, setKind] = useState("");
@@ -172,11 +179,12 @@ export function StaffPage() {
                         <p className="text-sm text-muted">
                           {user.phone} · {roleLabel(user)}
                         </p>
-                        {user.monthlySalaryPaise !== undefined && (
-                          <p className="text-xs text-muted">
-                            {inr(user.monthlySalaryPaise)}/month
-                          </p>
-                        )}
+                        {companyFinance(me) &&
+                          user.monthlySalaryPaise !== undefined && (
+                            <p className="text-xs text-muted">
+                              {inr(user.monthlySalaryPaise)}/month
+                            </p>
+                          )}
                       </div>
                       <StatusBadge status={user.status} />
                     </div>
@@ -384,12 +392,17 @@ export function SettingsPage() {
           { id: "users", label: "Users" },
           { id: "slots", label: "Slot times & alerts" },
           { id: "roles", label: "Assignment roles" },
+          ...(canInvoice(me)
+            ? [{ id: "pricing", label: "Pricing & invoices" }]
+            : []),
         ]}
       />
       {tab === "users" ? (
         <StaffPage />
       ) : tab === "slots" ? (
         <SettingsForm />
+      ) : tab === "pricing" ? (
+        <PricingSettings />
       ) : (
         <Roles />
       )}

@@ -1,7 +1,7 @@
 import {
   eligible,
   overrideStatus,
-  permissionsFor,
+  registryFor,
   supportsDelegation,
   type PermissionEmployee,
   type AccessUser,
@@ -11,9 +11,7 @@ import {
 
 type Employee = PermissionEmployee;
 const groupPermissions = (user: Employee, group: string) =>
-  permissionsFor(supportsDelegation(user)).filter(
-    (p) => p.group === group && eligible(user, p.key),
-  );
+  registryFor(user).filter((p) => p.group === group && eligible(user, p.key));
 
 /** Header status reflects usable access now, including prerequisite switches. */
 export function permissionGroupState(
@@ -33,9 +31,7 @@ export function permissionGroupState(
   const active = (key: string, seen = new Set<string>()): boolean => {
     if (seen.has(key) || !eligible(user, key) || status(key) !== "On")
       return false;
-    const permission = permissionsFor(supportsDelegation(user)).find(
-      (p) => p.key === key,
-    );
+    const permission = registryFor(user).find((p) => p.key === key);
     return (
       !!permission &&
       permission.dependencies.every((dep) =>
@@ -72,9 +68,8 @@ export function setPermissionGroup(
   );
   const keys = new Set(members);
   function includeDependencies(key: string) {
-    for (const dep of permissionsFor(supportsDelegation(user)).find(
-      (p) => p.key === key,
-    )?.dependencies || []) {
+    for (const dep of registryFor(user).find((p) => p.key === key)
+      ?.dependencies || []) {
       if (keys.has(dep) || !eligible(user, dep)) continue;
       keys.add(dep);
       includeDependencies(dep);
@@ -96,7 +91,7 @@ export function setPermissionGroup(
   }
   return [
     ...overrides.filter((o) => !keys.has(o.key)),
-    ...permissionsFor(supportsDelegation(user))
+    ...registryFor(user)
       .filter((p) => keys.has(p.key))
       .map((p): PermissionOverride => ({
         key: p.key,

@@ -1,6 +1,8 @@
 "use client";
+import { BookingInvoice } from "./invoices";
+import { canInvoice } from "@/lib/permissions";
 import { accountDisplayName } from "@/lib/branding";
-import { companyBookings } from "@/lib/permissions";
+import { companyBookings, companyFinance } from "@/lib/permissions";
 import { can, supportsAccess } from "@/lib/permissions";
 import { UserInputError } from "@/lib/errors";
 import { useOperation } from "@/components/Feedback";
@@ -285,8 +287,15 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
           ? [{ id: "cash", label: "Event cash", icon: Wallet }]
           : []),
       ];
-  const tabs = allTabs.filter(
-    (tab) => !allowedTabs[tab.id] || can(me, allowedTabs[tab.id], true),
+  const tabs = [
+    ...allTabs,
+    ...(canInvoice(me)
+      ? [{ id: "invoice", label: "Invoice", icon: Wallet }]
+      : []),
+  ].filter(
+    (tab) =>
+      (tab.id !== "money" || companyFinance(me)) &&
+      (!allowedTabs[tab.id] || can(me, allowedTabs[tab.id], true)),
   );
 
   const activeTab = tabs.some((t) => t.id === tab)
@@ -352,16 +361,19 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
                     Edit
                   </Button>
                 )}
-                {b.type === "event" && open && me.role !== "worker" && (
-                  <Button
-                    permission="finance.create"
-                    variant="secondary"
-                    onClick={() => setAdvance(true)}
-                  >
-                    <Wallet size={18} />
-                    Record event advance
-                  </Button>
-                )}
+                {b.type === "event" &&
+                  open &&
+                  me.role !== "worker" &&
+                  companyFinance(me) && (
+                    <Button
+                      permission="finance.create"
+                      variant="secondary"
+                      onClick={() => setAdvance(true)}
+                    >
+                      <Wallet size={18} />
+                      Record event advance
+                    </Button>
+                  )}
                 {b.type === "event" &&
                   b.status === "completed" &&
                   c.canManageGallery && (
@@ -591,6 +603,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
       {!temporary && activeTab === "stock" && (
         <AllocationPanel detail={detail} />
       )}
+      {activeTab === "invoice" && <BookingInvoice booking={b} />}
       {activeTab === "staff" && (
         <div className="space-y-4">
           <StaffAssignments detail={detail} />
@@ -604,7 +617,7 @@ function BookingContent({ detail }: { detail: BookingDetail }) {
       {!temporary && activeTab === "my-tasks" && (
         <Tasks detail={detail} view="my" />
       )}
-      {activeTab === "money" && office && (
+      {activeTab === "money" && office && companyFinance(me) && (
         <BookingMoney booking={b as Booking} />
       )}
       {activeTab === "cash" && <CashPanel bookingId={b.id} detail={detail} />}

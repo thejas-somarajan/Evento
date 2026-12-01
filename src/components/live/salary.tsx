@@ -1,6 +1,6 @@
 "use client";
 import { accountDisplayName } from "@/lib/branding";
-import { canOperate } from "@/lib/permissions";
+import { advancePermission, canOperate } from "@/lib/permissions";
 import { useState } from "react";
 import { Wallet } from "lucide-react";
 import { AccountsMonth } from "@/components/AccountFilters";
@@ -68,6 +68,42 @@ export function MySalary() {
                 Salary due {fmtDate(q.data.dueDate)}. Approved requests reduce
                 the remaining salary only after the money is handed over.
               </p>
+              {Array.isArray(q.data.payments) && (
+                <section
+                  aria-label="My salary payment history"
+                  className="space-y-2"
+                >
+                  <h3 className="text-sm font-semibold">My salary payments</h3>
+                  {q.data.payments.length ? (
+                    q.data.payments.map((payment) => (
+                      <div
+                        key={payment.id}
+                        className="rounded-2xl border border-line p-3 text-sm"
+                      >
+                        <p className="font-semibold">
+                          {payment.category === "salary"
+                            ? "Salary payment"
+                            : "Salary advance"}{" "}
+                          · {inr(payment.amountPaise)}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {fmtDate(payment.entryDate)}
+                          {payment.paymentMethod
+                            ? ` · ${payment.paymentMethod === "cash" ? "Cash" : "Bank transfer"}`
+                            : ""}
+                        </p>
+                        {payment.reference && (
+                          <p className="break-words text-xs text-muted">
+                            {payment.reference}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <Empty>No salary payments this month.</Empty>
+                  )}
+                </section>
+              )}
               {q.data.canRequestAdvance && (
                 <Button onClick={() => setRequesting(true)}>
                   Request salary advance
@@ -134,7 +170,7 @@ function AdvanceRequest({
 export function SalaryAdvanceReview() {
   const me = useMe();
   const enabled = useSalaryEnabled();
-  if (!enabled || !canOperate(me, "finance.payroll")) return null;
+  if (!enabled || !canOperate(me, advancePermission(me))) return null;
   return (
     <Card title="Salary advance requests" icon={Wallet}>
       <div id="salary-advance-requests" className="space-y-3 p-4">
@@ -156,6 +192,7 @@ const statusLabels = {
   cancelled: "Cancelled",
 };
 function AdvanceList({ personal = false }: { personal?: boolean }) {
+  const me = useMe();
   const [status, setStatus] = useState(personal ? "" : "outstanding");
   const q = usePages<SalaryAdvance>(
     personal ? "/me/salary-advances" : "/salary-advances",
@@ -217,7 +254,7 @@ function AdvanceList({ personal = false }: { personal?: boolean }) {
                   r.status === "pending" &&
                   r.capabilities.canApprove && (
                     <Button
-                      permission="finance.payroll"
+                      permission={advancePermission(me)}
                       onClick={() => setAction({ request: r, kind: "approve" })}
                     >
                       Approve advance
@@ -227,7 +264,7 @@ function AdvanceList({ personal = false }: { personal?: boolean }) {
                   r.status === "pending" &&
                   r.capabilities.canReject && (
                     <Button
-                      permission="finance.payroll"
+                      permission={advancePermission(me)}
                       variant="danger"
                       onClick={() => setAction({ request: r, kind: "reject" })}
                     >
@@ -238,7 +275,7 @@ function AdvanceList({ personal = false }: { personal?: boolean }) {
                   r.status === "approved" &&
                   r.capabilities.canPay && (
                     <Button
-                      permission="finance.payroll"
+                      permission={advancePermission(me)}
                       onClick={() => setAction({ request: r, kind: "pay" })}
                     >
                       Record money handover
@@ -298,12 +335,13 @@ function AdvanceAction({
   onDone: () => void;
 }) {
   const a = useWrite();
+  const me = useMe();
   const payment = kind === "pay";
   const conflict = a.error instanceof ApiError && a.error.status === 409;
   return (
     <Form
       submitDisabled={conflict}
-      permission={personal ? undefined : "finance.payroll"}
+      permission={personal ? undefined : advancePermission(me)}
       submit={
         payment
           ? "Confirm money handed over"
