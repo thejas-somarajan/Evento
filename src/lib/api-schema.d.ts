@@ -3495,6 +3495,7 @@ export interface paths {
             | "other";
           month?: string;
           bookingId?: string;
+          createdBy?: string;
           q?: string;
           cursor?: string;
           limit?: number;
@@ -3935,7 +3936,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Event cash queue summary totals across all months (O/M all, P own) */
+    /** Event cash queue summary totals across all months (Owner only) */
     get: {
       parameters: {
         query?: {
@@ -4673,7 +4674,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Monthly permanent staff & manager payroll summary (O all salaried; M permanent workers only) */
+    /** Monthly permanent staff & manager payroll summary (Owner only) */
     get: {
       parameters: {
         query: {
@@ -4717,7 +4718,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Temporary worker payout summary (O, M) */
+    /** Temporary worker payout summary (Owner only) */
     get: {
       parameters: {
         query?: {
@@ -4761,7 +4762,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Individual staff payroll card and payment capabilities (O; M eligible workers) */
+    /** Individual staff payroll card and payment capabilities (Owner only) */
     get: {
       parameters: {
         query?: {
@@ -4821,7 +4822,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Payroll payment history for staff member (O; M eligible workers) */
+    /** Payroll payment history for staff member (Owner only) */
     get: {
       parameters: {
         query?: {
@@ -5869,15 +5870,6 @@ export interface components {
       unitPricePaise: number | null;
       amountPaise: number | null;
     };
-    ClientInvoiceDraft: {
-      revision: string;
-      bookingId: string;
-      replacesInvoiceId: string | null;
-      additionalCharges: components["schemas"]["InvoiceChargeSelection"][];
-      lines: components["schemas"]["InvoiceLine"][];
-      totalPaise: number | null;
-      issues: string[];
-    } | null;
     ClientInvoiceSummary: {
       id: string;
       number: string;
@@ -5887,15 +5879,41 @@ export interface components {
       issuedAt: string;
       totalPaise: number;
       replacesInvoiceId: string | null;
-    } | null;
+    };
     BookingClientInvoices: {
-      draft: components["schemas"]["ClientInvoiceDraft"];
-      current: components["schemas"]["ClientInvoiceSummary"];
+      draft: {
+        revision: string;
+        bookingId: string;
+        replacesInvoiceId: string | null;
+        additionalCharges: components["schemas"]["InvoiceChargeSelection"][];
+        lines: components["schemas"]["InvoiceLine"][];
+        totalPaise: number | null;
+        issues: string[];
+      } | null;
+      current: {
+        id: string;
+        number: string;
+        /** @enum {string} */
+        status: "issued" | "superseded";
+        /** Format: date-time */
+        issuedAt: string;
+        totalPaise: number;
+        replacesInvoiceId: string | null;
+      } | null;
       history: components["schemas"]["ClientInvoiceSummary"][];
       allocationChanged: boolean;
     };
     BookingClientInvoicesEnvelope: {
       data: components["schemas"]["BookingClientInvoices"];
+    };
+    ClientInvoiceDraft: {
+      revision: string;
+      bookingId: string;
+      replacesInvoiceId: string | null;
+      additionalCharges: components["schemas"]["InvoiceChargeSelection"][];
+      lines: components["schemas"]["InvoiceLine"][];
+      totalPaise: number | null;
+      issues: string[];
     };
     ClientInvoiceDraftEnvelope: {
       data: components["schemas"]["ClientInvoiceDraft"];

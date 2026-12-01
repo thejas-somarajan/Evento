@@ -3,28 +3,17 @@ import { UserInputError } from "./errors";
 import { inr } from "./format";
 import { whatsappPhoneDigits } from "./bookingWhatsApp";
 
-/** Deployed API snapshot captured on 1 December 2026. */
+/** Published Golden Leaf API v1.3.0; snapshots are validated before caching. */
 export type StockPrice = Schema<"StockClientPrice">;
 export type PriceType = Schema<"InvoicePriceType">;
 export type BillingProfile = Schema<"InvoiceBillingProfile">;
 export type AdditionalCharge = Schema<"InvoiceChargeSelection">;
 export type InvoiceLine = Schema<"InvoiceLine">;
-export type InvoiceDraft = NonNullable<Schema<"ClientInvoiceDraft">>;
-export type InvoiceSummary = NonNullable<Schema<"ClientInvoiceSummary">>;
-// The published summary schema is globally nullable. Keep issued/history records
-// strict while the backend restricts nullability to optional current/draft slots.
-export type BookingInvoices = Omit<
-  Schema<"BookingClientInvoices">,
-  "draft" | "current" | "history"
-> & {
-  draft: InvoiceDraft | null;
-  current: InvoiceSummary | null;
-  history: InvoiceSummary[];
-};
+export type InvoiceDraft = Schema<"ClientInvoiceDraft">;
+export type InvoiceSummary = Schema<"ClientInvoiceSummary">;
+export type BookingInvoices = Schema<"BookingClientInvoices">;
 /** Authenticated, server-calculated export. No ledger or internal-cost fields. */
-export type InvoiceExport = Omit<Schema<"ClientInvoiceExport">, "invoice"> & {
-  invoice: InvoiceSummary;
-};
+export type InvoiceExport = Schema<"ClientInvoiceExport">;
 export const invoiceDate = (value: string) =>
   new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",

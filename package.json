@@ -8,7 +8,7 @@
     "start": "node .next/standalone/server.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit --incremental false",
-    "api:generate": "openapi-typescript Docs/openapi-published-2026-12-01.json -o src/lib/api-schema.d.ts && prettier --write src/lib/api-schema.d.ts",
+    "api:generate": "openapi-typescript Docs/openapi-v1.3.json -o src/lib/api-schema.d.ts && prettier --write src/lib/api-schema.d.ts",
     "test:e2e": "playwright test",
     "test:e2e:production": "PLAYWRIGHT_TEST_PRODUCTION=1 playwright test",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",

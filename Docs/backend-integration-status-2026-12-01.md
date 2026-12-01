@@ -1,5 +1,7 @@
 # Golden Leaf: published API integration and remaining backend work
 
+**Later update:** the confirmed branding/version and nullability corrections below are now published in Golden Leaf API 1.3.0. See `backend-followup-verification-2026-12-01.md` for current evidence. The assessment below is retained as the pre-follow-up record; authenticated acceptance remains unverified.
+
 The frontend now generates its API types from `openapi-published-2026-12-01.json`, captured from the staging `/api/v1/openapi.json`. The backend still labels this contract version 1.2.0. The older `openapi-v1.2.json` remains an unchanged historical baseline; proposed contracts remain design references.
 
 ## Connected in the frontend

@@ -1,6 +1,6 @@
 # Permanent-worker operations and private finances: backend handoff
 
-Status: **frontend integrated with the published v3 session/catalog schema; authenticated policy acceptance pending**. See `backend-integration-status-2026-12-01.md` and the captured `openapi-published-2026-12-01.json`. Published schema support does not certify runtime role enforcement.
+Status: **frontend integrated with the published v3 session/catalog schema; authenticated policy acceptance pending**. See `backend-followup-verification-2026-12-01.md` and the released `openapi-v1.3.json`. Published schema support does not certify runtime role enforcement.
 This repository contains no backend source. Mocked frontend checks cannot certify server authorization.
 
 ## Artifacts and activation

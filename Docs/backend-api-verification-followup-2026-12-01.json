@@ -1,0 +1,449 @@
+{
+  "checkedAt": "2026-12-01T14:32:38.557Z",
+  "base": "https://evento-backend-stage.evento-backend.workers.dev/api/v1",
+  "contractVersion": "1.3.0",
+  "publishedContractSha256": "f74eea3f03dce2ac229067028ecdd3f10d52dfeed9a05e54498aadb5b2d15f1e",
+  "authenticatedFlowTested": false,
+  "operationalWrites": false,
+  "loginAttempted": false,
+  "checks": [
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "GET",
+      "path": "/pricing/stock-items/{itemId}"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/stock-items/{itemId}"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "GET",
+      "path": "/pricing/price-types"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "POST",
+      "path": "/pricing/price-types"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/price-types/{priceTypeId}"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "GET",
+      "path": "/pricing/billing-profile"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "PUT",
+      "path": "/pricing/billing-profile"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "GET",
+      "path": "/invoices"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "PUT",
+      "path": "/invoices/draft"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/draft/issue"
+    },
+    {
+      "check": "published operation",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/{invoiceId}/exports"
+    },
+    {
+      "check": "published session feature",
+      "passed": true,
+      "flag": "employeeAccessV3"
+    },
+    {
+      "check": "published session feature",
+      "passed": true,
+      "flag": "invoicingV1"
+    },
+    {
+      "check": "catalog version 3 published",
+      "passed": true
+    },
+    {
+      "check": "required client schema fields/types",
+      "passed": true,
+      "schemas": [
+        "StockClientPrice",
+        "InvoicePriceType",
+        "InvoiceBillingProfile",
+        "InvoiceChargeSelection",
+        "InvoiceLine",
+        "IssuedInvoiceLine",
+        "ClientInvoiceDraft",
+        "ClientInvoiceSummary",
+        "BookingClientInvoices",
+        "ClientInvoiceExport",
+        "CreateStockItemRequest",
+        "PatchStockItemRequest"
+      ]
+    },
+    {
+      "check": "published write body compatibility",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/stock-items/{itemId}"
+    },
+    {
+      "check": "published write body compatibility",
+      "passed": true,
+      "method": "POST",
+      "path": "/pricing/price-types"
+    },
+    {
+      "check": "published write body compatibility",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/price-types/{priceTypeId}"
+    },
+    {
+      "check": "published write body compatibility",
+      "passed": true,
+      "method": "PUT",
+      "path": "/pricing/billing-profile"
+    },
+    {
+      "check": "published write body compatibility",
+      "passed": true,
+      "method": "PUT",
+      "path": "/invoices/draft"
+    },
+    {
+      "check": "published write body compatibility",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/draft/issue"
+    },
+    {
+      "check": "personal payroll payment history published",
+      "passed": true
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/auth/session",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/pricing/billing-profile",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/pricing/stock-items/__availability_check__",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/pricing/price-types",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/invoices?bookingId=__availability_check__",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/permissions/catalog",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/me/payroll?month=2026-12",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/salary-advances?limit=1",
+      "origin": "http://localhost:3000",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/stock-items/__availability_check__",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/stock/items",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/pricing/price-types",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/stock/items/__availability_check__",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/draft/issue",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PUT",
+      "path": "/pricing/billing-profile",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/price-types/__availability_check__",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PUT",
+      "path": "/invoices/draft",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/__availability_check__/exports",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PUT",
+      "path": "/staff/__availability_check__/permissions",
+      "origin": "http://localhost:3000",
+      "status": 204
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/pricing/stock-items/__availability_check__",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/auth/session",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/pricing/price-types",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/permissions/catalog",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/pricing/billing-profile",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/invoices?bookingId=__availability_check__",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/stock/items",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/salary-advances?limit=1",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "signed-out GET denied with credentialed CORS",
+      "passed": true,
+      "path": "/me/payroll?month=2026-12",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/stock-items/__availability_check__",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/stock/items/__availability_check__",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/pricing/price-types",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PUT",
+      "path": "/pricing/billing-profile",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PATCH",
+      "path": "/pricing/price-types/__availability_check__",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/draft/issue",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PUT",
+      "path": "/invoices/draft",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "PUT",
+      "path": "/staff/__availability_check__/permissions",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    },
+    {
+      "check": "write preflight only - no write sent",
+      "passed": true,
+      "method": "POST",
+      "path": "/invoices/__availability_check__/exports",
+      "origin": "https://evento.evento-backend.workers.dev",
+      "status": 204
+    }
+  ],
+  "schemaDifferences": [],
+  "documentationNotes": [],
+  "unverified": [
+    "Actual authenticated session flag values",
+    "Runtime role permissions and financial redaction",
+    "Price persistence/revision conflicts",
+    "Invoice numbering, snapshots, idempotency and payment calculations"
+  ],
+  "summary": {
+    "passed": 58,
+    "failed": 0
+  }
+}

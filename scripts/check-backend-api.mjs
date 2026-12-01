@@ -13,10 +13,7 @@ const origins = (
   .map((v) => v.trim())
   .filter(Boolean);
 const expected = JSON.parse(
-  await readFile(
-    new URL("../Docs/openapi-published-2026-12-01.json", import.meta.url),
-    "utf8",
-  ),
+  await readFile(new URL("../Docs/openapi-v1.3.json", import.meta.url), "utf8"),
 );
 const fetchApi = (path, options = {}) =>
   fetch(base + path, {

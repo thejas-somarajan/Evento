@@ -6,6 +6,16 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+current_contract = ROOT / "Docs/openapi-v1.3.json"
+if current_contract.exists():
+    current = json.loads(current_contract.read_text())
+    schemas = current["components"]["schemas"]
+    if current["info"].get("version") == "1.3.0" and all(
+        not schemas[name].get("nullable", False)
+        for name in ("ClientInvoiceSummary", "ClientInvoiceDraft")
+    ):
+        print("Follow-up schema/branding fixes are published in Golden Leaf API 1.3.0. Historical ZIP retained unchanged; see Docs/backend-followup-verification-2026-12-01.md for authenticated acceptance limits.")
+        raise SystemExit(0)
 FILES = [
     "Docs/golden-leaf-backend-followup-prompt.txt",
     "Docs/backend-integration-status-2026-12-01.md",
