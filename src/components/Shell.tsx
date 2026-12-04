@@ -75,7 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (session.isError)
     return <Failure error={session.error} retry={() => session.refetch()} />;
   if (!me || me.status !== "active" || me.mustChangePassword)
-    return <Loading />;
+    return <Loading fullscreen />;
   const baseNav: NavItem[] =
     me.role === "worker"
       ? [

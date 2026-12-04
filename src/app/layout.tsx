@@ -20,7 +20,7 @@ export const metadata: Metadata = {
       type: "image/png",
       sizes: "48x48",
     },
-    apple: { url: "/golden-leaf-apple.png", sizes: "180x180" },
+    apple: { url: "/golden-leaf-apple-paper.png", sizes: "180x180" },
   },
   appleWebApp: {
     capable: true,

@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
+import clsx from "clsx";
+import { LeafLoader } from "@/components/LeafLoader";
 import { CategoryIcon } from "@/components/Atmosphere";
 import { AccountSearch } from "@/components/AccountFilters";
 import { useState, type ReactNode } from "react";
 import {
   CalendarClock,
   ChevronRight,
-  LoaderCircle,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -78,16 +79,51 @@ export function Failure({
     </div>
   );
 }
-export function Loading() {
+export function Loading({ fullscreen }: { fullscreen?: boolean }) {
+  if (fullscreen) return <Splash />;
   return (
-    <p role="status" className="flex items-center gap-2 p-6 text-sm text-muted">
-      <LoaderCircle
-        size={20}
-        aria-hidden="true"
-        className="animate-spin motion-reduce:animate-none"
-      />
-      Loading…
-    </p>
+    <div
+      role="status"
+      className="flex flex-col items-center justify-center gap-3 py-10 text-sm text-muted"
+    >
+      <LeafLoader className="size-14" />
+      <span className="font-semibold animate-pulse motion-reduce:animate-none">
+        Loading…
+      </span>
+    </div>
+  );
+}
+const WORDMARK = "Golden Leaf";
+/** Full-screen branded splash shown while the session loads. */
+function Splash() {
+  return (
+    <div
+      role="status"
+      className="splash flex min-h-dvh flex-col items-center justify-center px-4"
+    >
+      <div className="splash-mark relative grid place-items-center">
+        <LeafLoader className="relative size-28" />
+      </div>
+      <p
+        className="splash-word mt-6 text-3xl font-bold tracking-tight"
+        aria-label={WORDMARK}
+      >
+        {[...WORDMARK].map((char, i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="splash-letter"
+            style={{ animationDelay: `${250 + i * 55}ms` }}
+          >
+            {char === " " ? "\u00a0" : char}
+          </span>
+        ))}
+      </p>
+      <p className="splash-tagline mt-2 max-w-[28ch] text-balance text-center text-sm font-medium text-muted">
+        Bookings, stock, staff and accounts in one place
+      </p>
+      <span className="sr-only">Loading…</span>
+    </div>
   );
 }
 export function State({

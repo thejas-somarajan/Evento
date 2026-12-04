@@ -31,7 +31,7 @@ export function Home() {
   return session.isError ? (
     <Failure error={session.error} retry={() => session.refetch()} />
   ) : (
-    <Loading />
+    <Loading fullscreen />
   );
 }
 export function Login() {
